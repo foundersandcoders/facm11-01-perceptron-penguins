@@ -27,6 +27,7 @@ Incident-Trawlers/
       api.py                #   joins the routers below
       workflows.py          #   GET  /api/v1/workflows
       runs.py               #   POST /api/v1/workflows/{name}/runs
+      zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
     core/
       config.py             #   Settings from .env
       logging.py            #   terminal logger ("trawlers")
@@ -37,6 +38,7 @@ Incident-Trawlers/
         tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
+      zim_incident.py       #   API types: FindUserRequest, FindUserResponse
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
     services/
       llm.py                #   make_model(tools)
@@ -76,6 +78,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - `recursion_limit` (setting, default 20; a workflow can override it) caps node visits.
 - **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
+- **`POST /api/v1/workflows/zim_incident/find-user {"email"}` skips the loop:** it calls `find_users` (from `cognito_lookup_user.py`) directly. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error, and writes no trace file. The email goes in the body, so it stays out of URLs and logs.
 
 ## Workflows
 

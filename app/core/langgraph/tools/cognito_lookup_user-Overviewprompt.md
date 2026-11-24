@@ -17,7 +17,8 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 - `query` is trimmed, and any `"` are removed before it goes into a `Filter`.
 - For each match, it also calls `admin_list_groups_for_user`.
 - Returns a JSON list. Each user has `username`, `status`, `enabled`, `created`, `updated` (ISO), `attributes` (name → value), `groups` (names) and `mfa`.
-- **Never raises.** It returns text instead:
+- **The logic lives in `find_users(query, pool) -> list[dict]`**, which returns `[]` when nothing matches and raises on errors (`UnknownPoolError` for a bad pool name). The `@tool` wraps it and turns results into text.
+- **The tool never raises.** It returns text instead:
   - `No user found for <q> in pool <pool>`
   - `Error: unknown pool '<pool>'. Configured: ...`
   - `Error: <ExceptionType>: <message>` (e.g. an expired SSO token or access denied)
@@ -45,6 +46,7 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 ## Where it's used
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
+- `app/api/v1/zim_incident.py`: `POST /api/v1/workflows/zim_incident/find-user {"email"}` calls `find_users` directly, with no Claude run. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error.
 - `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user]`. The prompt tells Claude to look the user up first.
 - `ZimState.cognito_user` is **not filled yet.** `ToolNode` only writes `messages`, so this needs a `collect_evidence` node after `run_tools`.
 
@@ -60,7 +62,11 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"
 ```
 
-- Unknown email → `No user found ...`. Unknown pool → `Error: unknown pool ...`.
+```bash
+curl -X POST localhost:8000/api/v1/workflows/zim_incident/find-user -H 'Content-Type: application/json' -d '{"email":"<email>"}'
+```
+
+- Unknown email → `No user found ...` (404 from the route). Unknown pool → `Error: unknown pool ...`.
 - Expired login → `Error: ... Token ...`. Fix it with `aws sso login --sso-session zim`.
 
 ## Ideas, not built

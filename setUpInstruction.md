@@ -59,7 +59,11 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
    COGNITO_POOLS={"zim":"eu-west-1_JEF0j9bUt"}
    ```
    Add more pools as more keys, e.g. `{"zim":"...","sbb":"..."}`. The region comes from the pool ID.
-5. Check: `uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"`
+5. Check: `uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"`, or with the server running:
+   ```bash
+   curl -X POST localhost:8000/api/v1/workflows/zim_incident/find-user \
+     -H 'Content-Type: application/json' -d '{"email":"<email>"}'   # 200 user(s) | 404 not found
+   ```
 
 - **SSO profile expired?** Run `aws sso login --profile <name>`.
 - **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.

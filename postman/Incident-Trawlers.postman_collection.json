@@ -90,6 +90,30 @@
       ] } }]
     },
     {
+      "name": "ZIM: find user",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\": \"someone@example.com\"}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/find-user"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 found or 404 not found', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+      ] } }]
+    },
+    {
+      "name": "ZIM: find user, bad email (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\": \"not-an-email\"}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/find-user"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
+      ] } }]
+    },
+    {
       "name": "Run rakesh_doc_intel",
       "request": {
         "method": "POST",

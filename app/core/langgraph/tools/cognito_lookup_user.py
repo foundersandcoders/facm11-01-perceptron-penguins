@@ -8,6 +8,10 @@ from langchain_core.tools import tool
 
 from app.core.config import settings
 
+class UnknownPoolError(Exception):
+    """The pool name isn't a key in COGNITO_POOLS."""
+
+
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 
@@ -28,34 +32,41 @@ def _summarise(client, pool_id: str, user: dict) -> dict:
     }
 
 
+def find_users(query: str, pool: str = "zim") -> list[dict]:
+    """Find users by email, sub (UUID) or username; [] if none. Raises on errors (used by the tool and the find-user route)."""
+    pool_id = settings.cognito_pools.get(pool)
+    if not pool_id:
+        raise UnknownPoolError(f"unknown pool '{pool}'. Configured: {', '.join(settings.cognito_pools) or 'none'}")
+
+    region = pool_id.split("_", 1)[0]  # pool IDs look like eu-west-2_XXXXXXXXX
+    session = boto3.Session(profile_name=settings.aws_profile or None)
+    client = session.client("cognito-idp", region_name=region)
+
+    q = query.strip().replace('"', "")
+    if "@" in q:
+        users = client.list_users(UserPoolId=pool_id, Filter=f'email = "{q}"', Limit=5)["Users"]
+    elif UUID.match(q):
+        users = client.list_users(UserPoolId=pool_id, Filter=f'sub = "{q}"', Limit=1)["Users"]
+    else:
+        try:
+            users = [client.admin_get_user(UserPoolId=pool_id, Username=q)]
+        except client.exceptions.UserNotFoundException:
+            users = []
+
+    return [_summarise(client, pool_id, u) for u in users]
+
+
 @tool
 def cognito_lookup_user(query: str, pool: str = "zim") -> str:
     """Look up a user in a Cognito user pool (read-only). query is an email, a sub (UUID) or a username.
     pool is a configured pool name, e.g. "zim". Returns the user's status, attributes and groups as JSON."""
     try:
-        pool_id = settings.cognito_pools.get(pool)
-        if not pool_id:
-            return f"Error: unknown pool '{pool}'. Configured: {', '.join(settings.cognito_pools) or 'none'}"
-
-        region = pool_id.split("_", 1)[0]  # pool IDs look like eu-west-2_XXXXXXXXX
-        session = boto3.Session(profile_name=settings.aws_profile or None)
-        client = session.client("cognito-idp", region_name=region)
-
-        q = query.strip().replace('"', "")
-        if "@" in q:
-            users = client.list_users(UserPoolId=pool_id, Filter=f'email = "{q}"', Limit=5)["Users"]
-        elif UUID.match(q):
-            users = client.list_users(UserPoolId=pool_id, Filter=f'sub = "{q}"', Limit=1)["Users"]
-        else:
-            try:
-                users = [client.admin_get_user(UserPoolId=pool_id, Username=q)]
-            except client.exceptions.UserNotFoundException:
-                users = []
-
+        users = find_users(query, pool)
         if not users:
+            q = query.strip().replace('"', "")
             return f"No user found for {q} in pool {pool}"
-
-        return json.dumps([_summarise(client, pool_id, u) for u in users], indent=1, default=str)
-
+        return json.dumps(users, indent=1, default=str)
+    except UnknownPoolError as e:
+        return f"Error: {e}"
     except Exception as e:
         return f"Error: {type(e).__name__}: {e}"
