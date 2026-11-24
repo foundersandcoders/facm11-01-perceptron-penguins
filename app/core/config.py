@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     langsmith_project: str = (
         "incident-trawlers"  # prefix: each workflow traces to <prefix>-<workflow>
     )
+    aws_profile: str = ""  # ~/.aws profile for boto3; blank = default credential chain
+    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"zim": "eu-west-2_XXXX"} (JSON in .env)
 
 
 settings = Settings()

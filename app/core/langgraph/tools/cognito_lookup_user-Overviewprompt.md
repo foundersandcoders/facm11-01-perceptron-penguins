@@ -1,0 +1,71 @@
+# cognito_lookup_user: overview
+
+> **A read-only LangChain `@tool` that looks a user up in a ZIM AWS Cognito user pool and returns their account details as JSON.** It's the first evidence-gathering tool for the `zim_incident` workflow.
+
+Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step with it.
+
+## What it does
+
+`cognito_lookup_user(query: str, pool: str = "zim") -> str`
+
+| `query` looks like     | Cognito call                                       | Matches          |
+| ---------------------- | -------------------------------------------------- | ---------------- |
+| Contains `@` (email)   | `list_users(Filter='email = "<q>"', Limit=5)`      | 0–5 users        |
+| UUID (`sub`)           | `list_users(Filter='sub = "<q>"', Limit=1)`        | 0–1 user         |
+| Anything else          | `admin_get_user(Username=<q>)`                     | 0–1 user         |
+
+- `query` is trimmed, and any `"` are removed before it goes into a `Filter`.
+- For each match, it also calls `admin_list_groups_for_user`.
+- Returns a JSON list. Each user has `username`, `status`, `enabled`, `created`, `updated` (ISO), `attributes` (name → value), `groups` (names) and `mfa`.
+- **Never raises.** It returns text instead:
+  - `No user found for <q> in pool <pool>`
+  - `Error: unknown pool '<pool>'. Configured: ...`
+  - `Error: <ExceptionType>: <message>` (e.g. an expired SSO token or access denied)
+
+## Config (`app/core/config.py` → `settings`, from `.env`)
+
+| Setting         | Example                                | Use                                          |
+| --------------- | -------------------------------------- | -------------------------------------------- |
+| `AWS_PROFILE`   | `zim-readonly`                         | `boto3.Session(profile_name=...)`; blank = default chain |
+| `COGNITO_POOLS` | `{"zim":"eu-west-1_JEF0j9bUt"}`        | Pool name → pool ID (JSON). Add a key per pool |
+
+- **The region comes from the pool ID prefix** (`eu-west-1_...` → `eu-west-1`).
+- The profile is passed to boto3 directly, never through `os.environ`.
+- The boto3 client is created on every call, with no shared AWS service yet.
+
+## Safety: read-only in two layers
+
+1. **Code:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`. There's no generic AWS passthrough.
+2. **AWS:** the `zim-readonly` SSO profile uses the `ReadOnlyAccess` permission set. Writes such as `AdminDisableUser` get `AccessDeniedException` (checked against prod).
+
+- **Not in `TOOLS`.** Workflows opt in explicitly, so `default` can't see prod users.
+- **`zim_incident` has no `run_shell`,** so the agent can't use the AWS CLI with the same credentials.
+- **PII:** emails, phone numbers and names come back as-is. They land in `tracelogs/` (gitignored), and in LangSmith EU if tracing is on.
+
+## Where it's used
+
+- `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
+- `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user]`. The prompt tells Claude to look the user up first.
+- `ZimState.cognito_user` is **not filled yet.** `ToolNode` only writes `messages`, so this needs a `collect_evidence` node after `run_tools`.
+
+## Depends on
+
+- `boto3>=1.35` (pyproject), `langchain_core.tools.tool` and `app.core.config.settings`.
+- A CLI SSO login: `aws sso login --sso-session zim` (expires after the SSO session, usually 8–12 h).
+- It doesn't work in Docker, because the container has no `~/.aws`.
+
+## How to check it
+
+```bash
+uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"
+```
+
+- Unknown email → `No user found ...`. Unknown pool → `Error: unknown pool ...`.
+- Expired login → `Error: ... Token ...`. Fix it with `aws sso login --sso-session zim`.
+
+## Ideas, not built
+
+- A `services/aws.py` client factory, once a second AWS tool needs one.
+- More pools (`sbb`, dev) as `COGNITO_POOLS` keys.
+- Masking PII in the output.
+- A dedicated role limited to the three Cognito actions instead of account-wide `ReadOnlyAccess`.

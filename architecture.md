@@ -34,7 +34,7 @@ Incident-Trawlers/
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools, model_name) + should_continue
         workflow.py         #     Workflow dataclass + run()
-        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = all three)
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
@@ -84,11 +84,12 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | Workflow           | State                 | Tools                                  | Does                                                                     |
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
-| `zim_incident`     | `ZimState`            | `read_file`, `run_shell`               | Gathers Cognito, Stripe and Kibana evidence and summarises the incident  |
+| `zim_incident`     | `ZimState`            | `read_file`, `cognito_lookup_user`     | Gathers Cognito, Stripe and Kibana evidence and summarises the incident  |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | `read_file` (read-only)                | Walks `doc_intel_inbox/`, classifies each file, suggests a next workflow |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`).
 - `rakesh_doc_intel`: a `DocumentRecord` holds one file's `path`, `extension`, `size_bytes`, `status`, `content_type`, `summary`, `suggested_workflow`, `error`. `status` goes `discovered → read → classified → routed` (or `failed`).
+- **`cognito_lookup_user(query, pool="zim")` is read-only** (`ListUsers`, `AdminGetUser`, `AdminListGroupsForUser`). It finds users by email, sub or username in any pool in `COGNITO_POOLS` (name → pool ID; the region comes from the ID), signs in with `AWS_PROFILE`, and isn't in `TOOLS`, so only workflows that pick it can see prod users. `zim_incident` has no `run_shell` for the same reason.
 - `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
 ## Why it's split like this
@@ -146,5 +147,5 @@ log("Found 3 matching users")                  # debug | info | warning | error
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
-- `zim_incident` has only `read_file` and `run_shell`, and nothing fills `ZimState`'s extra fields yet.
+- `zim_incident` has Cognito but no Stripe or Kibana tools yet, and nothing fills `ZimState`'s extra fields yet (the Cognito result is only in `messages`).
 - `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet (`inbox_path` is set but the prompt uses its own constant).

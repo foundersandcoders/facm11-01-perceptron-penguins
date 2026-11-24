@@ -29,8 +29,41 @@ cp .env.example .env
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
 | `LANGSMITH_*`       | No       | See step 3                                |
+| `AWS_PROFILE`       | For ZIM  | See "AWS / Cognito" below                 |
+| `COGNITO_POOLS`     | For ZIM  | See "AWS / Cognito" below                 |
 
 **Never commit `.env`.** It's gitignored; only `.env.example` is tracked.
+
+### AWS / Cognito (for `zim_incident`)
+
+The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`.
+
+1. Ask an AWS admin to assign you the **`ReadOnlyAccess`** permission set on the ZIM account. With it, AWS denies any write, so read-only doesn't rely on our code.
+2. Add an SSO profile to `~/.aws/config`:
+   ```ini
+   [profile zim-readonly]
+   sso_session = zim
+   sso_account_id = 548814820697
+   sso_role_name = ReadOnlyAccess
+   region = eu-west-1
+
+   [sso-session zim]
+   sso_start_url = https://d-9067e5574e.awsapps.com/start
+   sso_region = us-east-1
+   sso_registration_scopes = sso:account:access
+   ```
+3. Sign the CLI in: `aws sso login --sso-session zim`. Signing in to the web portal isn't enough. Then `aws sts get-caller-identity --profile zim-readonly` should show `AWSReservedSSO_ReadOnlyAccess_…`.
+4. In `.env`:
+   ```
+   AWS_PROFILE=zim-readonly
+   COGNITO_POOLS={"zim":"eu-west-1_JEF0j9bUt"}
+   ```
+   Add more pools as more keys, e.g. `{"zim":"...","sbb":"..."}`. The region comes from the pool ID.
+5. Check: `uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"`
+
+- **SSO profile expired?** Run `aws sso login --profile <name>`.
+- **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.
+- **User details (email, phone, name) land in `tracelogs/`**, and in LangSmith if tracing is on.
 
 ## 3. LangSmith (optional: monitoring and debugging)
 
