@@ -7,20 +7,22 @@ Folder layout follows [fastapi-langgraph-agent-production-ready-template](https:
 ## To run the app
 
 ```shell
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload    # --reload restarts on code changes; docs at localhost:8000/docs
+docker compose up --build               # same API in a container, traces in ./tracelogs
 ```
 
--- reload -> for hot reloading
+Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_intel` prompts use paths relative to it.
 
 ## Layout
 
 ```
 Incident-Trawlers/
-  pyproject.toml · .python-version · .env.example   # uv project, Python version, settings template
-  Dockerfile · docker-compose.yml · .dockerignore   # one `api` service, ./tracelogs mounted
+  pyproject.toml · uv.lock · .python-version · .env.example   # uv project, Python version, settings template
+  Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
+  README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
   app/
-    main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging
+    main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
     api/v1/
       api.py                #   joins the routers below
       workflows.py          #   GET  /api/v1/workflows
@@ -30,25 +32,25 @@ Incident-Trawlers/
       logging.py            #   terminal logger ("trawlers")
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
-        graph.py            #     build_agent(state_schema, tools)
+        graph.py            #     build_agent(state_schema, tools, model_name) + should_continue
         workflow.py         #     Workflow dataclass + run()
-        tools/              #     one @tool per file
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = all three)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
-      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state
+      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
     services/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log()
-    workflows/              #   one config file per workflow + WORKFLOWS registry
-  tracelogs/                # gitignored, one Markdown file per run
+    workflows/              #   default.py, zim_incident.py, rakesh_doc_intel.py + WORKFLOWS registry in __init__.py
+  tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
-  doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored)
+  doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
 ```
 
 ## How a request flows
 
 ```
-POST /api/v1/workflows/{name}/runs  {"prompt": "..."}
+POST /api/v1/workflows/{name}/runs  {"prompt": "..."}   (prompt optional: {} uses the workflow's default)
   │
   ▼
 api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.py
@@ -64,14 +66,30 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
                           └───────────────────────────────────────┘
                                                         │ every step ──▶ trace_logger ──▶ tracelogs/ + terminal
                                                         ▼
-                         RunResponse {workflow, answer, message_count, trace_file}
+       RunResponse {workflow, answer, message_count, trace_file, langsmith_run_id}
+       (any error → 502 {error, trace_file, langsmith_run_id})
 ```
 
 - `call_model` sends `state["messages"]` to Claude and appends the reply.
 - `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `END`.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
-- `recursion_limit` (default 20) caps node visits.
+- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits.
+- **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
+
+## Workflows
+
+**Registered in `app/workflows/__init__.py` → `WORKFLOWS`.** Each is a `Workflow(...)`; the shared loop does the rest.
+
+| Workflow           | State                 | Tools                                  | Does                                                                     |
+| ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
+| `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
+| `zim_incident`     | `ZimState`            | `read_file`, `run_shell`               | Gathers Cognito, Stripe and Kibana evidence and summarises the incident  |
+| `rakesh_doc_intel` | `RAK_doc_intel_state` | `read_file` (read-only)                | Walks `doc_intel_inbox/`, classifies each file, suggests a next workflow |
+
+- `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`).
+- `rakesh_doc_intel`: a `DocumentRecord` holds one file's `path`, `extension`, `size_bytes`, `status`, `content_type`, `summary`, `suggested_workflow`, `error`. `status` goes `discovered → read → classified → routed` (or `failed`).
+- `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
 ## Why it's split like this
 
@@ -87,14 +105,15 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 ## State
 
 - A node returns only the fields it changes.
-- **No reducer → overwritten** (e.g. `cognito_user`). **Reducer → merged** (`messages` via `add_messages`, `kibana_logs` via `operator.add`).
+- **No reducer → overwritten** (e.g. `cognito_user`, `inbox_path`). **Reducer → merged** (`messages` via `add_messages`, `kibana_logs`/`errors` via `operator.add`, `documents` via `operator.or_`: one file's record replaces only its own key).
+- Extra fields need starting values in the workflow's `initial_state` (also shown in the trace header).
 - `ToolNode` only updates `messages`. To fill other fields, add a node after `run_tools`.
 
 ## Trace logs and `log()`
 
-**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. The path comes back as `trace_file` (also in the 502 error body).
+**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. Two runs in the same second get `_2`, `_3`. The path comes back as `trace_file` (also in the 502 error body).
 
-- File: header (model, start time), prompt, `## Step N` per node (Claude's text, tool calls, tool results, tokens), then `## Result` (status, duration, steps, tokens).
+- File: header (start time, model, initial state, LangSmith project + run id when on), prompt, `## Step N: <node>` per node (Claude's text, tool calls, tool results, tokens, any non-`messages` state updates), then `## Result` (answer, status, duration, steps, tokens; error on failure).
 - Terminal: a one-line summary per step. `LOG_LEVEL` sets how much.
 
 ```python
@@ -102,30 +121,30 @@ from app.services.trace_logger import log
 log("Found 3 matching users")                  # debug | info | warning | error
 ```
 
-- Prints `HH:MM:SS LEVEL [workflow] message` to the terminal.
+- Prints `HH:MM:SS LEVEL [workflow] message` to the terminal (`[workflow]` only during a run).
 - During a run, also adds it to that run's trace. A `ContextVar` (`current_trace`) keeps concurrent runs in their own files.
 
 ## LangSmith (monitoring)
 
-**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in `.env` and every run also goes to LangSmith** (EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
+**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in `.env` and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
-- Each run is named after its workflow, tagged with it, and carries `model` + `trace_file` as metadata.
-- **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body).
+- Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
+- **Same run id everywhere:** `Workflow.run()` makes one every run. With LangSmith on it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body); with it off those are left out / `None`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
 
 ## Adding things
 
-| To add     | Do this                                                                          |
-| ---------- | -------------------------------------------------------------------------------- |
-| A tool     | `app/core/langgraph/tools/<name>.py` with `@tool`, export from its `__init__.py` |
-| A state    | Class extending `AgentState` in `app/schemas/graph.py`                           |
-| A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`    |
-| A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`              |
-| A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`             |
+| To add     | Do this                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| A tool     | `app/core/langgraph/tools/<name>.py` with `@tool`, export from its `__init__.py`; add to `TOOLS` only if `default` should get it |
+| A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
+| A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
+| A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
+| A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`; note it in `setUpInstruction.md`      |
 
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
 - `zim_incident` has only `read_file` and `run_shell`, and nothing fills `ZimState`'s extra fields yet.
-- `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet.
+- `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet (`inbox_path` is set but the prompt uses its own constant).
