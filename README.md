@@ -1,5 +1,7 @@
 # Incident-Trawlers
 
+_FACM11 Perceptron Penguins, project 1._
+
 A FastAPI + LangGraph agent harness: one shared Claude agent loop that runs many workflows, each triggered over HTTP. See [architecture.md](architecture.md) for how it fits together, or the [interactive diagram on GitDiagram](https://gitdiagram.com/jakezimconnections/incident-trawlers).
 
 ## Quick start
