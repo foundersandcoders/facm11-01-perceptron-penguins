@@ -45,6 +45,7 @@ class TraceLogger:
         model: str,
         initial_state: dict,
         langsmith: tuple[str, str] | None = None,  # (project, run id) when LangSmith tracing is on
+        system_prompt: str | None = None,  # the workflow's system message, if it has one
     ):
         self.workflow = workflow_name
         self.langsmith_run_id = langsmith[1] if langsmith else None
@@ -71,6 +72,7 @@ class TraceLogger:
             f"| Model | `{model}` |\n"
             + (f"| Initial state | `{json.dumps(extra, default=str)}` |\n" if extra else "")
             + (f"| LangSmith | project `{langsmith[0]}`, run `{langsmith[1]}` |\n" if langsmith else "")
+            + (f"\n## System prompt\n\n{system_prompt}\n" if system_prompt else "")
             + f"\n## Prompt\n\n{prompt}\n"
         )
         logger.info(f"[{self.workflow}] ▶ started · trace: {self.path}")

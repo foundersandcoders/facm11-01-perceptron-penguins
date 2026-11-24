@@ -47,7 +47,7 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
 - `app/api/v1/zim_incident.py`: `POST /api/v1/workflows/zim_incident/find-user {"email"}` calls `find_users` directly, with no Claude run. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error.
-- `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user]`. The prompt tells Claude to look the user up first.
+- `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user]`. Its `system_prompt` is a login-triage guide that maps this tool's output (`status`, `enabled`, `email_verified`, username prefix, several matches, no match, `Error: ...Token...`) to a cause and a support fix. Change that table if the output fields change.
 - `ZimState.cognito_user` is **not filled yet.** `ToolNode` only writes `messages`, so this needs a `collect_evidence` node after `run_tools`.
 
 ## Depends on

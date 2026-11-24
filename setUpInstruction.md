@@ -64,6 +64,12 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
    curl -X POST localhost:8000/api/v1/workflows/zim_incident/find-user \
      -H 'Content-Type: application/json' -d '{"email":"<email>"}'   # 200 user(s) | 404 not found
    ```
+6. Login triage with Claude (traced in LangSmith project `incident-trawlers-zim_incident`):
+   ```bash
+   curl -X POST localhost:8000/api/v1/workflows/zim_incident/runs -H 'Content-Type: application/json' \
+     -d '{"prompt":"User <email> says they cannot log in. What is wrong and what should support do?"}'
+   ```
+   The `answer` has Verdict, Evidence, Likely cause, Support fix, Confidence and Couldn't check.
 
 - **SSO profile expired?** Run `aws sso login --profile <name>`.
 - **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.

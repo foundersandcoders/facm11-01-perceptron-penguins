@@ -90,6 +90,22 @@
       ] } }]
     },
     {
+      "name": "Run zim_incident: login triage",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"User someone@example.com says they cannot log in. What is wrong and what should support do?\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/runs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "const run = body.detail || body;",
+        "pm.collectionVariables.set('lastTraceFile', run.trace_file || '');",
+        "pm.collectionVariables.set('lastLangsmithRunId', run.langsmith_run_id || '');"
+      ] } }]
+    },
+    {
       "name": "ZIM: find user",
       "request": {
         "method": "POST",

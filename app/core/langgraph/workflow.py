@@ -22,6 +22,7 @@ class Workflow:
     initial_state: dict = field(default_factory=dict)  # starting values for fields other than messages
     model_name: str | None = None  # None = settings.default_model
     recursion_limit: int | None = None  # None = settings.recursion_limit
+    system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
 
     def build(self):
         """Compile this workflow's graph."""
@@ -31,13 +32,14 @@ class Workflow:
         """Run the workflow to END, logging every step, and return the final state and its trace."""
         agent = self.build()
         prompt = prompt or self.prompt
-        state = {**self.initial_state, "messages": [("user", prompt)]}
+        messages = [("system", self.system_prompt)] if self.system_prompt else []
+        state = {**self.initial_state, "messages": [*messages, ("user", prompt)]}
         limit = self.recursion_limit or settings.recursion_limit
         model = self.model_name or settings.default_model
         run_id = uuid4()  # same id in the trace file and LangSmith, so one finds the other
         project = langsmith_project(self.name)
         langsmith = (project, str(run_id)) if langsmith_enabled() else None
-        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith)
+        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, self.system_prompt)
 
         # run_name/tags/metadata label the run in LangSmith; LangSmith ignores them when tracing is off
         config = {
