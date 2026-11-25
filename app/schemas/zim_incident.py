@@ -13,4 +13,4 @@ class FindUserResponse(BaseModel):
 
     email: str
     pool: str
-    users: list[dict]  # username, status, enabled, created, updated, attributes, groups, mfa
+    users: list[dict]  # username, status, enabled, created, updated, attributes, groups, mfa, links.cognito_console

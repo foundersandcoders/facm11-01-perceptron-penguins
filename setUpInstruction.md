@@ -69,7 +69,7 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
    curl -X POST localhost:8000/api/v1/workflows/zim_incident/runs -H 'Content-Type: application/json' \
      -d '{"prompt":"User <email> says they cannot log in. What is wrong and what should support do?"}'
    ```
-   The `answer` has Verdict, Evidence, Likely cause, Support fix, Confidence and Couldn't check.
+   The `answer` has Verdict, Evidence, Likely cause, Support fix, Confidence, Couldn't check and Links (the user's page in the Cognito console; sign in to the ZIM AWS account first).
 
 - **SSO profile expired?** Run `aws sso login --profile <name>`.
 - **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.

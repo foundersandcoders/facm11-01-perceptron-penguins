@@ -2,6 +2,7 @@
 # If you change this file, update cognito_lookup_user-Overviewprompt.md (same folder) to match.
 import json
 import re
+from urllib.parse import quote
 
 import boto3
 from langchain_core.tools import tool
@@ -15,8 +16,16 @@ class UnknownPoolError(Exception):
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 
-def _summarise(client, pool_id: str, user: dict) -> dict:
-    """Turn one Cognito user (from list_users or admin_get_user) into compact JSON-safe fields, plus its groups."""
+def _console_url(region: str, pool_id: str, username: str) -> str:
+    """Link to this user's page in the AWS Cognito console (works if you're signed in to that account)."""
+    return (
+        f"https://{region}.console.aws.amazon.com/cognito/v2/idp/user-pools/{pool_id}"
+        f"/user-management/users/details/{quote(username, safe='')}?region={region}"
+    )
+
+
+def _summarise(client, region: str, pool_id: str, user: dict) -> dict:
+    """Turn one Cognito user (from list_users or admin_get_user) into compact JSON-safe fields, plus its groups and links."""
     attrs = user.get("Attributes") or user.get("UserAttributes") or []
     username = user["Username"]
     groups = client.admin_list_groups_for_user(UserPoolId=pool_id, Username=username)["Groups"]
@@ -29,6 +38,7 @@ def _summarise(client, pool_id: str, user: dict) -> dict:
         "attributes": {a["Name"]: a["Value"] for a in attrs},
         "groups": [g["GroupName"] for g in groups],
         "mfa": user.get("MFAOptions") or user.get("UserMFASettingList") or [],
+        "links": {"cognito_console": _console_url(region, pool_id, username)},
     }
 
 
@@ -53,7 +63,7 @@ def find_users(query: str, pool: str = "zim") -> list[dict]:
         except client.exceptions.UserNotFoundException:
             users = []
 
-    return [_summarise(client, pool_id, u) for u in users]
+    return [_summarise(client, region, pool_id, u) for u in users]
 
 
 @tool

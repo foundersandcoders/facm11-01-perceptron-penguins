@@ -31,6 +31,7 @@ Answer in Markdown with exactly these sections:
 - **Support fix:** numbered steps
 - **Confidence:** high, medium or low
 - **Couldn't check:** evidence you had no tool for (e.g. Stripe, Kibana)
+- **Links:** each user's links.cognito_console from the tool, as a Markdown link. Only use links the tool returned; never make one up.
 
 Don't repeat phone numbers or addresses unless they matter to the diagnosis.
 If the tool returns an error mentioning a token or SSO, say the AWS SSO login has expired \

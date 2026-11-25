@@ -16,7 +16,8 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 
 - `query` is trimmed, and any `"` are removed before it goes into a `Filter`.
 - For each match, it also calls `admin_list_groups_for_user`.
-- Returns a JSON list. Each user has `username`, `status`, `enabled`, `created`, `updated` (ISO), `attributes` (name → value), `groups` (names) and `mfa`.
+- Returns a JSON list. Each user has `username`, `status`, `enabled`, `created`, `updated` (ISO), `attributes` (name → value), `groups` (names), `mfa` and `links`.
+- **`links.cognito_console`** opens that user in the AWS Cognito console: `https://{region}.console.aws.amazon.com/cognito/v2/idp/user-pools/{pool_id}/user-management/users/details/{username}?region={region}` (username URL-encoded). It's built from data we already have, so there's no setting, and it works if you're signed in to the ZIM AWS account in that browser.
 - **The logic lives in `find_users(query, pool) -> list[dict]`**, which returns `[]` when nothing matches and raises on errors (`UnknownPoolError` for a bad pool name). The `@tool` wraps it and turns results into text.
 - **The tool never raises.** It returns text instead:
   - `No user found for <q> in pool <pool>`
