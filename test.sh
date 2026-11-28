@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Runs the tool unit tests and says clearly whether they passed. Offline (fake Stripe/AWS clients, no keys); test personal data comes from 1Password.
+#
+#   ./test.sh            every tool's tests: stripe_lookup_customer and cognito_lookup_user (tests/tools/)
+#   ./test.sh -k charge  only tests whose name matches "charge" (any extra args go to pytest)
+#
+# Fake names/emails/addresses live in the 1Password item "Incident-Trawlers-TestData" (Employee vault), not in the repo.
+# It is loaded through ./run.sh, so only that item's TEST_PII_* fields reach the tests: never the real Stripe keys.
+# Point OP_TEST_ITEM / OP_VAULT at your own copy of the item to use other values.
+set -uo pipefail
+cd "$(dirname "$0")"
+
+command -v uv >/dev/null || { echo "uv not found: brew install uv" >&2; exit 1; }
+
+SUITE="tests/tools"
+
+# Unset any real Stripe keys and AWS credentials/profile from this shell, so a test can never use one by accident.
+for var in $(env | grep -oE '^(STRIPE|AWS)_[A-Z0-9_]*' || true); do unset "$var"; done
+
+echo "Running $SUITE ..."
+OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" SKIP_AWS_LOGIN=1 ./run.sh -- uv run pytest "$SUITE" -v --tb=short "$@"
+status=$?
+
+echo
+if [ $status -eq 0 ]; then
+  echo "✅ All tool tests passed."
+elif [ $status -eq 5 ]; then
+  echo "⚠️  No tests ran (check the -k filter)."
+else
+  echo "❌ Some tool tests failed (exit $status). See the failures above."
+fi
+exit $status

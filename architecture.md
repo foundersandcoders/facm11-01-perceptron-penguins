@@ -7,8 +7,8 @@ Folder layout follows [fastapi-langgraph-agent-production-ready-template](https:
 ## To run the app
 
 ```shell
-uv run uvicorn app.main:app --reload    # --reload restarts on code changes; docs at localhost:8000/docs
-docker compose up --build               # same API in a container, traces in ./tracelogs
+./run.sh                # settings from 1Password, then uvicorn --reload; docs at localhost:8000/docs
+./run.sh docker         # same API in a container, traces in ./tracelogs
 ```
 
 Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_intel` prompts use paths relative to it.
@@ -17,10 +17,12 @@ Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_
 
 ```
 Incident-Trawlers/
-  pyproject.toml · uv.lock · .python-version · .env.example   # uv project, Python version, settings template
+  pyproject.toml · uv.lock · .python-version · .env.example   # uv project, Python version, setting NAMES (values live in 1Password)
+  run.sh                    # loads every setting from 1Password (op run) and starts the API / Docker / any command
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
+  test.sh · tests/          # ./test.sh runs tests/tools/ (stripe_lookup_customer, cognito_lookup_user; offline, fake Stripe/boto3 clients; one file per operation; fake PII loaded from 1Password item Incident-Trawlers-TestData)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
     api/v1/
@@ -29,13 +31,13 @@ Incident-Trawlers/
       runs.py               #   POST /api/v1/workflows/{name}/runs
       zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
     core/
-      config.py             #   Settings from .env
+      config.py             #   Settings from env vars (set by run.sh from 1Password)
       logging.py            #   terminal logger ("trawlers")
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools, model_name) + should_continue
         workflow.py         #     Workflow dataclass + run()
-        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
@@ -87,13 +89,18 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | Workflow           | State                 | Tools                                  | Does                                                                     |
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
-| `zim_incident`     | `ZimState`            | `read_file`, `cognito_lookup_user`     | Login triage ("X can't log in" → verdict + support fix), or gathers evidence and summarises an incident |
+| `zim_incident`     | `ZimState`            | `read_file`, `cognito_lookup_user`, `stripe_lookup_customer` | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | `read_file` (read-only)                | Walks `doc_intel_inbox/`, classifies each file, suggests a next workflow |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`), `system_prompt` (None = none).
-- **`system_prompt` is sent as a system message on every run, even when the request sends its own `prompt`** (which replaces only the default user message). It's written to the trace file under `## System prompt`. `zim_incident` uses it for its login-triage guide: a Cognito status → cause → support fix table and a fixed answer format (Verdict, Evidence, Likely cause, Support fix, Confidence, Couldn't check, Links). Every user from `cognito_lookup_user` / `find-user` carries `links.cognito_console`, a link to their page in the AWS console.
+- **`system_prompt` is sent as a system message on every run, even when the request sends its own `prompt`** (which replaces only the default user message). It's written to the trace file under `## System prompt`. `zim_incident` uses it for its triage guide: Cognito and Stripe state → cause → support fix tables and a fixed answer format (Verdict, Evidence, Likely cause, Support fix, Confidence, Couldn't check, Links). Every user from `cognito_lookup_user` / `find-user` carries `links.cognito_console`, a link to their page in the AWS console.
 - `rakesh_doc_intel`: a `DocumentRecord` holds one file's `path`, `extension`, `size_bytes`, `status`, `content_type`, `summary`, `suggested_workflow`, `error`. `status` goes `discovered → read → classified → routed` (or `failed`).
 - **`cognito_lookup_user(query, pool="zim")` is read-only** (`ListUsers`, `AdminGetUser`, `AdminListGroupsForUser`). It finds users by email, sub or username in any pool in `COGNITO_POOLS` (name → pool ID; the region comes from the ID), signs in with `AWS_PROFILE`, and isn't in `TOOLS`, so only workflows that pick it can see prod users. `zim_incident` has no `run_shell` for the same reason.
+- **`stripe_lookup_customer(email, account=None)` is read-only and minimised.** Each ZIM app is a separate Stripe account (not Connect), and a key only works in its own account. So `STRIPE_ACCOUNTS` maps name → `acct_` ID (like `COGNITO_POOLS`), and each account has its own key, `STRIPE_API_KEY_<NAME>`, read by `settings.stripe_api_key(name)`. `account=None` searches every account, and results are grouped per account. Errors are per account too (not configured, missing permission, revoked key, `resource_missing` = maybe another account), so one bad account doesn't hide the rest. The SDK retries 429s twice. Each key is a restricted key with Read only (Stripe refuses writes), and the code only calls `list`/`search`. Customers are matched by email ignoring case: `list` is case-sensitive, so `search` is merged in, up to 10 per account. Plan names come from one `products.list(ids=...)`, because Stripe can't expand `data.items.data.price.product` (5 levels; the maximum is 4): customers by email → subscriptions, charges (+ refunds and disputes), invoices. It masks the email, returns no names, addresses, cards or `hosted_invoice_url`, and gives every object a `dashboard.stripe.com/<acct_ of its account>/...` link (a login is needed to open it). With no `STRIPE_ACCOUNTS` it returns `Error: Stripe not configured`. Logic is in `find_stripe_evidence`, like Cognito's `find_users`.
+
+## Secrets
+
+**No settings live in the project.** The repo is shared with course teammates, so `run.sh` reads the fields of a 1Password item (default `Employee/Incident-Trawlers`; field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. Teammates who read the code or the repo find only names. `OP_VAULT`/`OP_ITEM` point at another item, e.g. one with test-mode keys. Docker gets the values through `environment:` pass-through names.
 - `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
 ## Why it's split like this
@@ -131,7 +138,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 ## LangSmith (monitoring)
 
-**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in `.env` and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
+**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in the 1Password item and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
@@ -146,10 +153,11 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
 | A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
-| A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`; note it in `setUpInstruction.md`      |
+| A setting  | Field on `Settings` in `app/core/config.py` + name in `.env.example` + field on the 1Password item; note it in `setUpInstruction.md` |
 
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
-- `zim_incident` has Cognito but no Stripe or Kibana tools yet, and nothing fills `ZimState`'s extra fields yet (the Cognito result is only in `messages`).
+- `zim_incident` has Cognito and Stripe but no Kibana tool yet, and nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`).
+- **PII tokenisation (next):** the email in the prompt and Cognito's unmasked output still reach Claude, `tracelogs/` and LangSmith. Plan: swap emails for `<email_1>` before anything leaves the server, and resolve the tokens back to real emails inside the tools.
 - `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet (`inbox_path` is set but the prompt uses its own constant).

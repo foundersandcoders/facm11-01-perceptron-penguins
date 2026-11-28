@@ -10,14 +10,16 @@ This folder is a git submodule of `ML-Apprenticship` (`.git` → `../.git/module
 
 ## Commands
 
-uv is the package manager. Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Run everything from the repo root (imports are absolute: `from app.core.langgraph import Workflow`).
+uv is the package manager. **Settings come from 1Password, never a `.env`:** `./run.sh` loads the fields of the `Incident-Trawlers` item (Employee vault) into the process at launch. See `setUpInstruction.md` §2. Run everything from the repo root (imports are absolute: `from app.core.langgraph import Workflow`).
 
 ```bash
 uv sync
-uv run uvicorn app.main:app --reload             # :8000, docs at /docs
+./run.sh                                          # :8000, docs at /docs (settings from 1Password)
+./run.sh -- uv run python -c "..."               # any command with the settings loaded
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
+./test.sh                                        # unit tests for every tool (fake Stripe/AWS clients; test PII from 1Password)
 cd sample_project && uv run pytest               # test target for the default workflow
-docker compose up --build                        # same API in a container, traces in ./tracelogs
+./run.sh docker                                  # same API in a container, traces in ./tracelogs
 ```
 
 **`sample_project/calculator.divide` is deliberately broken** (`return a + b`) so the default workflow has something to find. Don't fix it unless asked. Leave `sample_project/agent.py`, `LCAgent.py` and `LGAgent.py` (the original reference agents) as they are.
@@ -31,7 +33,11 @@ docker compose up --build                        # same API in a container, trac
 - **Workflows are config.** `app/workflows/<name>.py` defines `WORKFLOW = Workflow(...)` and must be added to `WORKFLOWS` in `app/workflows/__init__.py`.
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
-- **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + line in `.env.example`.
+- **Tool tests:** `tests/tools/<tool>/`, one `test_<operation>.py` per function, fakes in `conftest.py`. Never call real services or use real keys. **No personal values in test files:** names, emails, phones and addresses come from `TEST_PII_*` in the 1Password item `Incident-Trawlers-TestData` (see `conftest.py`); generic placeholders like `a@b.com` are fine. Change the tool → run `./test.sh`.
+- **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + name in `.env.example` (no value) + a field on the 1Password item.
+- **Secrets never go in the project.** No `.env` with values, no keys in code, docs, Postman or chat. This repo is shared with course teammates.
+- **Prod-data tools are read-only and minimised.** `cognito_lookup_user` and `stripe_lookup_customer` only call get/list APIs, aren't in `TOOLS`, and return links as evidence. Stripe output masks emails and drops names, addresses, cards and public invoice URLs.
+- **One Stripe key per Stripe account.** Each ZIM app is a separate account (not Connect), and a key never works across accounts. Add accounts through `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` in 1Password, never with the `Stripe-Account` header.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
 - `Workflow.run()` returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
 - **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`.

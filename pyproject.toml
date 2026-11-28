@@ -13,7 +13,11 @@ dependencies = [
     "langchain-anthropic>=1.0",
     "langsmith>=0.3",  # tracing and monitoring per workflow
     "boto3>=1.35",  # AWS clients for read-only Cognito lookups
+    "stripe>=12",  # read-only Stripe lookups (restricted key)
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]  # for sample_project's tests
+dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
+
+[tool.pytest.ini_options]
+pythonpath = ["."]  # so tests import app.* from the repo root

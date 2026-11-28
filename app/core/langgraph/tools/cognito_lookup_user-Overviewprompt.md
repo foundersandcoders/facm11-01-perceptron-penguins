@@ -2,7 +2,7 @@
 
 > **A read-only LangChain `@tool` that looks a user up in a ZIM AWS Cognito user pool and returns their account details as JSON.** It's the first evidence-gathering tool for the `zim_incident` workflow.
 
-Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step with it.
+Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/cognito_lookup_user/`](../../../../tests/tools/cognito_lookup_user/). Keep this file in step with both.
 
 ## What it does
 
@@ -58,6 +58,13 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Keep this file in step
 - It doesn't work in Docker, because the container has no `~/.aws`.
 
 ## How to check it
+
+```bash
+./test.sh -k cognito      # offline unit tests: fake boto3 client (read calls only), fake PII from 1Password
+```
+
+- The tests cover `_console_url`, `_summarise`, `find_users` (email, sub or username dispatch, quote stripping, region and profile, unknown pool) and the `@tool`.
+- `test_output_has_no_pii` is a strict **xfail** for the known masking gap. It'll start passing once the output is masked, and then the `xfail` must be removed.
 
 ```bash
 uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"

@@ -1,5 +1,13 @@
-# Typed settings read from .env, so config lives in one place instead of os.environ calls everywhere.
+# Typed settings from env vars (set by ./run.sh from 1Password; .env is only a fallback), so config lives in one place.
+import os
+import re
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def stripe_key_name(account: str) -> str:
+    """Env var / 1Password field holding an account's key: "zim-website" -> STRIPE_API_KEY_ZIM_WEBSITE."""
+    return "STRIPE_API_KEY_" + re.sub(r"[^A-Z0-9]", "_", account.upper())
 
 
 class Settings(BaseSettings):
@@ -25,7 +33,16 @@ class Settings(BaseSettings):
         "incident-trawlers"  # prefix: each workflow traces to <prefix>-<workflow>
     )
     aws_profile: str = ""  # ~/.aws profile for boto3; blank = default credential chain
-    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"zim": "eu-west-2_XXXX"} (JSON in .env)
+    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"zim": "eu-west-2_XXXX"} (JSON)
+    stripe_accounts: dict[str, str] = {}  # Stripe account name -> acct_ ID, e.g. {"zimconnections": "acct_..."} (JSON)
+
+    def stripe_api_key(self, account: str) -> str:
+        """The read-only key for one Stripe account, from STRIPE_API_KEY_<ACCOUNT>; "" if not set.
+
+        Each Stripe account needs its own key, and the names depend on STRIPE_ACCOUNTS, so they can't be fixed fields.
+        This is the one place outside monitoring.py that reads os.environ (./run.sh puts the 1Password fields there).
+        """
+        return os.environ.get(stripe_key_name(account), "")
 
 
 settings = Settings()
