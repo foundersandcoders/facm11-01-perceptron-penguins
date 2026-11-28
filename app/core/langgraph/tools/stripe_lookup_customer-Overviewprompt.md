@@ -52,7 +52,7 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 
 | Setting | Example | Use |
 | --- | --- | --- |
-| `STRIPE_ACCOUNTS` | `{"zimconnections":"acct_...","akwaabasim":"acct_..."}` | Account name → `acct_` ID (JSON). Builds the dashboard links |
+| `STRIPE_ACCOUNTS` | `{"app-one":"acct_...","app-two":"acct_..."}` | Account name → `acct_` ID (JSON). Builds the dashboard links |
 | `STRIPE_API_KEY_<NAME>` | `rk_live_...` | One restricted key per account. `<NAME>` is the account name in upper case with `-` → `_` (`stripe_key_name()`) |
 
 - `settings.stripe_api_key(name)` reads `STRIPE_API_KEY_<NAME>` when it's called. Because the names are dynamic, `config.py` is the one place allowed to read `os.environ` here.
@@ -62,7 +62,7 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 ## Safety: read-only and minimised
 
 1. **Code:** only `list` and `search` calls. There's no generic Stripe passthrough, and the tests' fake client has no write methods.
-2. **Stripe:** each key is restricted to **Read** on Customers, Subscriptions, Charges and Refunds, Payment Intents, Disputes, Invoices, Products and Prices, and **None** on everything else. A write gets `PermissionError` (checked against live).
+2. **Stripe:** each key is restricted to **Read** on Customers, Subscriptions, Charges and Refunds, Payment Intents, Disputes, Invoices, Products and Prices, and **None** on everything else. A write gets `PermissionError`.
 3. **Minimised output:** emails are masked (`j***@domain`). Names, phones, addresses, card details, billing details, dispute evidence and the public `hosted_invoice_url`/`invoice_pdf` links are dropped.
 
 - **Secrets:** the keys are only in 1Password (`Employee/Incident-Trawlers`) and in the process environment under `./run.sh`. Never put them in `.env`, code or docs. Live data is for ZIM staff only.
@@ -72,7 +72,7 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 ## Where it's used
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
-- `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user, stripe_lookup_customer]`. Its `system_prompt` has step 3 (call this with the user's email), a diagnosis table (no customer, `past_due`/`unpaid`/`incomplete`, failed-charge `failure_code`, open invoice with `attempt_count>0`, refunded, disputed, `delinquent`, `cancel_at_period_end`), and the per-account error meanings above. Change those if the output fields change.
+- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer]` (no file or shell tools). Its `system_prompt` has step 3 (call this with the user's email), a diagnosis table (no customer, `past_due`/`unpaid`/`incomplete`, failed-charge `failure_code`, open invoice with `attempt_count>0`, refunded, disputed, `delinquent`, `cancel_at_period_end`), and the per-account error meanings above. Change those if the output fields change.
 - No direct HTTP route yet. It's only called through a workflow run.
 
 ## Depends on

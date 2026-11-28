@@ -7,11 +7,13 @@
 #
 # Settings are the fields of one 1Password item (field label = env var name, e.g. ANTHROPIC_API_KEY).
 # Defaults to item "Incident-Trawlers" in vault "Employee"; point OP_VAULT / OP_ITEM at your own item to use other keys.
+# OP_FIELD_PREFIX (optional) loads only fields whose name starts with it, e.g. TEST_PII_ for ./test.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 OP_VAULT="${OP_VAULT:-Employee}"
 OP_ITEM="${OP_ITEM:-Incident-Trawlers}"
+OP_FIELD_PREFIX="${OP_FIELD_PREFIX:-}"
 
 command -v op >/dev/null || { echo "1Password CLI not found: brew install 1password-cli" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found: brew install jq" >&2; exit 1; }
@@ -33,8 +35,8 @@ fi
 # One "NAME=op://<vault id>/<item id>/<field id>" line per field whose label looks like an env var. References only, no values.
 refs=$(mktemp)
 trap 'rm -f "$refs"' EXIT
-jq -r '.vault.id as $v | .id as $i
-  | .fields[] | select(.label | test("^[A-Z][A-Z0-9_]*$")) | select((.value // "") != "")
+jq -r --arg prefix "$OP_FIELD_PREFIX" '.vault.id as $v | .id as $i
+  | .fields[] | select(.label | test("^[A-Z][A-Z0-9_]*$")) | select(.label | startswith($prefix)) | select((.value // "") != "")
   | "\(.label)=op://\($v)/\($i)/\(.id)"' <<<"$item" >"$refs"
 aws_profile=$(jq -r '.fields[] | select(.label == "AWS_PROFILE") | .value // ""' <<<"$item")
 unset item

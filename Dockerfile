@@ -17,4 +17,5 @@ COPY app ./app
 COPY sample_project ./sample_project
 
 EXPOSE 8000
+# 0.0.0.0 is inside the container only (needed for Docker's port mapping); docker-compose publishes it on 127.0.0.1.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

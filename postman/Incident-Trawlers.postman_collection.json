@@ -12,16 +12,15 @@
   ],
   "event": [
     { "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "// Visualize tab: show a run's Markdown answer formatted instead of as an escaped JSON string.",
+        "// Visualize tab: show a run's answer as plain text (textContent, never HTML), so injected Markdown/HTML in an answer can't load images or run script.",
         "const body = pm.response.json();",
         "const run = body.detail || body;",
         "if (run && run.answer) {",
         "  pm.visualizer.set(`",
         "    <style>body{font-family:sans-serif;padding:12px;line-height:1.5} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top} pre{background:#f4f4f4;padding:8px;overflow:auto} .meta{color:#666;font-size:12px}</style>",
         "    <div class=\"meta\">{{workflow}} · {{message_count}} messages · {{trace_file}}</div>",
-        "    <div id=\"answer\">Loading…</div>",
-        "    <script src=\"https://cdn.jsdelivr.net/npm/marked/marked.min.js\"></script>",
-        "    <script>pm.getData((err, d) => { document.getElementById('answer').innerHTML = marked.parse(d.answer); });</script>",
+        "    <pre id=\"answer\" style=\"white-space:pre-wrap\">Loading…</pre>",
+        "    <script>pm.getData((err, d) => { document.getElementById('answer').textContent = d.answer; });</script>",
         "  `, run);",
         "}"
     ] } }

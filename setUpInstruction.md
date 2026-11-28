@@ -53,26 +53,26 @@ uv sync                      # creates .venv and installs everything in pyprojec
 The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`.
 
 1. Ask an AWS admin to assign you the **`ReadOnlyAccess`** permission set on the ZIM account. With it, AWS denies any write, so read-only doesn't rely on our code.
-2. Add an SSO profile to `~/.aws/config`:
+2. Add an SSO profile to `~/.aws/config`. Get the real account ID and start URL from your AWS admin (they're never stored in this repo):
    ```ini
-   [profile zim-readonly]
-   sso_session = zim
-   sso_account_id = 548814820697
+   [profile <your-profile>]
+   sso_session = <sso-session>
+   sso_account_id = <aws-account-id>
    sso_role_name = ReadOnlyAccess
-   region = eu-west-1
+   region = <region>
 
-   [sso-session zim]
-   sso_start_url = https://d-9067e5574e.awsapps.com/start
+   [sso-session <sso-session>]
+   sso_start_url = https://<your-sso-id>.awsapps.com/start
    sso_region = us-east-1
    sso_registration_scopes = sso:account:access
    ```
-3. Sign the CLI in: `aws sso login --sso-session zim`. Signing in to the web portal isn't enough. Then `aws sts get-caller-identity --profile zim-readonly` should show `AWSReservedSSO_ReadOnlyAccess_…`.
+3. Sign the CLI in: `aws sso login --sso-session <sso-session>`. Signing in to the web portal isn't enough. Then `aws sts get-caller-identity --profile <your-profile>` should show the `ReadOnlyAccess` role.
 4. In the 1Password item, add fields:
    ```
-   AWS_PROFILE=zim-readonly
-   COGNITO_POOLS={"zim":"eu-west-1_JEF0j9bUt"}
+   AWS_PROFILE=<your-profile>
+   COGNITO_POOLS={"zim":"<region>_XXXXXXXXX"}
    ```
-   Add more pools as more keys, e.g. `{"zim":"...","sbb":"..."}`. The region comes from the pool ID.
+   Add more pools as more keys, e.g. `{"zim":"...","other":"..."}`. The region comes from the pool ID.
 5. Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import cognito_lookup_user as t; print(t.invoke({'query':'<email>'}))"`, or with the server running:
    ```bash
    curl -X POST localhost:8000/api/v1/workflows/zim_incident/find-user \
@@ -91,12 +91,12 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
 
 ### Stripe (for `zim_incident`, ZIM staff only)
 
-**Each ZIM app has its own Stripe account** (e.g. Zimconnections, Akwaaba) in one Stripe organisation. They are separate accounts, not Connect accounts, and **a key only works in the account that created it**. So there's one key per account, configured like `COGNITO_POOLS`:
+**Each ZIM app has its own Stripe account** in one Stripe organisation. They are separate accounts, not Connect accounts, and **a key only works in the account that created it**. So there's one key per account, configured like `COGNITO_POOLS`:
 
 | 1Password field | Value |
 |---|---|
-| `STRIPE_ACCOUNTS` | `{"zimconnections":"acct_1Jgly3AfeCBsxPGK","akwaaba":"acct_..."}`: name → account ID |
-| `STRIPE_API_KEY_ZIMCONNECTIONS` | that account's restricted key (one field per name: upper case, non-letters → `_`) |
+| `STRIPE_ACCOUNTS` | `{"app-one":"acct_...","app-two":"acct_..."}`: name → account ID |
+| `STRIPE_API_KEY_APP_ONE` | that account's restricted key (one field per name: upper case, non-letters → `_`) |
 
 The `stripe_lookup_customer` tool searches every configured account (or one, with `account=`), finds a Stripe customer by email and returns their recent subscriptions, charges (with refunds and disputes) and invoices, each with a dashboard link. **It's read-only in two layers:** a restricted key that Stripe allows only to read, and code that only calls `list`. Output is minimised: the email is masked (`j***@domain`), and there are no names, addresses, card details or public invoice URLs.
 
@@ -162,6 +162,7 @@ docker compose down
 - Settings are passed through from `./run.sh` (1Password) by name; see `environment:` in `docker-compose.yml`.
 - Traces are written to `./tracelogs` on your machine via a volume.
 - **The agent's `run_shell` / `write_file` run inside the container**, so it can't touch your real files.
+- **Only this machine can reach it:** compose publishes `127.0.0.1:8000`, because the API has no login. Don't change it to `8000:8000`.
 - Live code edits: uncomment the `./app` volume and `--reload` command in `docker-compose.yml`.
 
 ## 5. Postman
@@ -187,6 +188,8 @@ docker compose down
 - They check field mapping, links per account, list-only calls, per-account errors (403/401/429/`resource_missing`/no key), and that **no PII** (full email, name, phone, address, card, public invoice links) ever appears in the output.
 - `tests/tools/cognito_lookup_user/`: `_console_url`, `_summarise`, `find_users` (email, sub or username dispatch, quote stripping, region and profile, unknown pool, read calls only) and the `@tool`. `test_output_has_no_pii` is a strict xfail until Cognito output is masked.
 - Shared test PII loading is in `tests/pii.py`. A new tool's tests import from it.
+- **Always-on guard (`tests/conftest.py`):** every test runs with `AWS_*`/`STRIPE_*`/`ANTHROPIC_*`/`LANGSMITH_*` removed, AWS config pointed at `/dev/null`, tracing off, and boto3, `StripeClient` and the network blocked. A test that forgets its fake fails with `RealServiceBlocked` instead of reaching production.
+- `./test.sh` loads only the `TEST_PII_*` fields of the test item (`OP_FIELD_PREFIX=TEST_PII_`), and first unsets any Stripe, AWS, Anthropic, LangSmith or Cognito variables in your shell.
 
 ### Test target for the default workflow
 

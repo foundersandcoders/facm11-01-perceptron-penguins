@@ -4,6 +4,16 @@
 .env
 .env.*
 !.env.example
+# Other secret-shaped files: keys, certificates, credential dumps, direnv
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials*
+.envrc
+.aws/
+.netrc
 
 # uv / Python
 .venv/

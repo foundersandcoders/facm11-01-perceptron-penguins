@@ -28,8 +28,8 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/c
 
 | Setting         | Example                                | Use                                          |
 | --------------- | -------------------------------------- | -------------------------------------------- |
-| `AWS_PROFILE`   | `zim-readonly`                         | `boto3.Session(profile_name=...)`; blank = default chain |
-| `COGNITO_POOLS` | `{"zim":"eu-west-1_JEF0j9bUt"}`        | Pool name → pool ID (JSON). Add a key per pool |
+| `AWS_PROFILE`   | `<your-profile>`                       | `boto3.Session(profile_name=...)`; blank = default chain |
+| `COGNITO_POOLS` | `{"zim":"<region>_XXXXXXXXX"}`         | Pool name → pool ID (JSON). Add a key per pool |
 
 - **The region comes from the pool ID prefix** (`eu-west-1_...` → `eu-west-1`).
 - The profile is passed to boto3 directly, never through `os.environ`.
@@ -38,23 +38,23 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/c
 ## Safety: read-only in two layers
 
 1. **Code:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`. There's no generic AWS passthrough.
-2. **AWS:** the `zim-readonly` SSO profile uses the `ReadOnlyAccess` permission set. Writes such as `AdminDisableUser` get `AccessDeniedException` (checked against prod).
+2. **AWS:** the SSO profile uses the `ReadOnlyAccess` permission set. Writes such as `AdminDisableUser` get `AccessDeniedException`.
 
 - **Not in `TOOLS`.** Workflows opt in explicitly, so `default` can't see prod users.
-- **`zim_incident` has no `run_shell`,** so the agent can't use the AWS CLI with the same credentials.
+- **`zim_incident` has no `run_shell` or `read_file`,** so the agent can't use the AWS CLI with the same credentials, or be prompt-injected into reading `~/.aws`.
 - **PII:** emails, phone numbers and names come back as-is. They land in `tracelogs/` (gitignored), and in LangSmith EU if tracing is on.
 
 ## Where it's used
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
 - `app/api/v1/zim_incident.py`: `POST /api/v1/workflows/zim_incident/find-user {"email"}` calls `find_users` directly, with no Claude run. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error.
-- `app/workflows/zim_incident.py`: `tools=[read_file, cognito_lookup_user]`. Its `system_prompt` is a login-triage guide that maps this tool's output (`status`, `enabled`, `email_verified`, username prefix, several matches, no match, `Error: ...Token...`) to a cause and a support fix. Change that table if the output fields change.
+- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer]`. Its `system_prompt` is a login-triage guide that maps this tool's output (`status`, `enabled`, `email_verified`, username prefix, several matches, no match, `Error: ...Token...`) to a cause and a support fix. Change that table if the output fields change.
 - `ZimState.cognito_user` is **not filled yet.** `ToolNode` only writes `messages`, so this needs a `collect_evidence` node after `run_tools`.
 
 ## Depends on
 
 - `boto3>=1.35` (pyproject), `langchain_core.tools.tool` and `app.core.config.settings`.
-- A CLI SSO login: `aws sso login --sso-session zim` (expires after the SSO session, usually 8–12 h).
+- A CLI SSO login: `aws sso login --sso-session <sso-session>` (expires after the SSO session, usually 8–12 h).
 - It doesn't work in Docker, because the container has no `~/.aws`.
 
 ## How to check it
@@ -75,11 +75,11 @@ curl -X POST localhost:8000/api/v1/workflows/zim_incident/find-user -H 'Content-
 ```
 
 - Unknown email → `No user found ...` (404 from the route). Unknown pool → `Error: unknown pool ...`.
-- Expired login → `Error: ... Token ...`. Fix it with `aws sso login --sso-session zim`.
+- Expired login → `Error: ... Token ...`. Fix it with `aws sso login --sso-session <sso-session>`.
 
 ## Ideas, not built
 
 - A `services/aws.py` client factory, once a second AWS tool needs one.
-- More pools (`sbb`, dev) as `COGNITO_POOLS` keys.
+- More pools (other apps, dev) as `COGNITO_POOLS` keys.
 - Masking PII in the output.
 - A dedicated role limited to the three Cognito actions instead of account-wide `ReadOnlyAccess`.

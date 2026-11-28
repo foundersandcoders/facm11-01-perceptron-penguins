@@ -6,13 +6,14 @@ A FastAPI + LangGraph agent harness: one shared Claude agent loop that runs many
 
 ## Quick start
 
-Full setup (keys, LangSmith, troubleshooting): [setUpInstruction.md](setUpInstruction.md).
+Full setup (1Password, keys, LangSmith, troubleshooting): [setUpInstruction.md](setUpInstruction.md).
+
+**Settings come from 1Password, never a `.env` file.** `./run.sh` loads the fields of your 1Password item into the process at launch, so no key is ever written into the project. Use your own item with `OP_VAULT=<vault> OP_ITEM=<item> ./run.sh`.
 
 ```bash
-brew install uv                                  # once
-cp .env.example .env                             # add ANTHROPIC_API_KEY
+brew install uv 1password-cli jq                 # once
 uv sync
-uv run uvicorn app.main:app --reload             # http://localhost:8000/docs
+./run.sh                                         # http://localhost:8000/docs
 ```
 
 ```bash
@@ -27,21 +28,23 @@ Postman collection: `postman/Incident-Trawlers.postman_collection.json`.
 Docker Desktop open, from this folder:
 
 ```bash
-cp .env.example .env          # once; then put your ANTHROPIC_API_KEY in .env
-docker compose up --build     # builds the image and starts the API on http://localhost:8000/docs
+./run.sh docker               # builds the image and starts the API on http://localhost:8000/docs (settings from 1Password)
 curl localhost:8000/health    # {"status":"ok"}
 ```
 
 | Do | Command |
 |---|---|
-| Run in the background | `docker compose up --build -d` |
-| See logs (background mode) | `docker compose logs -f` |
-| Stop | `Ctrl+C`, or `docker compose down` if it's in the background |
-| Restart after editing `.env` | `docker compose up -d --force-recreate` |
-| Rebuild after code changes | `docker compose up --build` |
+| Stop | `Ctrl+C`, or `docker compose down` |
+| Rebuild after code changes | `./run.sh docker` |
 
-"env file .env not found" means you skipped the `cp` step.
+The API has no login, so it only listens on `127.0.0.1` (this machine). Don't change that.
+
+## Tests
+
+```bash
+./test.sh                     # tool unit tests: offline fakes, fake personal data from 1Password
+```
 
 ## Traces
 
-Each run's trace is written to `tracelogs/<workflow>/`. For LangSmith too, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env`; each workflow gets its own project.
+Each run's trace is written to `tracelogs/<workflow>/` (gitignored). For LangSmith too, add `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` to your 1Password item; each workflow gets its own project.

@@ -1,6 +1,6 @@
 # ZIM incident workflow: login/payment triage + incident summary from Cognito and Stripe; the guide is a system prompt so it applies to any custom prompt.
 from app.core.langgraph import Workflow
-from app.core.langgraph.tools import cognito_lookup_user, read_file, stripe_lookup_customer
+from app.core.langgraph.tools import cognito_lookup_user, stripe_lookup_customer
 from app.schemas.graph import ZimState
 
 # How to read Cognito and Stripe states. Sent on every run, so "<email> can't log in" gets a proper diagnosis.
@@ -57,11 +57,12 @@ For anything that isn't an account problem, investigate it as a general incident
 summarise what went wrong, and say which evidence you couldn't get."""
 
 # Investigate a ZIM incident. A Kibana tool is still to be added to tools/.
-# No run_shell: this workflow can reach prod AWS and Stripe credentials, so it gets read-only tools only.
+# No run_shell or read_file: this workflow reads attacker-influenced text (e.g. a Cognito name) next to prod credentials,
+# so it only gets the two lookup tools; an injected "read ~/.aws/..." has nothing to call.
 WORKFLOW = Workflow(
     name="zim_incident",
     state_schema=ZimState,
-    tools=[read_file, cognito_lookup_user, stripe_lookup_customer],
+    tools=[cognito_lookup_user, stripe_lookup_customer],
     system_prompt=SYSTEM_PROMPT,
     prompt=(
         "Investigate this ZIM incident. First look the user up in Cognito with cognito_lookup_user "
