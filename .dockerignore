@@ -19,6 +19,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 tracelogs/
+tests/output/
 .git
 .DS_Store
 .idea/

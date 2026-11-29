@@ -61,3 +61,15 @@ def test_no_card_or_billing_details(mod):
     out = json.dumps(mod._charge(client, "acct_Z", [], {**CHARGE, "disputed": True, "amount_refunded": 500}))
     for secret in PII:
         assert secret not in out
+
+
+def test_refund_permission_missing_becomes_warning(mod):
+    warnings = []
+    out = mod._charge(FakeClient("rk_test", {"refunds": stripe.PermissionError("no")}), "acct_Z", warnings,
+                      {**CHARGE, "amount_refunded": 500, "refunded": True})
+    assert out["refunds"] == [] and warnings == ["missing Stripe permission for refunds"]
+
+
+def test_expanded_payment_intent_gives_id(mod):
+    out = mod._charge(FakeClient("rk_test", {}), "acct_Z", [], {**CHARGE, "payment_intent": {"id": "pi_9"}})
+    assert out["payment_intent"] == "pi_9" and out["link"].endswith("/payments/pi_9")

@@ -49,3 +49,15 @@ def test_caps_at_max_customers(mod):
     many = [{"id": f"cus_{i}"} for i in range(15)]
     client = FakeClient("rk_test", {"customers.search": many})
     assert len(mod._find_customers(client, EMAIL)) == mod.MAX_CUSTOMERS == 10
+
+
+def test_backslash_in_email_is_escaped(mod):
+    client = FakeClient("rk_test", {})
+    mod._find_customers(client, "a\\b@c.com")
+    assert client.calls[1][1]["query"] == "email:'a\\\\b@c.com'"
+
+
+def test_list_results_win_when_capped(mod):
+    client = FakeClient("rk_test", {"customers": [{"id": f"cus_{i}"} for i in range(10)],
+                                    "customers.search": [{"id": "cus_x"}]})
+    assert [c["id"] for c in mod._find_customers(client, "a@b.com")] == [f"cus_{i}" for i in range(10)]

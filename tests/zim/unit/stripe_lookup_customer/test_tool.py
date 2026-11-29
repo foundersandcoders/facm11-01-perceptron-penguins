@@ -49,7 +49,20 @@ def test_unexpected_exception_never_raises(mod, stripe_setup, monkeypatch):
 
 def test_api_connection_error_is_reported(mod, stripe_setup):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": stripe.APIConnectionError("network down")})})
-    assert mod.stripe_lookup_customer.invoke({"email": "a@b.com"}).startswith("Error: APIConnectionError")
+    [r] = json.loads(mod.stripe_lookup_customer.invoke({"email": "a@b.com"}))
+    assert r["error"].startswith("APIConnectionError") and r["account"] == "zim"
+
+
+def test_empty_account_searches_all(mod, stripe_setup):
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
+    assert mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": ""}) == \
+        "No Stripe customer for a***@b.com in account(s): zim, akwaaba"
+
+
+def test_blank_email_is_an_error_without_calling_stripe(mod, stripe_setup):
+    clients = stripe_setup({"zim": ("acct_Z", "rk_test_z", {})})
+    assert mod.stripe_lookup_customer.invoke({"email": "   "}) == "Error: email is required"
+    assert clients == {}
 
 
 def test_output_has_no_pii(mod, stripe_setup):

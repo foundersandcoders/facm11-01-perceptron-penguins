@@ -3,7 +3,7 @@ import json
 
 import stripe
 
-from .conftest import EMAIL, MASKED_EMAIL, PII, full_account
+from .conftest import CHARGE, CUSTOMER, EMAIL, INVOICE, MASKED_EMAIL, PII, SUBSCRIPTION, full_account
 
 
 def test_full_evidence_for_one_customer(mod, stripe_setup):
@@ -103,3 +103,49 @@ def test_sub_resource_permission_missing_keeps_customer(mod, stripe_setup):
     out = mod._account_evidence("zim", "acct_Z", "a@b.com")
     assert out["customers"][0]["invoices"] == [] and out["customers"][0]["charges"]
     assert out["warnings"] == ["missing Stripe permission for invoices", "missing Stripe permission for subscriptions"]
+
+
+def test_stripe_api_error_is_reported_per_account(mod, stripe_setup):
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": stripe.APIError("500 boom")})})
+    assert mod._account_evidence("zim", "acct_Z", "a@b.com")["error"].startswith("APIError")
+
+
+def test_error_mid_way_keeps_earlier_customers(mod, stripe_setup):
+    def charges(params):
+        if params["customer"] == "cus_1":
+            return [CHARGE]
+        raise stripe.RateLimitError("slow down")
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {**full_account(), "customers": [CUSTOMER, {**CUSTOMER, "id": "cus_2"}],
+                                                  "charges": charges})})
+    out = mod._account_evidence("zim", "acct_Z", "a@b.com")
+    assert "rate limited" in out["error"] and [c["customer"]["id"] for c in out["customers"]] == ["cus_1"]
+
+
+def test_invalid_request_without_message_or_code(mod, stripe_setup):
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": stripe.InvalidRequestError(None, "email")})})
+    assert mod._account_evidence("zim", "acct_Z", "a@b.com")["error"] != "InvalidRequestError: None"
+
+
+def test_customer_without_email(mod, stripe_setup):
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": [{"id": "cus_3", "livemode": True}]})})
+    assert mod._account_evidence("zim", "acct_Z", "a@b.com")["customers"][0]["customer"] == {
+        "id": "cus_3", "email": None, "created": None, "delinquent": None, "currency": None,
+        "link": "https://dashboard.stripe.com/acct_Z/customers/cus_3"}
+
+
+def test_two_customers_each_looked_up_and_warnings_deduped(mod, stripe_setup):
+    clients = stripe_setup({"zim": ("acct_Z", "rk_test_z", {**full_account(), "customers": [CUSTOMER, {**CUSTOMER, "id": "cus_2"}],
+                                                            "invoices": stripe.PermissionError("no")})})
+    out = mod._account_evidence("zim", "acct_Z", "a@b.com")
+    assert [c["customer"]["id"] for c in out["customers"]] == ["cus_1", "cus_2"]
+    assert out["warnings"] == ["missing Stripe permission for invoices"]
+    assert [p["customer"] for n, p in clients["rk_test_z"].calls if n == "charges"] == ["cus_1", "cus_2"]
+
+
+def test_test_mode_objects_get_test_links(mod, stripe_setup):
+    data = {**full_account(), "customers": [{**CUSTOMER, "livemode": False}], "subscriptions": [{**SUBSCRIPTION, "livemode": False}],
+            "charges": [{**CHARGE, "livemode": False}], "invoices": [{**INVOICE, "livemode": False}]}
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", data)})
+    c = mod._account_evidence("zim", "acct_Z", "a@b.com")["customers"][0]
+    links = [c["customer"]["link"]] + [x["link"] for k in ("subscriptions", "charges", "invoices") for x in c[k]]
+    assert links and all(link.startswith("https://dashboard.stripe.com/acct_Z/test/") for link in links)

@@ -22,7 +22,8 @@ Incident-Trawlers/
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
-  test.sh · tests/          # ./test.sh runs tests/tools/ (stripe_lookup_customer, cognito_lookup_user; offline, fake Stripe/boto3 clients; one file per operation; fake PII loaded from 1Password item Incident-Trawlers-TestData)
+  test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
+  integration_test.sh · tests/zim/integration/  # ./integration_test.sh: one real-service issue test per tool + 7 cross-tool prod scenarios (read-only); report in tests/output/ (gitignored)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
     api/v1/
@@ -38,6 +39,7 @@ Incident-Trawlers/
         graph.py            #     build_agent(state_schema, tools, model_name) + should_continue
         workflow.py         #     Workflow dataclass + run()
         tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer
+          apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
@@ -45,6 +47,7 @@ Incident-Trawlers/
     services/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log()
+      kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
     workflows/              #   default.py, zim_incident.py, rakesh_doc_intel.py + WORKFLOWS registry in __init__.py
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
@@ -89,7 +92,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | Workflow           | State                 | Tools                                  | Does                                                                     |
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
-| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer` (no file or shell tools) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
+| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints` (no file or shell tools) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | `read_file` (read-only)                | Walks `doc_intel_inbox/`, classifies each file, suggests a next workflow |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`), `system_prompt` (None = none).
@@ -97,6 +100,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - `rakesh_doc_intel`: a `DocumentRecord` holds one file's `path`, `extension`, `size_bytes`, `status`, `content_type`, `summary`, `suggested_workflow`, `error`. `status` goes `discovered → read → classified → routed` (or `failed`).
 - **`cognito_lookup_user(query, pool="zim")` is read-only** (`ListUsers`, `AdminGetUser`, `AdminListGroupsForUser`). It finds users by email, sub or username in any pool in `COGNITO_POOLS` (name → pool ID; the region comes from the ID), signs in with `AWS_PROFILE`, and isn't in `TOOLS`, so only workflows that pick it can see prod users. `zim_incident` has no `run_shell` or `read_file` for the same reason: it reads attacker-influenced text next to prod credentials.
 - **`stripe_lookup_customer(email, account=None)` is read-only and minimised.** Each ZIM app is a separate Stripe account (not Connect), and a key only works in its own account. So `STRIPE_ACCOUNTS` maps name → `acct_` ID (like `COGNITO_POOLS`), and each account has its own key, `STRIPE_API_KEY_<NAME>`, read by `settings.stripe_api_key(name)`. `account=None` searches every account, and results are grouped per account. Errors are per account too (not configured, missing permission, revoked key, `resource_missing` = maybe another account), so one bad account doesn't hide the rest. The SDK retries 429s twice. Each key is a restricted key with Read only (Stripe refuses writes), and the code only calls `list`/`search`. Customers are matched by email ignoring case: `list` is case-sensitive, so `search` is merged in, up to 10 per account. Plan names come from one `products.list(ids=...)`, because Stripe can't expand `data.items.data.price.product` (5 levels; the maximum is 4): customers by email → subscriptions, charges (+ refunds and disputes), invoices. It masks the email, returns no names, addresses, cards or `hosted_invoice_url`, and gives every object a `dashboard.stripe.com/<acct_ of its account>/...` link (a login is needed to open it). With no `STRIPE_ACCOUNTS` it returns `Error: Stripe not configured`. Logic is in `find_stripe_evidence`, like Cognito's `find_users`.
+- **The `apm_*` tools read Kibana APM, prod only, read-only and masked.** `apm_service_health`, `apm_errors`, `apm_error_detail` and `apm_endpoints` share `app/services/kibana_apm.py`. It sends GETs only to the allow-listed internal APM paths in `PATHS`, with `Authorization: ApiKey` (a key with `feature_apm.read` + read on the apm indices) and always `environment=KIBANA_APM_ENVIRONMENT`. Services are limited to `KIBANA_APM_SERVICES`. `user_sub` must be a UUID and becomes `user.name:"<sub>"`, because zim-api records the Cognito sub as the APM user. Free text is masked (`mask_text`). Error detail returns app stack frames with a few code lines, but never frame vars, headers, bodies or query strings. Every result carries Kibana links with absolute `rangeFrom`/`rangeTo`. The internal API isn't stable across Kibana upgrades: a 400/404 becomes "internal APM API changed", and `apm_error_detail` falls back to the pre-8.9 single-call path.
 
 ## Secrets
 
@@ -111,7 +115,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `api/`            | **Routes only.** Check the request, hand off                    |
 | `schemas/`        | **Types in one place:** API bodies and graph state              |
 | `core/langgraph/` | **Write the loop once.** Keep it to what every workflow shares  |
-| `services/`       | **Shared helpers** the engine calls (model, tracing)            |
+| `services/`       | **Shared helpers** the engine and tools call (model, tracing, Kibana APM) |
 | `workflows/`      | **New workflow = new config file**, instantly on the API        |
 | `tools/`          | **Pick-and-mix.** Claude only sees the tools its workflow chose |
 
@@ -159,6 +163,6 @@ log("Found 3 matching users")                  # debug | info | warning | error
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
-- `zim_incident` has Cognito and Stripe but no Kibana tool yet, and nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`).
+- Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - **PII tokenisation (next):** the email in the prompt and Cognito's unmasked output still reach Claude, `tracelogs/` and LangSmith. Plan: swap emails for `<email_1>` before anything leaves the server, and resolve the tokens back to real emails inside the tools.
 - `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet (`inbox_path` is set but the prompt uses its own constant).

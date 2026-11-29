@@ -7,7 +7,8 @@
 #
 # Settings are the fields of one 1Password item (field label = env var name, e.g. ANTHROPIC_API_KEY).
 # Defaults to item "Incident-Trawlers" in vault "Employee"; point OP_VAULT / OP_ITEM at your own item to use other keys.
-# OP_FIELD_PREFIX (optional) loads only fields whose name starts with it, e.g. TEST_PII_ for ./test.sh.
+# OP_FIELD_PREFIX (optional) loads only fields whose name starts with it, e.g. TEST_PII_ for ./test.sh; several prefixes
+# separated by spaces load any of them (./integration_test.sh: "KIBANA_ STRIPE_ AWS_PROFILE COGNITO_POOLS IT_").
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -35,8 +36,8 @@ fi
 # One "NAME=op://<vault id>/<item id>/<field id>" line per field whose label looks like an env var. References only, no values.
 refs=$(mktemp)
 trap 'rm -f "$refs"' EXIT
-jq -r --arg prefix "$OP_FIELD_PREFIX" '.vault.id as $v | .id as $i
-  | .fields[] | select(.label | test("^[A-Z][A-Z0-9_]*$")) | select(.label | startswith($prefix)) | select((.value // "") != "")
+jq -r --arg prefixes "$OP_FIELD_PREFIX" '.vault.id as $v | .id as $i | ($prefixes | split(" ") | map(select(. != ""))) as $p
+  | .fields[] | select(.label | test("^[A-Z][A-Z0-9_]*$")) | select(.label as $l | ($p | length) == 0 or any($p[]; . as $x | $l | startswith($x))) | select((.value // "") != "")
   | "\(.label)=op://\($v)/\($i)/\(.id)"' <<<"$item" >"$refs"
 aws_profile=$(jq -r '.fields[] | select(.label == "AWS_PROFILE") | .value // ""' <<<"$item")
 unset item

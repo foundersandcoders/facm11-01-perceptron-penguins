@@ -18,6 +18,12 @@ services:
       - STRIPE_API_KEY_AKWAABASIM
       - STRIPE_API_KEY_ZIM_WEBSITE
       - STRIPE_API_KEY_ZIM_B2B
+      - KIBANA_URL
+      - KIBANA_API_KEY
+      - KIBANA_BASIC_USER
+      - KIBANA_BASIC_PASSWORD
+      - KIBANA_APM_ENVIRONMENT
+      - KIBANA_APM_SERVICES
     volumes:
       - ./tracelogs:/app/tracelogs  # trace files survive the container and show up locally
       - ./doc_intel_inbox:/app/doc_intel_inbox:ro  # rakesh_doc_intel reads your local docs, read-only

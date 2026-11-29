@@ -6,11 +6,13 @@ import boto3
 import pytest
 import stripe
 
-SECRET_PREFIXES = ("AWS_", "STRIPE_", "ANTHROPIC_", "LANGSMITH_", "LANGCHAIN_", "COGNITO_", "OPENAI_")
+from app.services import kibana_apm
+
+SECRET_PREFIXES = ("AWS_", "STRIPE_", "ANTHROPIC_", "LANGSMITH_", "LANGCHAIN_", "COGNITO_", "OPENAI_", "KIBANA_")
 
 
 class RealServiceBlocked(RuntimeError):
-    """A test tried to reach a real service. Use the suite's fake (stripe_setup, cognito_setup) instead."""
+    """A test tried to reach a real service. Use the suite's fake (stripe_setup, cognito_setup, kibana_setup) instead."""
 
 
 def _blocked(what: str):
@@ -20,8 +22,12 @@ def _blocked(what: str):
 
 
 @pytest.fixture(autouse=True)
-def no_real_services(monkeypatch):
-    """Runs before every test (autouse, so before each suite's own fakes, which then replace these blocks)."""
+def no_real_services(request, monkeypatch):
+    """Runs before every test (autouse, so before each suite's own fakes, which then replace these blocks).
+    Tests marked `integration` (tests/zim/integration/, only run by ./integration_test.sh) skip it: they make real read-only
+    calls to Cognito, Stripe and Kibana."""
+    if request.node.get_closest_marker("integration"):
+        return
     for name in list(os.environ):
         if name.startswith(SECRET_PREFIXES):
             monkeypatch.delenv(name)
@@ -33,6 +39,7 @@ def no_real_services(monkeypatch):
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
     # real clients fail unless a suite's fake replaces them
+    monkeypatch.setattr(kibana_apm, "_http_get", _blocked("Kibana (kibana_apm._http_get)"))
     monkeypatch.setattr(boto3, "Session", _blocked("AWS (boto3.Session)"))
     monkeypatch.setattr(boto3, "client", _blocked("AWS (boto3.client)"))
     monkeypatch.setattr(stripe, "StripeClient", _blocked("Stripe (StripeClient)"))

@@ -21,3 +21,7 @@ def test_none_and_empty_pass_through(mod):
 
 def test_not_an_email_is_left_alone(mod):
     assert mod._mask_email("not-an-email") == "not-an-email"
+
+
+def test_empty_local_part(mod):
+    assert mod._mask_email("@x.com") == "***@x.com"

@@ -1,5 +1,5 @@
 # Tool: read-only Stripe evidence for an email across every configured Stripe account (one key each); list calls only, masked fields, dashboard links.
-# If you change this file, update stripe_lookup_customer-Overviewprompt.md (same folder) and tests/tools/stripe_lookup_customer/.
+# If you change this file, update stripe_lookup_customer-Overviewprompt.md (same folder) and tests/zim/unit/stripe_lookup_customer/.
 import json
 from datetime import datetime, timezone
 
@@ -175,7 +175,7 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
     warnings: list[str] = []
     try:
         customers = _find_customers(client, email)
-        found = []
+        found = out["customers"] = []  # set first, so an error part-way keeps the customers already gathered
         for cu in customers:
             cid = cu["id"]
             subs = _safe_list(warnings, "subscriptions", client.v1.subscriptions, customer=cid, status="all", limit=5)
@@ -195,7 +195,6 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
                 "charges": [_charge(client, acct, warnings, c) for c in charges],
                 "invoices": [_invoice(acct, i) for i in invoices],
             })
-        out["customers"] = found
     except stripe.AuthenticationError:
         out["error"] = f"invalid or revoked key for {name}"
     except stripe.PermissionError:
@@ -206,7 +205,9 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
         if e.code == "resource_missing":
             out["error"] = "resource_missing: the object may belong to a different Stripe account (not necessarily deleted)"
         else:
-            out["error"] = f"InvalidRequestError: {e.user_message or e.code}"
+            out["error"] = f"InvalidRequestError: {e.user_message or e.code or str(e) or 'unknown'}"
+    except stripe.StripeError as e:  # network blips, Stripe 5xx, ...: reported for this account only
+        out["error"] = f"{type(e).__name__}: {e.user_message or e.code or str(e) or 'Stripe error'}"
     if warnings:
         out["warnings"] = sorted(set(warnings))
     return out
@@ -218,11 +219,13 @@ def find_stripe_evidence(email: str, account: str | None = None) -> list[dict]:
     accounts = settings.stripe_accounts
     if not accounts:
         raise StripeNotConfiguredError("Stripe not configured (ZIM staff only: STRIPE_ACCOUNTS + keys come from 1Password via ./run.sh)")
-    if account is not None:
+    if account:  # None or "" means every account (Claude often sends "")
         if account not in accounts:
             raise UnknownStripeAccountError(f"unknown Stripe account '{account}'. Configured: {', '.join(accounts)}")
         accounts = {account: accounts[account]}
     email = email.strip()
+    if not email:
+        raise ValueError("email is required")
     return [_account_evidence(name, acct, email) for name, acct in accounts.items()]
 
 
@@ -234,11 +237,11 @@ def stripe_lookup_customer(email: str, account: str | None = None) -> str:
     unit (e.g. pence). Emails are masked; no card or address details."""
     try:
         results = find_stripe_evidence(email, account)
-        if all(r.get("customers") == [] and "warnings" not in r for r in results):
+        if all(r.get("customers") == [] and "warnings" not in r and "error" not in r for r in results):
             names = ", ".join(r["account"] for r in results)
             return f"No Stripe customer for {_mask_email(email.strip())} in account(s): {names}"
         return json.dumps(results, indent=1, default=str)
-    except (StripeNotConfiguredError, UnknownStripeAccountError) as e:
+    except (StripeNotConfiguredError, UnknownStripeAccountError, ValueError) as e:
         return f"Error: {e}"
     except Exception as e:
         return f"Error: {type(e).__name__}: {e}"

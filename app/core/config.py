@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     aws_profile: str = ""  # ~/.aws profile for boto3; blank = default credential chain
     cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"zim": "eu-west-2_XXXX"} (JSON)
     stripe_accounts: dict[str, str] = {}  # Stripe account name -> acct_ ID, e.g. {"zimconnections": "acct_..."} (JSON)
+    kibana_url: str = ""  # e.g. https://<kibana-host>; internal, so it lives in 1Password, not here
+    kibana_api_key: str = ""  # read-only Elastic API key (feature_apm.read + read on the apm indices)
+    kibana_basic_user: str = ""  # nginx/Kibana basic-auth login, used instead of the key when set (same header)
+    kibana_basic_password: str = ""
+    kibana_apm_environment: str = "prod"  # the only APM environment the tools read (zim-api etc. report as "prod")
+    kibana_apm_services: list[str] = ["zim-api", "zim-provider-connector", "zim-timeseries"]  # (JSON)
 
     def stripe_api_key(self, account: str) -> str:
         """The read-only key for one Stripe account, from STRIPE_API_KEY_<ACCOUNT>; "" if not set.

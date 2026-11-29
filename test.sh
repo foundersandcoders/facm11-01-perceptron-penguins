@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tool unit tests and says clearly whether they passed. Offline (fake Stripe/AWS clients, no keys); test personal data comes from 1Password.
 #
-#   ./test.sh            every tool's tests: stripe_lookup_customer and cognito_lookup_user (tests/tools/)
+#   ./test.sh            every tool's unit tests (tests/zim/unit/): offline fakes
 #   ./test.sh -k charge  only tests whose name matches "charge" (any extra args go to pytest)
 #
 # Fake names/emails/addresses live in the 1Password item "Incident-Trawlers-TestData" (Employee vault), not in the repo.
@@ -13,11 +13,11 @@ cd "$(dirname "$0")"
 
 command -v uv >/dev/null || { echo "uv not found: brew install uv" >&2; exit 1; }
 
-SUITE="tests/tools"
+SUITE="tests/zim/unit"
 
-# Unset real keys and settings from this shell (Stripe, AWS, Anthropic, LangSmith/LangChain tracing, Cognito, OpenAI), so a
+# Unset real keys and settings from this shell (Stripe, AWS, Anthropic, LangSmith/LangChain tracing, Cognito, OpenAI, Kibana), so a
 # test can never use one by accident or send its fake data to LangSmith.
-for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI)_[A-Z0-9_]*' || true); do unset "$var"; done
+for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI|KIBANA)_[A-Z0-9_]*' || true); do unset "$var"; done
 
 echo "Running $SUITE ..."
 OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run pytest "$SUITE" -v --tb=short "$@"
@@ -25,10 +25,10 @@ status=$?
 
 echo
 if [ $status -eq 0 ]; then
-  echo "✅ All tool tests passed."
+  echo "✅ All unit tests passed."
 elif [ $status -eq 5 ]; then
   echo "⚠️  No tests ran (check the -k filter)."
 else
-  echo "❌ Some tool tests failed (exit $status). See the failures above."
+  echo "❌ Some unit tests failed (exit $status). See the failures above."
 fi
 exit $status

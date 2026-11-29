@@ -45,6 +45,11 @@ uv sync                      # creates .venv and installs everything in pyprojec
 
 | `STRIPE_ACCOUNTS`   | For ZIM  | See "Stripe" below                        |
 | `STRIPE_API_KEY_<NAME>` | For ZIM | One per Stripe account; see "Stripe" below |
+| `KIBANA_URL`        | For ZIM  | See "Kibana APM" below                    |
+| `KIBANA_API_KEY`    | For ZIM  | See "Kibana APM" below                    |
+| `KIBANA_BASIC_USER` / `KIBANA_BASIC_PASSWORD` | For ZIM | The nginx login in front of Kibana (the browser pop-up); replaces the key when set |
+| `KIBANA_APM_ENVIRONMENT` | No  | Default `prod` (what the three services report as) |
+| `KIBANA_APM_SERVICES` | No     | Default `["zim-api","zim-provider-connector","zim-timeseries"]` |
 
 **Never create a `.env` with real values.** `.env` is gitignored as a backstop, and `.env.example` holds names only.
 
@@ -119,6 +124,41 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import strip
 - **No `STRIPE_ACCOUNTS` at all?** The tool returns `Error: Stripe not configured`, and Claude lists Stripe under "Couldn't check".
 - **Dashboard links need a Stripe login**, so they're safe in traces. Amounts are in the smallest unit (1299 = 12.99).
 
+### Kibana APM (for `zim_incident`, ZIM staff only)
+
+ZIM's Kibana tracks `zim-api`, `zim-provider-connector` and `zim-timeseries` with Elastic APM. Four read-only tools read **production only** (`KIBANA_APM_ENVIRONMENT`), through Kibana's internal APM API (the same calls the APM pages make):
+
+| Tool | Gives |
+|---|---|
+| `apm_service_health` | Throughput, avg latency and failure rate per service, now vs 1 day (or 1 week) earlier |
+| `apm_errors` | Error groups (type, masked message, culprit, count, last seen), optionally for one user |
+| `apm_error_detail` | The latest sample of one error group: app stack frames (file, line, code), request route/status, trace id |
+| `apm_endpoints` | Endpoints worst first by p95 latency, failure rate or throughput, optionally for one user |
+
+`zim-api` records each request's user as `user.name` = their **Cognito sub**, so `user_sub=` chains from `cognito_lookup_user`. The other two services don't record users. Every result has Kibana links with absolute times (a Kibana login is needed to open them).
+
+**Create the key** (Kibana → Stack Management → Security → API keys → Create API key):
+
+1. Name `incident-trawlers-readonly`, set an expiry, and turn on **Control security privileges** with these role descriptors (nothing else):
+   ```json
+   {"incident-trawlers-apm-read": {
+     "indices": [{"names": ["traces-apm*", "logs-apm*", "metrics-apm*", "apm-*"], "privileges": ["read", "view_index_metadata"]}],
+     "applications": [{"application": "kibana-.kibana", "privileges": ["feature_apm.read"], "resources": ["*"]}]
+   }}
+   ```
+2. Copy the encoded key into a new field `KIBANA_API_KEY` on the 1Password item yourself. Never paste it in chat or a file.
+3. Add `KIBANA_URL` (the Kibana base URL, e.g. `https://<kibana-host>`, no trailing path). It's an internal host, so it lives in 1Password, not the repo.
+4. Restart `./run.sh`.
+
+**nginx in front of Kibana:** ZIM's Kibana sits behind nginx basic auth (the browser pop-up), which uses the same `Authorization` header as an API key, so the key alone gets a 401 from nginx. Until nginx lets `ApiKey` requests through, set `KIBANA_BASIC_USER`/`KIBANA_BASIC_PASSWORD` in 1Password; they replace the key. Use a read-only user, not `elastic` (superuser): with `elastic`, only the code's GET allow-list keeps the tools read-only.
+
+Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import apm_service_health as t; print(t.invoke({}))"`.
+
+- **Read-only in two layers:** the key can only read (Kibana refuses writes with 403), and the code only sends GETs to an allow-list of paths (`PATHS` in `app/services/kibana_apm.py`).
+- **Masked:** emails become `j***@domain`, and tokens, JWTs, keys and query strings are removed. Request bodies, headers, cookies, frame variables and user fields other than the sub are never returned.
+- **Errors:** 401 means the key is invalid or expired, and 403 means it's missing APM read. "Internal APM API changed" means Kibana was upgraded and a path in `PATHS` moved, so check it against the APM page's network calls.
+- **No `KIBANA_URL`/`KIBANA_API_KEY`?** The tools return `Error: Kibana isn't configured`, and Claude lists Kibana under "Couldn't check".
+
 ## 3. LangSmith (optional: monitoring and debugging)
 
 1. Sign in at https://eu.smith.langchain.com (**EU region**).
@@ -176,20 +216,75 @@ docker compose down
 
 ## 6. Tests
 
+There are two kinds of test, one folder each, and one subfolder per tool in both:
+
+| Kind | Folder | Run | What it touches |
+|---|---|---|---|
+| **Unit** | `tests/zim/unit/<tool>/` | `./test.sh` | Nothing real: fake Cognito, Stripe and Kibana. Safe for anyone. |
+| **Integration** | `tests/zim/integration/<tool>/` | `./integration_test.sh` | The real services (prod Cognito, every Stripe account, prod Kibana APM), read-only. ZIM staff only. |
+
+### Unit tests
+
 ```bash
-./test.sh                     # unit tests for every tool (tests/tools/); prints ✅ / ❌ at the end
+./test.sh                     # every tool's unit tests (tests/zim/unit/); prints ✅ / ❌ at the end
 ./test.sh -k cognito          # only tests matching "cognito" (extra args go to pytest)
 ```
 
-- **Offline:** fake Stripe and boto3 clients, so no keys, AWS login or network are needed. Any real `STRIPE_*`/`AWS_*` variables are unset first.
-- **Test personal data comes from 1Password, not the repo.** `./test.sh` loads the item `Incident-Trawlers-TestData` (Employee vault) through `./run.sh`. That item holds only fake `TEST_PII_*` fields: `EMAIL`, `NAME`, `PHONE`, `ADDRESS`, `CARD_LAST4` and `URL_TOKEN`. Edit the values freely and the tests adapt; never put real customer data there.
+- **Offline.** Fake Stripe, boto3 and Kibana clients, so no keys, AWS login or network are needed. Any real `STRIPE_*`/`AWS_*`/`KIBANA_*` variables are unset first.
+- **Test personal data comes from 1Password, not the repo.**
+  - `./test.sh` loads the item `Incident-Trawlers-TestData` (Employee vault) through `./run.sh`.
+  - That item holds only fake `TEST_PII_*` fields: `EMAIL`, `NAME`, `PHONE`, `ADDRESS`, `CARD_LAST4` and `URL_TOKEN`.
+  - Edit the values freely and the tests adapt. Never put real customer data there.
 - **Teammates without that vault:** create your own Secure Note with the same six `TEST_PII_*` fields (any fake values), then run `OP_VAULT=<vault> OP_TEST_ITEM=<item> ./test.sh`. Plain `uv run pytest` stops with "Test data missing".
-- Tests live in `tests/tools/stripe_lookup_customer/`, one file per operation: `_mask_email`, `_when`, `_link`, `_id`, `_list`/`_safe_list`, `_subscription`, `_charge`, `_invoice`, `_account_evidence`, `find_stripe_evidence`, the `@tool`, and the key-name lookup. Shared fakes and sample objects are in `conftest.py`.
-- They check field mapping, links per account, list-only calls, per-account errors (403/401/429/`resource_missing`/no key), and that **no PII** (full email, name, phone, address, card, public invoice links) ever appears in the output.
-- `tests/tools/cognito_lookup_user/`: `_console_url`, `_summarise`, `find_users` (email, sub or username dispatch, quote stripping, region and profile, unknown pool, read calls only) and the `@tool`. `test_output_has_no_pii` is a strict xfail until Cognito output is masked.
-- Shared test PII loading is in `tests/pii.py`. A new tool's tests import from it.
-- **Always-on guard (`tests/conftest.py`):** every test runs with `AWS_*`/`STRIPE_*`/`ANTHROPIC_*`/`LANGSMITH_*` removed, AWS config pointed at `/dev/null`, tracing off, and boto3, `StripeClient` and the network blocked. A test that forgets its fake fails with `RealServiceBlocked` instead of reaching production.
-- `./test.sh` loads only the `TEST_PII_*` fields of the test item (`OP_FIELD_PREFIX=TEST_PII_`), and first unsets any Stripe, AWS, Anthropic, LangSmith or Cognito variables in your shell.
+- **Layout:** one folder per tool, one `test_<operation>.py` per function, fakes in each folder's `conftest.py`.
+  - `tests/zim/unit/stripe_lookup_customer/`
+  - `tests/zim/unit/cognito_lookup_user/`
+  - one folder for each `apm_*` tool
+  - `tests/zim/unit/kibana_apm/`: the shared Kibana client, `mask_text` and helpers
+  - The fake Kibana (`kibana_setup`, in `tests/zim/unit/apm_fakes.py`) fails on any path a test didn't expect.
+- **What they check:**
+  - field mapping
+  - links
+  - read-only calls
+  - every error path, as `"Error: ..."` text and never a raise
+  - that **no personal data** reaches the output: emails, names, phones, addresses, cards, ICCIDs, tokens, query strings
+
+  Cognito output isn't masked yet, so `test_output_has_no_pii` and `test_no_match_message_has_no_email` are strict xfails.
+- **Always-on guard (`tests/conftest.py`):**
+  - Every unit test runs with `AWS_*`/`STRIPE_*`/`ANTHROPIC_*`/`LANGSMITH_*`/`KIBANA_*` removed, AWS config pointed at `/dev/null` and tracing off.
+  - boto3, `StripeClient`, Kibana and the network are blocked. A test that forgets its fake fails with `RealServiceBlocked`.
+  - Tests marked `integration` skip the guard.
+
+### Integration tests (ZIM staff only)
+
+```bash
+./integration_test.sh              # every tool's integration test + the cross-tool scenarios
+./integration_test.sh -k stripe    # one tool
+```
+
+- **Read-only** calls to the real services. The run loads only `KIBANA_*`, `STRIPE_*`, `AWS_PROFILE`, `COGNITO_POOLS` and `IT_*` from the 1Password item (never Anthropic or LangSmith keys), and signs you in to AWS SSO if needed.
+- **Known account:** the Cognito and Stripe tests look up **your own ZIM account**, `IT_ACCOUNT_EMAIL` in the item. It is never in the repo.
+- **Report:** each run writes `tests/output/integration-<time>.md`: a results table, what each test found, and clickable links. `tests/output/` is gitignored because it holds prod data, so don't share it.
+- **One test per tool, each a made-up support issue:**
+
+| Tool | Issue | Checks |
+|---|---|---|
+| `cognito_lookup_user` | "Jake can't log in" | your account: 1 user, CONFIRMED, enabled, found again by sub, console link, APM by sub; an unknown email gives "No user" |
+| `stripe_lookup_customer` | "I paid but can't see my plan" | every account's key works, the output is masked, every link uses its own `acct_`; **each key is refused a write** |
+| `apm_service_health` | "Is the backend down?" | all 3 services have data in the last hour, and the connector's/timeseries' queue handlers are flowing (not < 30% of yesterday); the outage window failed more than today |
+| `apm_errors` | "Usage frozen on my old Bondio eSIM" | Bondio 410 groups exist, ICCIDs masked, every service answered; one user's activity and failed requests split by 5xx/401/403/other 4xx/404 |
+| `apm_error_detail` | "Notifications won't turn on: where in the code?" | outage group → `dynamic.service.ts` line, 500, route, user, trace link |
+| `apm_endpoints` | "Plans screen slow, Bondio import broken" | `GET /plans` p95 > 2 s, `/orders/validate` 4–15 s; the CDR cron (`cli`) is failing |
+
+- **Cross-tool scenarios** (`tests/zim/integration/scenarios/`): 7 real prod incidents found by research, each as a support ticket:
+  1. push outage
+  2. slow screens
+  3. usage not updating
+  4. Bondio
+  5. one customer
+  6. user refused at login (APM → Cognito → Stripe, reporting whether a card decline explains it)
+  7. hidden connector failures
+- **Real data changes,** so a failure can mean a bug was fixed, got worse, or aged out of APM's ~11-day retention. Read the message. The tests on the 19-26 Nov outage skip once it's gone.
 
 ### Test target for the default workflow
 
@@ -204,6 +299,8 @@ cd sample_project && uv run pytest               # fails on purpose: calculator.
 | `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` |
 | Settings empty / 401 on every run  | Started with `uv run uvicorn` instead of `./run.sh`              |
 | `Error: Stripe not configured`     | Add `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` to the 1Password item, restart `./run.sh` |
+| `Error: Kibana isn't configured`   | Add `KIBANA_URL` + `KIBANA_API_KEY` to the 1Password item, restart `./run.sh` |
+| `Kibana's internal APM API changed` | Kibana was upgraded: update `PATHS` in `app/services/kibana_apm.py` |
 | Postman: `ECONNREFUSED`            | Server not running, or `baseUrl` points at the wrong port        |
 | `uv: command not found`            | `brew install uv`, then open a new terminal                      |
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |

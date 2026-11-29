@@ -37,3 +37,14 @@ def test_missing_dates_and_attributes(mod):
 def test_custom_attributes_kept_by_name(mod):
     user = listed_user(Attributes=[{"Name": "custom:tenant", "Value": "b2b"}])
     assert mod._summarise(FakeCognito({}), "eu-west-2", POOL_ID, user)["attributes"] == {"custom:tenant": "b2b"}
+
+
+def test_legacy_mfa_options_kept(mod):
+    opts = [{"DeliveryMedium": "SMS", "AttributeName": "phone_number"}]
+    out = mod._summarise(FakeCognito({"admin_get_user": None}), "eu-west-2", POOL_ID, listed_user(MFAOptions=opts))
+    assert out["mfa"] == opts and out["preferred_mfa"] is None
+
+
+def test_attribute_without_value(mod):
+    out = mod._summarise(FakeCognito({}), "eu-west-2", POOL_ID, got_user(UserAttributes=[{"Name": "email_verified"}]))
+    assert out["attributes"] == {"email_verified": None}

@@ -2,7 +2,7 @@
 
 > **A read-only LangChain `@tool` that looks a user up in a ZIM AWS Cognito user pool and returns their account details as JSON.** It's the first evidence-gathering tool for the `zim_incident` workflow.
 
-Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/cognito_lookup_user/`](../../../../tests/tools/cognito_lookup_user/). Keep this file in step with both.
+Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/zim/unit/cognito_lookup_user/`](../../../../tests/zim/unit/cognito_lookup_user/). Keep this file in step with both.
 
 ## What it does
 
@@ -11,18 +11,25 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/c
 | `query` looks like     | Cognito call                                       | Matches          |
 | ---------------------- | -------------------------------------------------- | ---------------- |
 | Contains `@` (email)   | `list_users(Filter='email = "<q>"', Limit=5)`      | 0–5 users        |
-| UUID (`sub`)           | `list_users(Filter='sub = "<q>"', Limit=1)`        | 0–1 user         |
+| UUID (`sub`)           | `list_users(Filter='sub = "<q>"', Limit=1)` (sent lower-case) | 0–1 user |
 | Anything else          | `admin_get_user(Username=<q>)`                     | 0–1 user         |
 
-- `query` is trimmed, and any `"` are removed before it goes into a `Filter`.
+- `query` is trimmed, and any `"` and `\` are removed before it goes into a `Filter`. An empty query is rejected before any AWS call.
 - For each match, it also calls `admin_list_groups_for_user`.
-- Returns a JSON list. Each user has `username`, `status`, `enabled`, `created`, `updated` (ISO), `attributes` (name → value), `groups` (names), `mfa` and `links`.
+- **MFA:** `list_users` doesn't return MFA settings, so for each email or sub match it also calls `admin_get_user` (read-only).
+- Returns a JSON list. Each user has:
+  - `username`, `status`, `enabled`, `created`, `updated` (ISO)
+  - `attributes` (name → value; a missing value is `None`)
+  - `groups` (names)
+  - `mfa` and `preferred_mfa`
+  - `links`
 - **`links.cognito_console`** opens that user in the AWS Cognito console: `https://{region}.console.aws.amazon.com/cognito/v2/idp/user-pools/{pool_id}/user-management/users/details/{username}?region={region}` (username URL-encoded). It's built from data we already have, so there's no setting, and it works if you're signed in to the ZIM AWS account in that browser.
 - **The logic lives in `find_users(query, pool) -> list[dict]`**, which returns `[]` when nothing matches and raises on errors (`UnknownPoolError` for a bad pool name). The `@tool` wraps it and turns results into text.
 - **The tool never raises.** It returns text instead:
   - `No user found for <q> in pool <pool>`
-  - `Error: unknown pool '<pool>'. Configured: ...`
-  - `Error: <ExceptionType>: <message>` (e.g. an expired SSO token or access denied)
+  - `Error: unknown pool '<pool>'. Configured: ...` (or a malformed pool ID)
+  - `Error: empty query: give an email, sub or username`
+  - `Error: <ExceptionType>: <message>`, e.g. access denied. An expired SSO session or missing credentials also gets ` (AWS login needed: aws sso login --profile <profile> ...)`.
 
 ## Config (`app/core/config.py` → `settings`, from `.env`)
 
@@ -48,7 +55,7 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/c
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
 - `app/api/v1/zim_incident.py`: `POST /api/v1/workflows/zim_incident/find-user {"email"}` calls `find_users` directly, with no Claude run. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error.
-- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer]`. Its `system_prompt` is a login-triage guide that maps this tool's output (`status`, `enabled`, `email_verified`, username prefix, several matches, no match, `Error: ...Token...`) to a cause and a support fix. Change that table if the output fields change.
+- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints]`. The user's `sub` from this tool feeds `apm_errors(user_sub=...)`. Its `system_prompt` is a login-triage guide that maps this tool's output (`status`, `enabled`, `email_verified`, username prefix, several matches, no match, `Error: ...Token...`) to a cause and a support fix. Change that table if the output fields change.
 - `ZimState.cognito_user` is **not filled yet.** `ToolNode` only writes `messages`, so this needs a `collect_evidence` node after `run_tools`.
 
 ## Depends on
@@ -58,6 +65,8 @@ Code: [`cognito_lookup_user.py`](cognito_lookup_user.py). Tests: [`tests/tools/c
 - It doesn't work in Docker, because the container has no `~/.aws`.
 
 ## How to check it
+
+- **Unit:** `tests/zim/unit/cognito_lookup_user/`. **Integration** (real service, read-only, staff only): `tests/zim/integration/cognito_lookup_user/`, run with `./integration_test.sh -k cognito`.
 
 ```bash
 ./test.sh -k cognito      # offline unit tests: fake boto3 client (read calls only), fake PII from 1Password

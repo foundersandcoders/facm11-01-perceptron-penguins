@@ -2,13 +2,13 @@
 
 > **A read-only LangChain `@tool` that finds a customer by email in every ZIM Stripe account and returns their subscriptions, payments and invoices as masked JSON, each with a Stripe dashboard link.** It's the second evidence-gathering tool for the `zim_incident` workflow, after `cognito_lookup_user`.
 
-Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/tools/stripe_lookup_customer/`](../../../../tests/tools/stripe_lookup_customer/). Keep this file in step with both.
+Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/zim/unit/stripe_lookup_customer/`](../../../../tests/zim/unit/stripe_lookup_customer/). Keep this file in step with both.
 
 ## What it does
 
 `stripe_lookup_customer(email: str, account: str | None = None) -> str`
 
-- **`account=None` searches every configured Stripe account.** Each ZIM app is a separate Stripe account (not Connect), with its own key. A name searches just that one.
+- **`account=None` (or `""`) searches every configured Stripe account.** Each ZIM app is a separate Stripe account (not Connect), with its own key. A name searches just that one.
 - **For each account,** it runs these calls, all `list`/`search` and all read-only:
 
 | Step | Stripe call | Limit |
@@ -34,7 +34,7 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 - **The logic lives in `find_stripe_evidence(email, account=None) -> list[dict]`**, which raises `StripeNotConfiguredError` (no accounts) or `UnknownStripeAccountError`. The `@tool` wraps it.
 - **The tool never raises.** It returns text instead:
   - `No Stripe customer for j***@domain in account(s): ...` (every account was empty, with no warnings)
-  - `Error: Stripe not configured ...`, `Error: unknown Stripe account '<x>'. Configured: ...`
+  - `Error: Stripe not configured ...`, `Error: unknown Stripe account '<x>'. Configured: ...`, `Error: email is required`
   - `Error: <ExceptionType>: <message>`
 
 ### Per-account errors (one bad account never hides the others)
@@ -47,6 +47,9 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 | warning `missing Stripe permission for <resource>` | 403 on one resource: that part is skipped and the rest is still returned |
 | `rate limited by Stripe after retries` | 429 after 2 SDK retries with backoff (the key shares live rate limits) |
 | `resource_missing: ... different Stripe account` | Usually the wrong account, not a deleted object |
+| `<StripeErrorType>: <message>` (e.g. `APIConnectionError`, `APIError`) | A network blip or a Stripe 5xx for that account only |
+
+If an error happens part-way through, the customers already gathered are kept next to the `error`.
 
 ## Config (`app/core/config.py` → `settings`, from 1Password via `./run.sh`)
 
@@ -72,7 +75,7 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 ## Where it's used
 
 - `app/core/langgraph/tools/__init__.py`: exported, but not in `TOOLS`.
-- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer]` (no file or shell tools). Its `system_prompt` has step 3 (call this with the user's email), a diagnosis table (no customer, `past_due`/`unpaid`/`incomplete`, failed-charge `failure_code`, open invoice with `attempt_count>0`, refunded, disputed, `delinquent`, `cancel_at_period_end`), and the per-account error meanings above. Change those if the output fields change.
+- `app/workflows/zim_incident.py`: `tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints]` (no file or shell tools). Its `system_prompt` has step 3 (call this with the user's email), a diagnosis table (no customer, `past_due`/`unpaid`/`incomplete`, failed-charge `failure_code`, open invoice with `attempt_count>0`, refunded, disputed, `delinquent`, `cancel_at_period_end`), and the per-account error meanings above. Change those if the output fields change.
 - No direct HTTP route yet. It's only called through a workflow run.
 
 ## Depends on
@@ -81,6 +84,8 @@ Code: [`stripe_lookup_customer.py`](stripe_lookup_customer.py). Tests: [`tests/t
 - The SDK returns `StripeObject`s, which have no `.get`, so `_list` converts them with `.to_dict()`.
 
 ## How to check it
+
+- **Unit:** `tests/zim/unit/stripe_lookup_customer/`. **Integration** (real service, read-only, staff only): `tests/zim/integration/stripe_lookup_customer/`, run with `./integration_test.sh -k stripe`.
 
 ```bash
 ./test.sh -k stripe        # offline unit tests: fake StripeClient, fake PII from 1Password (Incident-Trawlers-TestData)

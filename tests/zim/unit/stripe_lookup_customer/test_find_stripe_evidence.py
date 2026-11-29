@@ -51,3 +51,10 @@ def test_email_is_trimmed(mod, stripe_setup):
     clients = stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []})})
     mod.find_stripe_evidence("  a@b.com \n")
     assert clients["rk_test_z"].calls[0] == ("customers", {"email": "a@b.com", "limit": 10})
+
+
+def test_connection_error_in_one_account_keeps_others(mod, stripe_setup):
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": stripe.APIConnectionError("down")}),
+                  "akwaaba": ("acct_A", "rk_test_a", full_account())})
+    out = {r["account"]: r for r in mod.find_stripe_evidence("a@b.com")}
+    assert out["zim"]["error"].startswith("APIConnectionError") and out["akwaaba"]["customers"]

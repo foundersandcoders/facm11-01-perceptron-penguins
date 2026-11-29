@@ -31,6 +31,9 @@ dist/
 # Run traces (tracelogs/<workflow>/workflow<datetime>.md)
 tracelogs/
 
+# Integration test reports (prod data + links): ./integration_test.sh writes them here
+tests/output/
+
 # Documents dropped in for rakesh_doc_intel stay local; only the empty folder is tracked
 doc_intel_inbox/*
 !doc_intel_inbox/.gitkeep

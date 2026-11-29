@@ -59,3 +59,19 @@ def test_cancelled(mod):
     sub = {**copy.deepcopy(SUBSCRIPTION), "status": "canceled", "canceled_at": 1700000000, "cancel_at_period_end": True}
     out = mod._subscription("acct_Z", sub)
     assert out["status"] == "canceled" and out["canceled_at"] == "2023-11-14T22:13:20+00:00" and out["cancel_at_period_end"]
+
+
+def test_multi_item_subscription_reports_first_item(mod):
+    s = copy.deepcopy(SUBSCRIPTION)
+    second = copy.deepcopy(s["items"]["data"][0])
+    second["price"].update(product="prod_2", unit_amount=500)
+    s["items"]["data"].append(second)
+    out = mod._subscription("acct_Z", s, {"prod_1": "Global 10GB", "prod_2": "Extra"})
+    assert out["product"] == "Global 10GB" and out["amount"] == 1299  # only the first item is reported
+
+
+def test_one_off_price_has_no_interval(mod):
+    s = copy.deepcopy(SUBSCRIPTION)
+    s["items"]["data"][0]["price"]["recurring"] = None
+    out = mod._subscription("acct_Z", s)
+    assert out["interval"] is None and out["amount"] == 1299
