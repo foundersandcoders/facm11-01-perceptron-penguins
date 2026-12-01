@@ -1,9 +1,8 @@
 # Local env, uv's virtualenv, Python caches, run traces and editor/OS files stay out of git.
 
-# Secrets: any .env file except the template
+# Secrets: any .env file
 .env
 .env.*
-!.env.example
 # Other secret-shaped files: keys, certificates, credential dumps, direnv
 *.pem
 *.key

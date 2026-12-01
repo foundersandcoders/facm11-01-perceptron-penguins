@@ -21,7 +21,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 **There is no `.env` with values in this project.** The repo is shared with course teammates, so every setting lives as a field on one 1Password item, and `./run.sh` loads them at launch into the app's process only. Nothing is written to disk, and `op run` masks the values if anything prints them.
 
 1. In 1Password, create an item (e.g. type *API Credential*) called **`Incident-Trawlers`** in your private **`Employee`** vault.
-2. Add one field per setting below. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting. `.env.example` lists every name.
+2. Add one field per setting below. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting. The names are the fields on `Settings` in `app/core/config.py`, upper-cased.
 3. Run anything through `./run.sh` (Touch ID prompt):
    ```bash
    ./run.sh                    # the API, with --reload
@@ -54,7 +54,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `MIXPANEL_API_HOST` | No | Default `https://eu.mixpanel.com` (ZIM's projects are EU). Leave it out of 1Password: `op run` would conceal it in every link |
 | `MIXPANEL_PROJECTS` | For ZIM | See "Mixpanel" below |
 
-**Never create a `.env` with real values.** `.env` is gitignored as a backstop, and `.env.example` holds names only.
+**Never create a `.env` with real values.** `.env` is gitignored as a backstop.
 
 ### AWS / Cognito (for `zim_incident`)
 

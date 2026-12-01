@@ -17,7 +17,7 @@ Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_
 
 ```
 Incident-Trawlers/
-  pyproject.toml · uv.lock · .python-version · .env.example   # uv project, Python version, setting NAMES (values live in 1Password)
+  pyproject.toml · uv.lock · .python-version   # uv project, Python version
   run.sh                    # loads every setting from 1Password (op run) and starts the API / Docker / any command
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
@@ -161,7 +161,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
 | A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
-| A setting  | Field on `Settings` in `app/core/config.py` + name in `.env.example` + field on the 1Password item; note it in `setUpInstruction.md` |
+| A setting  | Field on `Settings` in `app/core/config.py` + field on the 1Password item; note it in `setUpInstruction.md` |
 
 ## Not built yet
 
