@@ -16,6 +16,7 @@ uv is the package manager. Copy `.env.example` to `.env` and set `ANTHROPIC_API_
 uv sync
 uv run uvicorn app.main:app --reload             # :8000, docs at /docs
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
+uv run pytest tests                              # tests for the harness's own tools
 cd sample_project && uv run pytest               # test target for the default workflow
 docker compose up --build                        # same API in a container, traces in ./tracelogs
 ```

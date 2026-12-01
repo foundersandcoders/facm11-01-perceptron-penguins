@@ -32,17 +32,22 @@ Incident-Trawlers/
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools)
         workflow.py         #     Workflow dataclass + run()
-        tools/              #     one @tool per file
+        tools/              #     one @tool per file (analyze_log, search_log, search_knowledge for logs)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
-      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state
+      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state, TinoLogState
     services/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log()
+      log_analysis.py       #   log parsing, stats and search (plain Python, no LLM)
+      knowledge.py          #   keyword retrieval over knowledge/*.md
     workflows/              #   one config file per workflow + WORKFLOWS registry
   tracelogs/                # gitignored, one Markdown file per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored)
+  logs/                     # log files for tino_log_investigator (contents gitignored)
+  knowledge/                # Markdown background notes (YARN, HDFS) for search_knowledge
+  tests/                    # pytest for the harness's own tools: uv run pytest tests
 ```
 
 ## How a request flows
@@ -114,6 +119,14 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body).
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
 
+## Log investigator: code measures, Claude explains
+
+`tino_log_investigator` (port of `tzuvela/llm-support-engineering`) keeps the numbers out of the LLM's hands:
+
+- `analyze_log` / `search_log` are plain Python (`services/log_analysis.py`): counts, top WARN/ERROR/FATAL messages and raw lines, each with its line number. Claude cites these instead of inventing them.
+- `search_knowledge` returns background notes from `knowledge/`. The prompt says they are context, not evidence about this incident.
+- Both log tools only open files inside `LOG_DIR`, so a prompt can't make them read anything else.
+
 ## Adding things
 
 | To add     | Do this                                                                          |
@@ -129,3 +142,4 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - Runs block: the request waits until the workflow finishes.
 - `zim_incident` has only `read_file` and `run_shell`, and nothing fills `ZimState`'s extra fields yet.
 - `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet.
+- `tino_log_investigator` only parses Hadoop-style lines (`<date> <time> <LEVEL> [<context>] <source>: <message>`), its answer is Markdown rather than validated JSON, nothing fills `TinoLogState`'s `findings` yet, and `search_knowledge` matches words rather than meaning (no embeddings).

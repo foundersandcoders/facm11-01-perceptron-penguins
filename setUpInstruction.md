@@ -28,6 +28,8 @@ cp .env.example .env
 | `RECURSION_LIMIT`   | No       | Default `20` node visits per run          |
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
+| `LOG_DIR`           | No       | Default `logs`: files tino_log_investigator may read |
+| `KNOWLEDGE_DIR`     | No       | Default `knowledge`: notes for `search_knowledge` |
 | `LANGSMITH_*`       | No       | See step 3                                |
 
 **Never commit `.env`.** It's gitignored; only `.env.example` is tracked.
@@ -63,6 +65,12 @@ curl -X POST localhost:8000/api/v1/workflows/default/runs \
 
 To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored.
 
+To investigate a log: download the public Hadoop 2k sample from LogHub into `logs/` (its contents are gitignored), then `POST /api/v1/workflows/tino_log_investigator/runs` with `{}`. To use another file, put it in `logs/` and name it in `{"prompt": "..."}`.
+
+```bash
+curl -L -o logs/Hadoop_2k.log https://raw.githubusercontent.com/logpai/loghub/master/Hadoop/Hadoop_2k.log
+```
+
 **Check:** a new file appears in `tracelogs/default/`, and (if on) a run in LangSmith project `incident-trawlers-default`.
 
 ### Or with Docker
@@ -86,7 +94,13 @@ docker compose down
 
 **Share with the team:** commit the JSON file, or in Postman use Share → Via JSON link / a team workspace. Add a request here whenever a route is added.
 
-## 6. Test target
+## 6. Tests
+
+```bash
+uv run pytest tests                              # the harness's own tools; no API key needed
+```
+
+### Test target
 
 ```bash
 cd sample_project && uv run pytest               # fails on purpose: calculator.divide is broken

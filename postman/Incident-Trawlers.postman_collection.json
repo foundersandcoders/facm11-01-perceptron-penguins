@@ -102,6 +102,18 @@
       ] } }]
     },
     {
+      "name": "Run tino_log_investigator",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/v1/workflows/tino_log_investigator/runs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
       "name": "Unknown workflow (404)",
       "request": {
         "method": "POST",

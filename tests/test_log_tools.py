@@ -1,0 +1,73 @@
+# Tests for the tino_log_investigator tools and helpers; they use small temp files, so no API key or real log is needed.
+import json
+
+import pytest
+
+from app.core.config import settings
+from app.core.langgraph.tools import analyze_log, search_knowledge, search_log
+from app.services import log_analysis
+
+LOG = (
+    "2015-10-18 18:01:47,978 INFO [main] org.example.App: Started\n"
+    "2015-10-18 18:01:48,000 ERROR [RMCommunicator] org.example.RM: ERROR IN CONTACTING RM.\n"
+    "not a log line\n"
+    "2015-10-18 18:01:49,000 ERROR [RMCommunicator] org.example.RM: ERROR IN CONTACTING RM.\n"
+    "2015-10-18 18:01:50,000 WARN [LeaseRenewer] org.example.Dfs: Failed to renew lease\n"
+)
+
+NOTES = "# YARN\n\n## ResourceManager\n\nAllocates cluster resources.\n\n## NodeManager\n\nRuns containers.\n"
+
+
+@pytest.fixture(autouse=True)
+def folders(tmp_path, monkeypatch):
+    """Point LOG_DIR and KNOWLEDGE_DIR at temp folders holding one log and one note."""
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "app.log").write_text(LOG)
+    (tmp_path / "knowledge").mkdir()
+    (tmp_path / "knowledge" / "yarn.md").write_text(NOTES)
+    (tmp_path / "secret.txt").write_text("do not read")
+    monkeypatch.setattr(settings, "log_dir", str(tmp_path / "logs"))
+    monkeypatch.setattr(settings, "knowledge_dir", str(tmp_path / "knowledge"))
+
+
+def test_parse_line_splits_fields():
+    record = log_analysis.parse_line(LOG.splitlines()[1])
+    assert record["level"] == "ERROR"
+    assert record["context"] == "[RMCommunicator]"
+    assert record["source"] == "org.example.RM"
+    assert record["message"] == "ERROR IN CONTACTING RM."
+
+
+def test_analyze_log_counts_and_points_at_lines():
+    evidence = json.loads(analyze_log.invoke({"file_name": "app.log"}))
+    assert evidence["record_count"] == 4  # the unparseable line is skipped
+    assert evidence["level_stats"] == {"INFO": 1, "ERROR": 2, "WARN": 1}
+    top = evidence["message_evidence"][0]
+    assert (top["message"], top["count"], top["line_number"]) == ("ERROR IN CONTACTING RM.", 2, 2)
+
+
+def test_search_log_is_case_insensitive_with_line_numbers():
+    result = json.loads(search_log.invoke({"file_name": "app.log", "query": "lease"}))
+    assert result["match_count"] == 1
+    assert result["matches"][0]["line_number"] == 5
+
+
+def test_log_tools_refuse_paths_outside_log_dir():
+    result = analyze_log.invoke({"file_name": "../secret.txt"})
+    assert result.startswith("Error: ValueError")
+    assert "do not read" not in result
+
+
+def test_missing_log_lists_available_files():
+    result = search_log.invoke({"file_name": "nope.log", "query": "x"})
+    assert result.startswith("Error: FileNotFoundError")
+    assert "app.log" in result
+
+
+def test_search_knowledge_returns_matching_section():
+    chunks = json.loads(search_knowledge.invoke({"query": "what does the ResourceManager do?"}))
+    assert chunks[0]["section"] == "ResourceManager"
+
+
+def test_search_knowledge_with_no_match():
+    assert search_knowledge.invoke({"query": "zebra"}) == "No matching knowledge."

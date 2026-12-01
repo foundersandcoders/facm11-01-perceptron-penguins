@@ -25,6 +25,10 @@ tracelogs/
 doc_intel_inbox/*
 !doc_intel_inbox/.gitkeep
 
+# Log files for tino_log_investigator stay local (e.g. the public Hadoop_2k.log); only the empty folder is tracked
+logs/*
+!logs/.gitkeep
+
 # Editor / OS
 .DS_Store
 .idea/

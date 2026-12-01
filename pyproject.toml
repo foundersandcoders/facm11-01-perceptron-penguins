@@ -16,3 +16,6 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]  # for sample_project's tests
+
+[tool.pytest.ini_options]
+pythonpath = ["."]  # so tests/ can import app.* when pytest runs from the repo root
