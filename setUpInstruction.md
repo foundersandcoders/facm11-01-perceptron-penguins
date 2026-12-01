@@ -50,6 +50,9 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `KIBANA_BASIC_USER` / `KIBANA_BASIC_PASSWORD` | For ZIM | The nginx login in front of Kibana (the browser pop-up); replaces the key when set |
 | `KIBANA_APM_ENVIRONMENT` | No  | Default `prod` (what the three services report as) |
 | `KIBANA_APM_SERVICES` | No     | Default `["zim-api","zim-provider-connector","zim-timeseries"]` |
+| `MIXPANEL_SERVICE_ACCOUNT_USERNAME` / `MIXPANEL_SERVICE_ACCOUNT_SECRET` | For ZIM | See "Mixpanel" below |
+| `MIXPANEL_API_HOST` | No | Default `https://eu.mixpanel.com` (ZIM's projects are EU). Leave it out of 1Password: `op run` would conceal it in every link |
+| `MIXPANEL_PROJECTS` | For ZIM | See "Mixpanel" below |
 
 **Never create a `.env` with real values.** `.env` is gitignored as a backstop, and `.env.example` holds names only.
 
@@ -158,6 +161,32 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import apm_s
 - **Masked:** emails become `j***@domain`, and tokens, JWTs, keys and query strings are removed. Request bodies, headers, cookies, frame variables and user fields other than the sub are never returned.
 - **Errors:** 401 means the key is invalid or expired, and 403 means it's missing APM read. "Internal APM API changed" means Kibana was upgraded and a path in `PATHS` moved, so check it against the APM page's network calls.
 - **No `KIBANA_URL`/`KIBANA_API_KEY`?** The tools return `Error: Kibana isn't configured`, and Claude lists Kibana under "Couldn't check".
+
+### Mixpanel (for `zim_incident`, ZIM staff only)
+
+ZIM's apps send their events to Mixpanel (EU data residency, one project per app). Four read-only tools read **production events only** through Mixpanel's Query API:
+
+| Tool | Gives |
+|---|---|
+| `mixpanel_failures_overview` | Every failure event (Purchase Failed, User Registration Failed...) in every project, this period vs the previous one, spikes flagged |
+| `mixpanel_events` | Every event in one project with its count, failures first |
+| `mixpanel_event_counts` | One event per day or hour vs the previous period, optionally by app version, platform, provider, plan... |
+| `mixpanel_user_activity` | One user's events (found by email): time, event, app version, platform, provider, plan |
+
+**Create the service account** (Mixpanel → Organization Settings → Service Accounts → Add):
+
+1. Name `incident-trawlers-readonly`, the longest expiry offered, role **Consumer** (read-only) on every ZIM project.
+2. Copy the secret into a new field `MIXPANEL_SERVICE_ACCOUNT_SECRET` on the 1Password item yourself (it's shown once). Never paste it in chat or a file. Add the username as `MIXPANEL_SERVICE_ACCOUNT_USERNAME`.
+3. Add `MIXPANEL_PROJECTS` (JSON): project name → `{"id", "workspace", "tz", "env"}`, where `tz` is the project time zone (Project Settings → Overview) and `env` is the event property holding the environment (`Environment` in the apps, `environment` in B2B, `null` if none).
+4. Restart `./run.sh`.
+
+Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import mixpanel_failures_overview as t; print(t.invoke({}))"`.
+
+- **Read-only in two layers:** the Consumer role can't change anything, and the code only calls the Query API paths in `PATHS` (`app/services/mixpanel.py`).
+- **Masked:** only app-context properties are returned (`SAFE_PROPERTIES`: app version, platform, OS, provider, plan, payment method, country, model). Emails, names, ids, city and promo codes never are.
+- **Rate limit:** Mixpanel allows 60 queries an hour. The client caches answers for 5 minutes and stops at 50 queries an hour.
+- **Tests:** unit tests run in `./test.sh` (fake Mixpanel); integration tests in `./integration_test.sh -k mixpanel` (about 35 queries of the 60 Mixpanel allows an hour).
+- **Not configured?** The tools return `Error: Mixpanel isn't configured`, and Claude lists Mixpanel under "Couldn't check".
 
 ## 3. LangSmith (optional: monitoring and debugging)
 

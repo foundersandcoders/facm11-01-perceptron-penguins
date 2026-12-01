@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     kibana_basic_password: str = ""
     kibana_apm_environment: str = "prod"  # the only APM environment the tools read (zim-api etc. report as "prod")
     kibana_apm_services: list[str] = ["zim-api", "zim-provider-connector", "zim-timeseries"]  # (JSON)
+    mixpanel_service_account_username: str = ""  # Consumer (read-only) service account on every project below
+    mixpanel_service_account_secret: str = ""
+    mixpanel_api_host: str = "https://eu.mixpanel.com"  # ZIM's projects are EU data residency
+    # project name -> {"id", "workspace", "tz", "env" (environment property or null)}, e.g. {"zim_app": {"id": 1, ...}} (JSON)
+    mixpanel_projects: dict[str, dict] = {}
 
     def stripe_api_key(self, account: str) -> str:
         """The read-only key for one Stripe account, from STRIPE_API_KEY_<ACCOUNT>; "" if not set.

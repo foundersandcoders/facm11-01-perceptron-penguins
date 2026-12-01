@@ -22,7 +22,7 @@ Incident-Trawlers/
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
-  test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
+  test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
   integration_test.sh · tests/zim/integration/  # ./integration_test.sh: one real-service issue test per tool + 7 cross-tool prod scenarios (read-only); report in tests/output/ (gitignored)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
@@ -40,6 +40,7 @@ Incident-Trawlers/
         workflow.py         #     Workflow dataclass + run()
         tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
+          mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
@@ -48,6 +49,7 @@ Incident-Trawlers/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log()
       kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
+      mixpanel.py           #   read-only Mixpanel Query API client for the mixpanel_* tools: path allow-list, prod filter, safe properties, budget, links
     workflows/              #   default.py, zim_incident.py, rakesh_doc_intel.py + WORKFLOWS registry in __init__.py
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
@@ -92,7 +94,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | Workflow           | State                 | Tools                                  | Does                                                                     |
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
-| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints` (no file or shell tools) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
+| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints`, `mixpanel_failures_overview`, `mixpanel_events`, `mixpanel_event_counts`, `mixpanel_user_activity` (no file or shell tools) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | `read_file` (read-only)                | Walks `doc_intel_inbox/`, classifies each file, suggests a next workflow |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`), `system_prompt` (None = none).
@@ -101,6 +103,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - **`cognito_lookup_user(query, pool="zim")` is read-only** (`ListUsers`, `AdminGetUser`, `AdminListGroupsForUser`). It finds users by email, sub or username in any pool in `COGNITO_POOLS` (name → pool ID; the region comes from the ID), signs in with `AWS_PROFILE`, and isn't in `TOOLS`, so only workflows that pick it can see prod users. `zim_incident` has no `run_shell` or `read_file` for the same reason: it reads attacker-influenced text next to prod credentials.
 - **`stripe_lookup_customer(email, account=None)` is read-only and minimised.** Each ZIM app is a separate Stripe account (not Connect), and a key only works in its own account. So `STRIPE_ACCOUNTS` maps name → `acct_` ID (like `COGNITO_POOLS`), and each account has its own key, `STRIPE_API_KEY_<NAME>`, read by `settings.stripe_api_key(name)`. `account=None` searches every account, and results are grouped per account. Errors are per account too (not configured, missing permission, revoked key, `resource_missing` = maybe another account), so one bad account doesn't hide the rest. The SDK retries 429s twice. Each key is a restricted key with Read only (Stripe refuses writes), and the code only calls `list`/`search`. Customers are matched by email ignoring case: `list` is case-sensitive, so `search` is merged in, up to 10 per account. Plan names come from one `products.list(ids=...)`, because Stripe can't expand `data.items.data.price.product` (5 levels; the maximum is 4): customers by email → subscriptions, charges (+ refunds and disputes), invoices. It masks the email, returns no names, addresses, cards or `hosted_invoice_url`, and gives every object a `dashboard.stripe.com/<acct_ of its account>/...` link (a login is needed to open it). With no `STRIPE_ACCOUNTS` it returns `Error: Stripe not configured`. Logic is in `find_stripe_evidence`, like Cognito's `find_users`.
 - **The `apm_*` tools read Kibana APM, prod only, read-only and masked.** `apm_service_health`, `apm_errors`, `apm_error_detail` and `apm_endpoints` share `app/services/kibana_apm.py`. It sends GETs only to the allow-listed internal APM paths in `PATHS`, with `Authorization: ApiKey` (a key with `feature_apm.read` + read on the apm indices) and always `environment=KIBANA_APM_ENVIRONMENT`. Services are limited to `KIBANA_APM_SERVICES`. `user_sub` must be a UUID and becomes `user.name:"<sub>"`, because zim-api records the Cognito sub as the APM user. Free text is masked (`mask_text`). Error detail returns app stack frames with a few code lines, but never frame vars, headers, bodies or query strings. Every result carries Kibana links with absolute `rangeFrom`/`rangeTo`. The internal API isn't stable across Kibana upgrades: a 400/404 becomes "internal APM API changed", and `apm_error_detail` falls back to the pre-8.9 single-call path.
+- **The `mixpanel_*` tools read Mixpanel, prod events only, read-only and masked.** They share `app/services/mixpanel.py`: basic auth with a **Consumer** service account, the EU host (`MIXPANEL_API_HOST`), and only the Query API paths in `PATHS` (`events/names`, `events`, `segmentation`, `stream/query`, all GET). Projects come from `MIXPANEL_PROJECTS` (name → id, workspace, time zone, environment property). `segmentation` filters out local/dev events through the project's environment property; `events` can't filter, so `mixpanel_events` and `mixpanel_failures_overview` say their counts include every environment (local/dev are under 0.3%). The app identifies users by their zim-api user nanoID (`user_…`), not the Cognito sub, so `mixpanel_user_activity` finds the user with a segmentation filter on the profile `user["$email"]` (Consumer can't use the Engage profiles API; only ids come back) among users active in the window, and returns that user's events with `SAFE_PROPERTIES` only. Per-code promo events (`DISCOUNT_PURCHASE_<code>`, some codes are first names) are collapsed. A 5-minute cache and a 50-queries-an-hour budget keep it under Mixpanel's 60/hour limit. Links go to Lexicon and the user's profile page. Unit tests: `tests/zim/unit/mixpanel/` + one folder per tool (fake `mixpanel_setup`); integration tests: `tests/zim/integration/mixpanel_*/` (SBB iPhone Apple Pay failures, ZIM 4.3.1 verification failures, failures overview, checkout events, your own timeline).
 
 ## Secrets
 
@@ -115,7 +118,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `api/`            | **Routes only.** Check the request, hand off                    |
 | `schemas/`        | **Types in one place:** API bodies and graph state              |
 | `core/langgraph/` | **Write the loop once.** Keep it to what every workflow shares  |
-| `services/`       | **Shared helpers** the engine and tools call (model, tracing, Kibana APM) |
+| `services/`       | **Shared helpers** the engine and tools call (model, tracing, Kibana APM, Mixpanel) |
 | `workflows/`      | **New workflow = new config file**, instantly on the API        |
 | `tools/`          | **Pick-and-mix.** Claude only sees the tools its workflow chose |
 

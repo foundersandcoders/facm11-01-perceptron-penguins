@@ -17,9 +17,9 @@ uv sync
 ./run.sh                                          # :8000, docs at /docs (settings from 1Password)
 ./run.sh -- uv run python -c "..."               # any command with the settings loaded
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
-./test.sh                                        # unit tests for every tool (fake Stripe/AWS/Kibana clients; test PII from 1Password)
+./test.sh                                        # unit tests for every tool (fake Stripe/AWS/Kibana/Mixpanel clients; test PII from 1Password)
 cd sample_project && uv run pytest               # test target for the default workflow
-./integration_test.sh                            # integration tests: real Cognito/Stripe/Kibana, read-only, staff only
+./integration_test.sh                            # integration tests: real Cognito/Stripe/Kibana/Mixpanel, read-only, staff only
 ./run.sh docker                                  # same API in a container, traces in ./tracelogs
 ```
 
@@ -39,8 +39,9 @@ cd sample_project && uv run pytest               # test target for the default w
 - **Tool tests come in two kinds, one subfolder per tool in each.** **Unit** (`tests/zim/unit/<tool>/`, `./test.sh`): one `test_<operation>.py` per function, fakes in `conftest.py`. **Integration** (`tests/zim/integration/<tool>/`, `./integration_test.sh`): one made-up support issue per tool against the real service, read-only, discovering ids at run time (your account comes from `IT_ACCOUNT_EMAIL` in 1Password); its report goes to `tests/output/` (gitignored). New tool → both. Unit tests: Never call real services or use real keys: `tests/conftest.py` blocks boto3, `StripeClient` and the network for every test, so a forgotten fake fails loudly. **No personal values in test files:** names, emails, phones and addresses come from `TEST_PII_*` in the 1Password item `Incident-Trawlers-TestData` (see `tests/pii.py`); generic placeholders like `a@b.com` are fine. Change the tool → run `./test.sh`.
 - **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + name in `.env.example` (no value) + a field on the 1Password item.
 - **Secrets never go in the project.** No `.env` with values, no keys in code, docs, Postman or chat. This repo is shared with course teammates.
-- **Prod-data tools are read-only and minimised.** `cognito_lookup_user`, `stripe_lookup_customer` and the `apm_*` tools only call get/list APIs, aren't in `TOOLS`, and return links as evidence. Stripe output masks emails and drops names, addresses, cards and public invoice URLs.
+- **Prod-data tools are read-only and minimised.** `cognito_lookup_user`, `stripe_lookup_customer`, the `apm_*` and the `mixpanel_*` tools only call read APIs, aren't in `TOOLS`, and return links as evidence. Stripe output masks emails and drops names, addresses, cards and public invoice URLs.
 - **Kibana APM tools (`apm_*`, in `app/core/langgraph/tools/apm_tool/`) are read-only, prod-only and masked.** They go through `app/services/kibana_apm.py`: GETs only to the `PATHS` allow-list, `environment` always `KIBANA_APM_ENVIRONMENT`, services only from `KIBANA_APM_SERVICES`, and free text through `mask_text`. Never return frame vars, headers, bodies or query strings. A new APM call means a new `PATHS` entry plus a test.
+- **Mixpanel tools (`mixpanel_*`, in `app/core/langgraph/tools/mixpanel_tool/`) are read-only, prod-only and masked.** They go through `app/services/mixpanel.py`: only the `PATHS` allow-list (Query API, EU host), a Consumer service account, local/dev events filtered out, a query budget under Mixpanel's 60/hour, and only `SAFE_PROPERTIES` returned. Never return emails, names, distinct ids, `$city` or promo codes (`DISCOUNT_PURCHASE_<code>` is collapsed). Unit tests in `tests/zim/unit/mixpanel/` + one folder per tool (fake: `mixpanel_setup`); integration tests in `tests/zim/integration/mixpanel_*/`.
 - **One Stripe key per Stripe account.** Each ZIM app is a separate account (not Connect), and a key never works across accounts. Add accounts through `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` in 1Password, never with the `Stripe-Account` header.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
 - `Workflow.run()` returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.

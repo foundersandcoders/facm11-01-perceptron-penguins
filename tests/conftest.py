@@ -6,13 +6,13 @@ import boto3
 import pytest
 import stripe
 
-from app.services import kibana_apm
+from app.services import kibana_apm, mixpanel
 
-SECRET_PREFIXES = ("AWS_", "STRIPE_", "ANTHROPIC_", "LANGSMITH_", "LANGCHAIN_", "COGNITO_", "OPENAI_", "KIBANA_")
+SECRET_PREFIXES = ("AWS_", "STRIPE_", "ANTHROPIC_", "LANGSMITH_", "LANGCHAIN_", "COGNITO_", "OPENAI_", "KIBANA_", "MIXPANEL_")
 
 
 class RealServiceBlocked(RuntimeError):
-    """A test tried to reach a real service. Use the suite's fake (stripe_setup, cognito_setup, kibana_setup) instead."""
+    """A test tried to reach a real service. Use the suite's fake (stripe_setup, cognito_setup, kibana_setup, mixpanel_setup) instead."""
 
 
 def _blocked(what: str):
@@ -40,6 +40,9 @@ def no_real_services(request, monkeypatch):
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
     # real clients fail unless a suite's fake replaces them
     monkeypatch.setattr(kibana_apm, "_http_get", _blocked("Kibana (kibana_apm._http_get)"))
+    monkeypatch.setattr(mixpanel, "_http", _blocked("Mixpanel (mixpanel._http)"))
+    mixpanel._cache.clear()  # module-level cache and budget: start every test empty
+    mixpanel._sent.clear()
     monkeypatch.setattr(boto3, "Session", _blocked("AWS (boto3.Session)"))
     monkeypatch.setattr(boto3, "client", _blocked("AWS (boto3.client)"))
     monkeypatch.setattr(stripe, "StripeClient", _blocked("Stripe (StripeClient)"))

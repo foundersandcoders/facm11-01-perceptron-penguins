@@ -1,4 +1,4 @@
-# Integration tests: real read-only calls to Cognito, Stripe and prod Kibana through our tools. Run with ./integration_test.sh,
+# Integration tests: real read-only calls to Cognito, Stripe, prod Kibana and Mixpanel through our tools. Run with ./integration_test.sh,
 # never ./test.sh.
 # Each run writes a Markdown report to tests/output/ (gitignored: it holds prod data and Kibana links).
 import json
@@ -44,6 +44,11 @@ def skip_without_cognito() -> None:
         pytest.skip("Cognito not configured: run ./integration_test.sh (loads COGNITO_POOLS and AWS_PROFILE)")
 
 
+def skip_without_mixpanel() -> None:
+    if not (settings.mixpanel_service_account_secret and settings.mixpanel_projects):
+        pytest.skip("Mixpanel not configured: run ./integration_test.sh (loads MIXPANEL_*)")
+
+
 def skip_without_stripe() -> None:
     if not settings.stripe_accounts:
         pytest.skip("Stripe not configured: run ./integration_test.sh (loads STRIPE_*)")
@@ -51,9 +56,12 @@ def skip_without_stripe() -> None:
 
 @pytest.fixture(autouse=True)
 def needs_service(request):
-    """Skip a test whose service isn't configured, by its folder (cognito_lookup_user/, stripe_lookup_customer/, else APM)."""
+    """Skip a test whose service isn't configured, by its folder (cognito_lookup_user/, stripe_lookup_customer/,
+    mixpanel_*/, else APM)."""
     path = str(request.node.path)
-    if "cognito_lookup_user" in path:
+    if "mixpanel_" in path:
+        skip_without_mixpanel()
+    elif "cognito_lookup_user" in path:
         skip_without_cognito()
     elif "stripe_lookup_customer" in path:
         skip_without_stripe()
@@ -90,13 +98,13 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_sessionfinish(session):
-    """Write the run's report: results table, then what each scenario found (with real, clickable Kibana links)."""
+    """Write the run's report: results table, then what each scenario found (with real, clickable Kibana and Mixpanel links)."""
     if not _results:
         return
     OUTPUT_DIR.mkdir(exist_ok=True)
     icon = {"passed": "✅", "failed": "❌", "skipped": "⏭️"}
     lines = [f"# Integration tests, {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC", "",
-             f"Real Cognito, Stripe and Kibana APM (`{settings.kibana_apm_environment}`), read-only. Holds prod data: "
+             f"Real Cognito, Stripe, Kibana APM (`{settings.kibana_apm_environment}`) and Mixpanel (prod events), read-only. Holds prod data: "
              "don't share or commit.", "",
              "| Test | Result |", "|---|---|"]
     for name, result in _results.items():

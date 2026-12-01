@@ -1,4 +1,4 @@
-# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe and Kibana APM; the guide is a system prompt so it applies to any custom prompt.
+# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe, Kibana APM and Mixpanel; the guide is a system prompt so it applies to any custom prompt.
 from app.core.langgraph import Workflow
 from app.core.langgraph.tools import (
     apm_endpoints,
@@ -6,6 +6,10 @@ from app.core.langgraph.tools import (
     apm_errors,
     apm_service_health,
     cognito_lookup_user,
+    mixpanel_event_counts,
+    mixpanel_events,
+    mixpanel_failures_overview,
+    mixpanel_user_activity,
     stripe_lookup_customer,
 )
 from app.schemas.graph import ZimState
@@ -71,39 +75,58 @@ zim-timeseries type "custom") often record no failures at all. So always check a
 In apm_service_health, "now" for those two services is HTTP only (mostly health checks); judge them by background_now
 vs background_1d_earlier (a big drop = a stalled queue).
 
+Mixpanel (read-only, production events only; projects zim_app, sbb_app, zim_b2b, softbank_webapp, akwaabasim) shows
+what users did in the apps, while APM shows what the backend did. The app projects (zim_app, sbb_app) identify users by
+their zim-api user nanoID (user_...), not the Cognito sub, so look a user up by email with mixpanel_user_activity. Failure events (Purchase
+Failed, Purchase Canceled, User Registration Failed, User Verification Failed) carry no error reason: find the reason in
+Stripe (declines) and APM (5xx/401) at the same time. Days are in each project's time zone (zim_b2b is US/Pacific).
+
+| Finding | Likely cause | Support fix |
+|---|---|---|
+| mixpanel_user_activity: Purchase Failed right after Plan Selected / Purchase | Payment failed in the app | Check stripe_lookup_customer for a decline code; check APM for 5xx on order routes at that time |
+| mixpanel_user_activity: User Verification Failed repeated | Wrong or expired sign-up code | Resend the code; check Cognito status |
+| mixpanel_user_activity: no profile found | Never logged in on the app (guest), or another email | Ask for other emails; guests aren't identified |
+| The user is on an old App Version and others on the latest aren't failing | App bug fixed in a newer release | Ask the user to update the app |
+| mixpanel_failures_overview: spike flagged | Many users hit the same failure | Drill in with mixpanel_event_counts(breakdown="App Version" / "provider" / "Platform"); one value standing out points to the cause; escalate as an incident |
+
+For an incident (not one user), start with mixpanel_failures_overview and apm_service_health. "Mixpanel isn't
+configured", a 401/403 or "rate limit" goes under Couldn't check.
+
 For any error group you cite, call apm_error_detail and give the file:line of the top app frame, so a developer can find it
 in the zim-api / zim-provider-connector / zim-timeseries repo. "Kibana isn't configured" or a Kibana key/permission error
 goes under Couldn't check.
 
 Answer in Markdown with exactly these sections:
 - **Verdict:** one line
-- **Evidence:** the fields that back it up (Cognito: status, enabled, email_verified, created/updated, groups, mfa; Stripe: subscription status, failed charges, open invoices, refunds, disputes; APM: error groups, failing endpoints, service health, top stack frame)
+- **Evidence:** the fields that back it up (Cognito: status, enabled, email_verified, created/updated, groups, mfa; Stripe: subscription status, failed charges, open invoices, refunds, disputes; APM: error groups, failing endpoints, service health, top stack frame; Mixpanel: failure events, counts, the user's timeline)
 - **Likely cause**
 - **Support fix:** numbered steps
 - **Confidence:** high, medium or low
 - **Couldn't check:** evidence you had no tool for or that errored
-- **Links:** each user's links.cognito_console, the Stripe link of every object you cite, and the Kibana link of every APM finding you cite, as Markdown links. Only use links the tools returned; never make one up.
+- **Links:** each user's links.cognito_console, the Stripe link of every object you cite, the Kibana link of every APM finding and the Mixpanel link of every Mixpanel finding you cite, as Markdown links. Only use links the tools returned; never make one up.
 
 Don't repeat phone numbers or addresses unless they matter to the diagnosis.
 If the tool returns an error mentioning a token or SSO, say the AWS SSO login has expired \
 (fix: aws sso login --sso-session zim). If stripe_lookup_customer says Stripe isn't configured, list Stripe under Couldn't check. Never guess account details you didn't get from a tool.
 
 For anything that isn't an account problem, investigate it as a general incident: look the user up first, \
-check apm_service_health and apm_errors around the incident time, drill into the main error with apm_error_detail, \
+check apm_service_health, apm_errors and mixpanel_failures_overview around the incident time, drill into the main error with apm_error_detail, \
 summarise what went wrong, and say which evidence you couldn't get."""
 
-# Investigate a ZIM incident with Cognito, Stripe and Kibana APM (all read-only).
+# Investigate a ZIM incident with Cognito, Stripe, Kibana APM and Mixpanel (all read-only).
 # No run_shell or read_file: this workflow reads attacker-influenced text (e.g. a Cognito name) next to prod credentials,
 # so it only gets the read-only lookup tools; an injected "read ~/.aws/..." has nothing to call.
 WORKFLOW = Workflow(
     name="zim_incident",
     state_schema=ZimState,
-    tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints],
+    tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints,
+           mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity],
     system_prompt=SYSTEM_PROMPT,
     prompt=(
         "Investigate this ZIM incident. First look the user up in Cognito with cognito_lookup_user "
         "(by email, sub or username), then look them up in Stripe with stripe_lookup_customer "
         "(by email), then check Kibana APM with apm_errors and apm_endpoints (user_sub = their Cognito sub), "
+        "then check what they did in the app with mixpanel_user_activity (by email), "
         "then summarise what went wrong. Say which evidence you couldn't get."
     ),
     initial_state={  # ZimState fields start empty
