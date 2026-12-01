@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1580 860" width="1580" height="860" font-family="Inter, Helvetica, Arial, sans-serif">
+  <!-- Incident-Trawlers harness: one shared LangGraph loop runs every workflow. Mirrors the team whiteboard. -->
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2B3440"/>
+    </marker>
+  </defs>
+  <rect width="1580" height="860" fill="#FFFFFF"/>
+
+  <text x="40" y="70" font-size="40" font-weight="700" fill="#1B2430">Incident-Trawlers harness</text>
+  <text x="40" y="115" font-size="24" fill="#4A5560">One agent loop runs every workflow</text>
+
+  <!-- sections -->
+  <rect x="624" y="250" width="572" height="440" rx="14" fill="#F5F7FA" stroke="#B8BEC6" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="624" y="236" font-size="18" font-weight="600" fill="#4A5560">Shared agent loop · app/core/langgraph/graph.py</text>
+  <rect x="16" y="550" width="592" height="272" rx="14" fill="#F5F7FA" stroke="#B8BEC6" stroke-width="2" stroke-dasharray="8 6"/>
+  <text x="16" y="536" font-size="18" font-weight="600" fill="#4A5560">WORKFLOWS registry · app/workflows/</text>
+
+  <!-- request and lookup -->
+  <rect x="40" y="310" width="260" height="80" rx="40" fill="#FFFFFF" stroke="#9AA3AD" stroke-width="2"/>
+  <text x="170" y="356" font-size="16" text-anchor="middle" fill="#1B2430">POST /workflows/{name}/runs</text>
+  <rect x="364" y="305" width="220" height="90" rx="14" fill="#FFFFFF" stroke="#9AA3AD" stroke-width="2"/>
+  <text x="474" y="344" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">WORKFLOWS[name]</text>
+  <text x="474" y="370" font-size="16" text-anchor="middle" fill="#4A5560">finds the config</text>
+
+  <!-- loop -->
+  <rect x="648" y="300" width="230" height="100" rx="14" fill="#DCE8FA" stroke="#3B6FB6" stroke-width="2"/>
+  <text x="763" y="343" font-size="18" font-weight="700" text-anchor="middle" fill="#1B2430">call_model</text>
+  <text x="763" y="369" font-size="16" text-anchor="middle" fill="#2B3440">Claude picks the next step</text>
+  <path d="M1042 280 L1142 350 L1042 420 L942 350 z" fill="#FFFFFF" stroke="#9AA3AD" stroke-width="2"/>
+  <text x="1042" y="356" font-size="17" text-anchor="middle" fill="#1B2430">tool calls?</text>
+  <rect x="912" y="564" width="260" height="100" rx="14" fill="#DCE8FA" stroke="#3B6FB6" stroke-width="2"/>
+  <text x="1042" y="607" font-size="18" font-weight="700" text-anchor="middle" fill="#1B2430">run_tools</text>
+  <text x="1042" y="633" font-size="16" text-anchor="middle" fill="#2B3440">runs the tools Claude asked for</text>
+  <text x="648" y="680" font-size="14" fill="#4A5560">Stops after 20 steps (recursion_limit)</text>
+
+  <!-- answer -->
+  <rect x="1286" y="305" width="260" height="90" rx="45" fill="#FFFFFF" stroke="#9AA3AD" stroke-width="2"/>
+  <text x="1416" y="344" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">Answer</text>
+  <text x="1416" y="370" font-size="16" text-anchor="middle" fill="#4A5560">+ trace file, LangSmith run</text>
+  <text x="1286" y="432" font-size="14" fill="#4A5560">Every step is written to</text>
+  <text x="1286" y="452" font-size="14" fill="#4A5560">tracelogs/&lt;workflow&gt;/ as it happens,</text>
+  <text x="1286" y="472" font-size="14" fill="#4A5560">and to LangSmith when tracing is on.</text>
+
+  <!-- workflows -->
+  <rect x="40" y="574" width="260" height="100" rx="14" fill="#DDF0DF" stroke="#6FA77A" stroke-width="2"/>
+  <text x="170" y="617" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">default</text>
+  <text x="170" y="643" font-size="15" text-anchor="middle" fill="#2B3440">tests sample_project</text>
+  <rect x="324" y="574" width="260" height="100" rx="14" fill="#DDF0DF" stroke="#6FA77A" stroke-width="2"/>
+  <text x="454" y="617" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">zim_incident</text>
+  <text x="454" y="643" font-size="15" text-anchor="middle" fill="#2B3440">incident evidence (in progress)</text>
+  <rect x="40" y="698" width="260" height="100" rx="14" fill="#DDF0DF" stroke="#6FA77A" stroke-width="2"/>
+  <text x="170" y="741" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">rakesh_doc_intel</text>
+  <text x="170" y="767" font-size="15" text-anchor="middle" fill="#2B3440">classifies inbox files</text>
+  <rect x="324" y="698" width="260" height="100" rx="14" fill="#FBE3D0" stroke="#D08A4E" stroke-width="2"/>
+  <text x="454" y="741" font-size="17" font-weight="700" text-anchor="middle" fill="#1B2430">tino_log_investigator</text>
+  <text x="454" y="767" font-size="15" text-anchor="middle" fill="#2B3440">log incident reports</text>
+
+  <!-- arrows -->
+  <g fill="none" stroke="#2B3440" stroke-width="2.5" marker-end="url(#head)">
+    <path d="M300 350 L362 350"/>
+    <path d="M584 350 L646 350"/>
+    <path d="M878 350 L940 350"/>
+    <path d="M1142 350 L1284 350"/>
+    <path d="M1042 420 L1042 562"/>
+    <path d="M912 614 L763 614 L763 402"/>
+    <path d="M540 550 L540 397"/>
+  </g>
+  <g font-size="16" fill="#1B2430">
+    <text x="1214" y="338" text-anchor="middle">no</text>
+    <text x="1054" y="498">yes</text>
+    <text x="775" y="600">tool results</text>
+    <text x="528" y="480" text-anchor="end">state + tools</text>
+    <text x="528" y="500" text-anchor="end">+ prompt</text>
+  </g>
+</svg>
