@@ -39,6 +39,8 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `RECURSION_LIMIT`   | No       | Default `20` node visits per run          |
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
+| `LOG_DIR`           | No       | Default `logs`: files tino_log_investigator may read |
+| `KNOWLEDGE_DIR`     | No       | Default `knowledge`: notes for `search_knowledge` |
 | `LANGSMITH_*`       | No       | See step 3                                |
 | `AWS_PROFILE`       | For ZIM  | See "AWS / Cognito" below                 |
 | `COGNITO_POOLS`     | For ZIM  | See "AWS / Cognito" below                 |
@@ -270,6 +272,12 @@ curl -X POST localhost:8000/api/v1/workflows/default/runs \
 
 To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored. The run records each document in its state (visible in the trace) and writes `doc_intel_inbox/_digest.md` with findings across documents. It takes a minute or two for a handful of files.
 
+To investigate a log: download the public Hadoop 2k sample from LogHub into `logs/` (its contents are gitignored), then `POST /api/v1/workflows/tino_log_investigator/runs` with `{}`. To use another file, put it in `logs/` and name it in `{"prompt": "..."}`.
+
+```bash
+curl -L -o logs/Hadoop_2k.log https://raw.githubusercontent.com/logpai/loghub/master/Hadoop/Hadoop_2k.log
+```
+
 **Check:** a new file appears in `tracelogs/default/`, and (if on) a run in LangSmith project `incident-trawlers-default`.
 
 ### Or with Docker
@@ -325,6 +333,7 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
   - `tests/zim/unit/cognito_lookup_user/`
   - one folder for each `apm_*` tool
   - `tests/zim/unit/kibana_apm/`: the shared Kibana client, `mask_text` and helpers
+  - `tests/tino_log_investigator/`: the log tools on small temp files (no fakes needed: they only read local files)
   - The fake Kibana (`kibana_setup`, in `tests/zim/unit/apm_fakes.py`) fails on any path a test didn't expect.
 - **What they check:**
   - field mapping

@@ -2,6 +2,7 @@
 from .apm_tool import apm_endpoints, apm_error_detail, apm_errors, apm_service_health
 from .cognito_lookup_user import cognito_lookup_user
 from .cognito_user_counts import cognito_user_counts
+from .analyze_log import analyze_log
 from .db_tool import db_query, db_schema_lookup
 from .mixpanel_tool import (
     mixpanel_event_counts,
@@ -15,6 +16,8 @@ from .mixpanel_tool import (
 )
 from .read_file import read_file
 from .run_shell import run_shell
+from .search_knowledge import search_knowledge
+from .search_log import search_log
 from .stripe_active_subscriptions import stripe_active_subscriptions
 from .stripe_lookup_customer import stripe_lookup_customer
 from .stripe_sales_summary import stripe_sales_summary

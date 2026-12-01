@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     tracelog_dir: str = (
         "tracelogs"  # one Markdown trace per run: <dir>/<workflow>/workflow<datetime>.md
     )
+    log_dir: str = "logs"  # log files tino_log_investigator may read; its tools refuse paths outside it
+    knowledge_dir: str = "knowledge"  # Markdown background notes for search_knowledge
     log_level: str = "info"  # terminal logging: debug | info | warning | error
     langsmith_tracing: bool = False  # send every run to LangSmith
     langsmith_api_key: str = ""

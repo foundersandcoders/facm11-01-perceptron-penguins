@@ -59,3 +59,13 @@ class RAK_doc_intel_state(AgentState):
 
     # Problems not tied to a single file (e.g. inbox missing). Appended, not replaced.
     errors: Annotated[list[str], operator.add]
+
+
+class TinoLogState(AgentState):
+    """AgentState plus the log being investigated, for the tino_log_investigator workflow."""
+
+    # The log file's name inside LOG_DIR, e.g. "Hadoop_2k.log". Overwritten.
+    log_file: str
+
+    # Root-cause hypotheses found so far. Appended, not replaced. Nothing fills it yet.
+    findings: Annotated[list[str], operator.add]

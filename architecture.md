@@ -38,14 +38,14 @@ Incident-Trawlers/
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools, model_name, tokenise) + _tokenising tool wrapper + should_continue
         workflow.py         #     Workflow dataclass + run(): system_prompt, opt-in PII tokenising
-        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, cognito_user_counts, stripe_lookup_customer, stripe_sales_summary, stripe_active_subscriptions
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, cognito_user_counts, stripe_lookup_customer, stripe_sales_summary, stripe_active_subscriptions; analyze_log, search_log, search_knowledge (tino_log_investigator)
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
           db_tool/          #       db_query (any SQL on the local prod-testing copy, read-only role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
-      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
+      graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus), TinoLogState
     services/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log() (writes tokens only)
@@ -57,8 +57,10 @@ Incident-Trawlers/
       local_config.py       #   data/zim-config.json (local only): ZIM schema rules and app names kept out of the public repo
       zim_db.py             #   local prod-testing Postgres: loopback only, read-only role, always rolled back, blocked secret columns (schema rules from data/zim-config.json, local only), every identifier tokenised (needs a PII vault), user_apps session tables
       zim_db_semantic.py    #   embeddings search over data/zim-db-semantic.json (table meanings + verified metric SQL); no DB calls
+      log_analysis.py       #   log parsing, stats and search for tino_log_investigator (plain Python, no LLM; LOG_DIR only)
+      knowledge.py          #   keyword retrieval over knowledge/*.md for search_knowledge
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
-    workflows/              #   default.py, zim_incident.py, zim_insights.py + WORKFLOWS registry in __init__.py
+    workflows/              #   default.py, zim_incident.py, zim_insights.py, tino_log_investigator.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
   tests/                    # conftest.py keeps every test off real services and keys; zim/ = ZIM unit + integration tests
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
@@ -66,6 +68,8 @@ Incident-Trawlers/
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
   scripts/                  # refresh_local_db.sh <dump>: reload the local DB copy + build_user_apps.py (Cognito/Stripe -> data/zim-db-*.csv user->app maps)
   data/                     # local-only data (contents gitignored, .gitkeep tracked): mixpanel-semantic.json, zim-db-semantic.json (DB catalogue), zim-db-user-apps.csv, zim-db-stripe-customers.csv
+  logs/                     # log files for tino_log_investigator (contents gitignored, .gitkeep tracked)
+  knowledge/                # Markdown background notes (YARN, HDFS) for search_knowledge
 ```
 
 ## How a request flows
@@ -191,6 +195,14 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - **Same run id everywhere:** `Workflow.run()` makes one every run. With LangSmith on it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body); with it off those are left out / `None`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
 
+## Log investigator: code measures, Claude explains
+
+`tino_log_investigator` (port of `tzuvela/llm-support-engineering`) keeps the numbers out of the LLM's hands:
+
+- `analyze_log` / `search_log` are plain Python (`services/log_analysis.py`): counts, top WARN/ERROR/FATAL messages and raw lines, each with its line number. Claude cites these instead of inventing them.
+- `search_knowledge` returns background notes from `knowledge/`. The prompt says they are context, not evidence about this incident.
+- Both log tools only open files inside `LOG_DIR`, so a prompt can't make them read anything else.
+
 ## Adding things
 
 | To add     | Do this                                                                                                    |
@@ -219,3 +231,4 @@ One run: **triage** (read, pick a handler, status `classified`) → **handle** (
 - Runs block: the request waits until the workflow finishes.
 - Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.
+- `tino_log_investigator` only parses Hadoop-style lines (`<date> <time> <LEVEL> [<context>] <source>: <message>`), its answer is Markdown rather than validated JSON, nothing fills `TinoLogState`'s `findings` yet, and `search_knowledge` matches words rather than meaning (no embeddings).
