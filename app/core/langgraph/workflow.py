@@ -2,10 +2,11 @@
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from langsmith import tracing_context
+from langsmith import get_tracing_context, traceable, tracing_context
 
 from app.core.config import settings
 from app.core.monitoring import langsmith_enabled, langsmith_project
+from app.services.pii_vault import PiiVault, current_vault
 from app.services.trace_logger import TraceLogger, current_trace
 
 from .graph import build_agent
@@ -23,15 +24,28 @@ class Workflow:
     model_name: str | None = None  # None = settings.default_model
     recursion_limit: int | None = None  # None = settings.recursion_limit
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
+    tokenise_pii: bool = True  # Claude, trace files and the answer see tokens; real values only go to LangSmith
 
     def build(self):
         """Compile this workflow's graph."""
-        return build_agent(self.state_schema, self.tools, self.model_name)
+        return build_agent(self.state_schema, self.tools, self.model_name, tokenise=self.tokenise_pii)
 
     async def run(self, prompt: str | None = None) -> tuple[dict, TraceLogger]:
-        """Run the workflow to END, logging every step, and return the final state and its trace."""
+        """Run the workflow to END, logging every step, and return the final state (tokenised answer) and its trace.
+
+        Traced to LangSmith as a parent run (id = langsmith_run_id) whose input is the real prompt and whose output is
+        the real answer and the token map; the graph run under it, like everything else, only has tokens.
+        """
+        vault = PiiVault() if self.tokenise_pii else None
+        vault_token = current_vault.set(vault)
+        try:
+            return await self._run(prompt or self.prompt, vault)
+        finally:
+            current_vault.reset(vault_token)  # the real values are dropped with the vault
+
+    async def _run(self, real_prompt: str, vault: PiiVault | None) -> tuple[dict, TraceLogger]:
         agent = self.build()
-        prompt = prompt or self.prompt
+        prompt = vault.tokenise(real_prompt) if vault else real_prompt
         messages = [("system", self.system_prompt)] if self.system_prompt else []
         state = {**self.initial_state, "messages": [*messages, ("user", prompt)]}
         limit = self.recursion_limit or settings.recursion_limit
@@ -42,25 +56,37 @@ class Workflow:
         trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, self.system_prompt)
 
         # run_name/tags/metadata label the run in LangSmith; LangSmith ignores them when tracing is off
+        metadata = {"workflow": self.name, "model": model, "trace_file": str(trace.path)}
         config = {
             "recursion_limit": limit,
-            "run_id": run_id,
-            "run_name": self.name,
+            "run_name": f"{self.name} graph",
             "tags": [self.name],
-            "metadata": {"workflow": self.name, "model": model, "trace_file": str(trace.path)},
+            "metadata": metadata,
         }
 
         final_state = state
+
+        # The parent LangSmith run: real prompt in, real answer and token map out. A no-op when tracing is off.
+        @traceable(name=self.name, run_type="chain")
+        async def traced(prompt: str) -> dict:
+            nonlocal final_state
+            # "updates" = what each node returned (for the trace); "values" = the full state after it
+            async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
+                if mode == "updates":
+                    for node, update in chunk.items():
+                        trace.log_update(node, update)
+                else:
+                    final_state = chunk
+            answer = final_state["messages"][-1].text if final_state.get("messages") else ""
+            return {"answer": vault.detokenise(answer) if vault else answer,
+                    "token_map": vault.token_map() if vault else {}}
+
         token = current_trace.set(trace)  # log() calls during this run go to this trace
         try:
-            # "updates" = what each node returned (for the trace); "values" = the full state after it
-            with tracing_context(project_name=project):  # this workflow's LangSmith project
-                async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
-                    if mode == "updates":
-                        for node, update in chunk.items():
-                            trace.log_update(node, update)
-                    else:
-                        final_state = chunk
+            # this workflow's LangSmith project; keeps any client already set (tracing_context would reset it to None)
+            with tracing_context(project_name=project, client=get_tracing_context().get("client")):
+                await traced(real_prompt, langsmith_extra={
+                    "run_id": run_id, "project_name": project, "tags": [self.name], "metadata": metadata})
         except Exception as e:
             trace.fail(e)
             e.trace_file = str(trace.path)  # so the route can say where the trace is

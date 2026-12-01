@@ -3,6 +3,7 @@
 # Secrets: any .env file
 .env
 .env.*
+!.env.example
 # Other secret-shaped files: keys, certificates, credential dumps, direnv
 *.pem
 *.key

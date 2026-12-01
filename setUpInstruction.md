@@ -95,7 +95,7 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
 
 - **SSO profile expired?** Run `aws sso login --profile <name>`.
 - **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.
-- **User details (email, phone, name) land in `tracelogs/`**, and in LangSmith if tracing is on.
+- **User details are tokenised:** Claude, `tracelogs/`, the terminal and the API answer see `<EMAIL_1@gmail.com>`, `<NAME_1>`, `<PHONE_1>`. The real values only go to LangSmith (if tracing is on). See §3 for how to look a token up. The one exception is `POST /workflows/zim_incident/find-user`, which returns the real Cognito user directly (no Claude run).
 
 ### Stripe (for `zim_incident`, ZIM staff only)
 
@@ -203,6 +203,8 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import mixpa
 
 - **Projects are created automatically**, one per workflow: `incident-trawlers-<workflow>`.
 - Find a run by the `langsmith_run_id` in the API response or the trace file header.
+- **LangSmith is the only place with real personal data, so the workspace must be ZIM staff only** (never course teammates).
+- **Looking up a token** (e.g. `<EMAIL_1@gmail.com>` in an answer): open the run by its `langsmith_run_id`. The top run (`<workflow>`) shows the real prompt, the real answer and the `token_map`. Each `<tool> (real values)` step shows what the tool really sent and got. The `ChatAnthropic` steps show tokens, because that's all Claude saw.
 
 ## 4. Run
 

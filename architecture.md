@@ -36,7 +36,7 @@ Incident-Trawlers/
       logging.py            #   terminal logger ("trawlers")
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
-        graph.py            #     build_agent(state_schema, tools, model_name) + should_continue
+        graph.py            #     build_agent(state_schema, tools, model_name, tokenise) + _tokenising tool wrapper + should_continue
         workflow.py         #     Workflow dataclass + run()
         tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
@@ -47,7 +47,8 @@ Incident-Trawlers/
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
     services/
       llm.py                #   make_model(tools)
-      trace_logger.py       #   TraceLogger + log()
+      trace_logger.py       #   TraceLogger + log() (writes tokens only)
+      pii_vault.py          #   PiiVault: per-run PII tokens; real values only to LangSmith
       kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
       mixpanel.py           #   read-only Mixpanel Query API client for the mixpanel_* tools: path allow-list, prod filter, safe properties, budget, links
     workflows/              #   default.py, zim_incident.py, rakesh_doc_intel.py + WORKFLOWS registry in __init__.py
@@ -143,6 +144,16 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 - Prints `HH:MM:SS LEVEL [workflow] message` to the terminal (`[workflow]` only during a run).
 - During a run, also adds it to that run's trace. A `ContextVar` (`current_trace`) keeps concurrent runs in their own files.
+
+## PII tokenisation
+
+**Claude never sees personal values; LangSmith is the only place that does.** On by default for every workflow (`Workflow.tokenise_pii`).
+
+- `Workflow.run()` opens a `PiiVault` (ContextVar `current_vault`, in memory, one per run) and tokenises the prompt.
+- `build_agent` wraps every tool in `_tokenising`: same name and schema for Claude; it swaps tokens in the args back to real values, runs the real tool in a `@traceable` step `<tool> (real values)`, and returns the output tokenised.
+- Detection: email regex (token keeps the domain, e.g. `<EMAIL_1@privaterelay.appleid.com>`), phone regex (leading `+`, 8+ digits), and `PII_FIELDS` JSON keys at any depth. Once a value is known, every copy is replaced, raw, URL-encoded or JSON-escaped. Not tokenised: Cognito subs, Stripe/other ids, names in free text (tools minimise those themselves).
+- `trace_logger` tokenises everything it writes (file, `log()`, errors). `RunResponse.answer` holds tokens.
+- The graph runs inside a parent `@traceable` run named `<workflow>` with id `langsmith_run_id`: input = real prompt, output = real answer + token map.
 
 ## LangSmith (monitoring)
 

@@ -1,4 +1,4 @@
-# Writes one Markdown trace per run to tracelogs/<workflow>/workflow<datetime>.md, step by step, and echoes it to the terminal.
+# Writes one Markdown trace per run to tracelogs/<workflow>/workflow<datetime>.md, step by step, and echoes it to the terminal; PII tokenised.
 import json
 import logging
 import time
@@ -9,6 +9,7 @@ from pathlib import Path
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from app.core.config import settings
+from app.services.pii_vault import tokenise_text
 
 logger = logging.getLogger("trawlers")  # terminal output, set up in app/core/logging.py
 
@@ -22,6 +23,7 @@ def log(message: str, level: str = "info") -> None:
 
     Call it from anywhere: a workflow, a tool, a node. level = debug | info | warning | error.
     """
+    message = tokenise_text(message)  # during a run, a tool's log line can't leak real values
     trace = current_trace.get()
     prefix = f"[{trace.workflow}] " if trace else ""
     getattr(logger, level, logger.info)(prefix + message)
@@ -126,7 +128,7 @@ class TraceLogger:
             f"| Steps | {self.step} |\n"
             f"| Tokens | {self.input_tokens:,} in / {self.output_tokens:,} out |\n"
         )
-        logger.error(f"[{self.workflow}] ❌ failed after {self._elapsed()}: {type(error).__name__}: {error}")
+        logger.error(tokenise_text(f"[{self.workflow}] ❌ failed after {self._elapsed()}: {type(error).__name__}: {error}"))
 
     def _message(self, msg: BaseMessage) -> str:
         """Markdown for one message, plus a one-line terminal summary."""
@@ -164,5 +166,6 @@ class TraceLogger:
         return f"{time.monotonic() - self.started:.1f}s"
 
     def _write(self, text: str) -> None:
+        """Append to the trace file, tokenised: the file never holds real personal values (LangSmith has those)."""
         with self.path.open("a", encoding="utf-8") as f:
-            f.write(text)
+            f.write(tokenise_text(text))

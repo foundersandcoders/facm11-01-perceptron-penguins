@@ -1,6 +1,7 @@
 # Keeps secrets, the local venv, caches and traces out of the image.
 .env
 .env.*
+!.env.example
 # Other secret-shaped files: keys, certificates, credential dumps, direnv
 *.pem
 *.key
