@@ -68,6 +68,11 @@ async def test_typed_workflow_fills_output_and_counts_respond_tokens(fake_claude
     assert result.usage.tool_errors == 1
     assert result.usage.input_tokens == 30  # two loop calls + respond
     assert respond.calls == 1
+    # respond gets one plain-text transcript: the API refuses tool blocks when no tools are defined
+    assert [m.type for m in respond.seen] == ["human"]
+    assert 'lookup({"query": "missing"})' in respond.seen[0].text
+    assert "[tool result: lookup] Error: not found" in respond.seen[0].text
+    assert '"repo": "calc"' in respond.seen[0].text  # the typed input is in there too
 
 
 def test_input_is_validated_and_appended_as_json():

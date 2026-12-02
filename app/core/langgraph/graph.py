@@ -1,7 +1,9 @@
 # Builds the model -> tools -> model LangGraph loop for any state and tools, so workflows don't rewrite it.
 # With tokenise=True every tool is wrapped so Claude only sees PII tokens; real values are only traced to LangSmith (app/services/pii_vault.py).
 import asyncio
-from langchain_core.messages import AIMessage, HumanMessage
+import json
+
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -12,8 +14,8 @@ from app.services.pii_vault import current_vault
 from app.services.trace_logger import current_trace
 
 RESPOND_PROMPT = (
-    "Now return the result of this investigation in the required structured format. "
-    "Use only facts from the conversation above; don't invent values."
+    "Below is the transcript of an agent's investigation. Return its result in the required structured format. "
+    "Use only facts from the transcript; don't invent values.\n\n<transcript>\n{transcript}\n</transcript>"
 )
 RESPOND_ATTEMPTS = 2  # one retry, with the validation error fed back
 
@@ -101,13 +103,14 @@ def build_agent(
 def make_respond(output_schema: type, model_name: str | None = None):
     """A node that asks a tool-less Claude for an output_schema instance, retrying once with the error.
 
-    Its reply isn't added to messages, so the last message stays Claude's prose answer.
+    It sends the conversation as one plain-text transcript: the API refuses tool_use/tool_result blocks when no
+    tools are defined. Its reply isn't added to messages, so the last message stays Claude's prose answer.
     """
     structured = make_structured_model(output_schema, model_name)
 
     async def respond(state: dict) -> dict:
         """Turn the finished conversation into state["output"], or say why it couldn't in state["output_error"]."""
-        messages = [*state["messages"], HumanMessage(RESPOND_PROMPT)]
+        messages = [HumanMessage(RESPOND_PROMPT.format(transcript=transcript(state["messages"])))]
         error = "no attempt made"
 
         for _ in range(RESPOND_ATTEMPTS):
@@ -119,11 +122,29 @@ def make_respond(output_schema: type, model_name: str | None = None):
                 return {"output": parsed.model_dump(mode="json"), "output_error": None}
 
             error = str(parsing_error or "Claude returned no structured result")
-            messages = [*messages, HumanMessage(f"That result was invalid: {error}\nReturn it again, fixed.")]
+            raw = reply.get("raw")
+            tried = [raw] if isinstance(raw, AIMessage) and raw.text else []  # its JSON, so Claude can fix it
+            messages = [*messages, *tried, HumanMessage(f"That result was invalid: {error}\nReturn it again, fixed.")]
 
         return {"output": None, "output_error": error}
 
     return respond
+
+
+def transcript(messages: list) -> str:
+    """The conversation as plain text: who said what, which tools were called with what, and what they returned."""
+    lines = []
+    for msg in messages:
+        if isinstance(msg, AIMessage):
+            if msg.text:
+                lines.append(f"[assistant] {msg.text}")
+            for call in msg.tool_calls:
+                lines.append(f"[tool call] {call['name']}({json.dumps(call['args'], default=str)})")
+        elif isinstance(msg, ToolMessage):
+            lines.append(f"[tool result: {msg.name}] {msg.text}")
+        else:
+            lines.append(f"[{msg.type}] {msg.text}")
+    return "\n\n".join(lines)
 
 
 def _count_tokens(raw) -> None:
