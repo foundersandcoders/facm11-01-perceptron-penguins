@@ -203,7 +203,7 @@ WORKFLOW = Workflow(..., max_cost_usd=0.10, timeout_seconds=120)   # or MAX_COST
 
 - **Cost** = tokens × the model's price in `app/services/pricing.py` (cache reads and writes priced separately). A model missing from that table has `cost_usd: null`, and a budget on it fails the run before Claude is called (`internal`), because it couldn't be checked.
 - **Budget:** checked after every graph step, so a run can go over by one step: one Claude call, or two when `respond` retries. Over it → `status: failed`, `error.kind: limit`, the answer so far kept.
-- **Time limit:** the whole run, tools included. Over it → `error.kind: limit`. A timeout raised by a tool or the API isn't this limit.
+- **Time limit:** the whole run, tools included. Over it → `error.kind: limit`. A timeout raised by a tool or the API isn't this limit. It stops the run, not a tool call already running: a `run_shell` command finishes in the background, up to its own 30 s cap.
 - **Prompt caching** (`PROMPT_CACHING`, on by default): each call in the loop caches its prompt, so the next call reads the repeated part at ~5% of the input price (the first write costs 1.25×). On `default` (3 Claude calls) it cut a run from $0.0204 to $0.0182; longer runs save more.
 
 ## State
