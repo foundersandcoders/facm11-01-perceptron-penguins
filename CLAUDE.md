@@ -37,8 +37,9 @@ docker compose up --build                        # same API in a container (sett
 - **Graph wiring lives only in `app/core/langgraph/`.** `build_agent` creates the model inside the function, so each workflow's Claude only sees its own tools. Don't add a module-level model.
 - **Keep `app/core/` thin:** add to it only once two workflows need something.
 - **Workflows are config.** `app/workflows/<name>.py` defines `WORKFLOW = Workflow(...)` and must be added to `WORKFLOWS` in `app/workflows/__init__.py`.
-- **Every run returns a `RunResult`** (`app/schemas/run.py`): `status` succeeded/failed, typed `output`, `answer`, `error {kind, message}`, `usage`. Routes call `Workflow.execute()`; a failed run is HTTP 200 with `status: "failed"`, bad input is 422. Don't add new error shapes.
-- **Typed input/output is opt-in:** `input_schema` and `output_schema` are Pydantic models, in `app/schemas/<workflow>.py`. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`. `app/workflows/default.py` is the reference example.
+- **Every run returns a `RunResult`** (`app/schemas/run.py`; fields and HTTP codes in `architecture.md` § RunResult). Routes call `Workflow.execute()` and report every failure through `RunResult.error`.
+- **Typed input/output is opt-in:** Pydantic `input_schema`/`output_schema` in `app/schemas/<workflow>.py`; `app/workflows/default.py` is the reference. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`.
+- **Give every output field a source:** a value some tool result shows, or `None`. Claude fills a required field with a guess (`default` once reported line 8 for a bug on line 11).
 - **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Only `tests/test_live.py` (marked `live`, opt-in) calls the real API.
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
@@ -73,7 +74,7 @@ docker compose up --build                        # same API in a container (sett
   - `stripe_sales_summary` and `stripe_active_subscriptions` return only counts, totals and dashboard links, never customer data. `stripe_active_subscriptions` counts active + trialing plan subscriptions per account (metered ZIM Business usage billing and past_due kept apart) by product (one Stripe account can serve two apps).
 - **One Stripe key per Stripe account.** Each ZIM app is a separate account (not Connect), and a key never works across accounts. Add accounts through `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` (in `.env` or 1Password), never with the `Stripe-Account` header.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
-- `Workflow.run()` returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
+- `Workflow.execute()` wraps `run()`, which returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
 - **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`.
 
 ## Conventions

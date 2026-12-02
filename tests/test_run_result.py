@@ -102,6 +102,7 @@ async def test_bad_structured_output_retries_once_then_fails(fake_claude):
     assert result.error.kind == "output" and "still missing" in result.error.message
     assert result.answer == "It is broken."  # kept for the human
     assert result.output is None
+    assert "❌ failed: output" in open(result.trace_file).read()  # the trace agrees with the RunResult
 
 
 async def test_retry_can_recover(fake_claude):
@@ -128,6 +129,14 @@ async def test_max_tokens_is_a_limit_failure(fake_claude):
 
     assert result.status == "failed" and result.error.kind == "limit"
     assert result.answer == "The answer is cut o"
+
+
+async def test_cut_off_answer_skips_respond(fake_claude):
+    _, respond = fake_claude([ai("Half an ans", stop_reason="max_tokens")])
+    result = await make_workflow(output_schema=Verdict).execute()
+
+    assert respond.calls == 0  # no structured call on a truncated answer
+    assert result.status == "failed" and result.error.kind == "limit"
 
 
 async def test_api_error_is_a_model_failure(fake_claude):
