@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 
 class RunRequest(BaseModel):
-    """Body of POST /workflows/{name}/runs. Send nothing to use the workflow's defaults."""
+    """Body of POST /workflows/{name}/runs. Send {} to use the workflow's defaults."""
 
     prompt: str | None = None  # replaces the workflow's instructions
     input: dict[str, Any] | None = None  # validated against the workflow's input_schema; 422 if it doesn't fit
