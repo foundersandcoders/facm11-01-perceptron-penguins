@@ -184,7 +184,7 @@ def _last_claude_text(messages: list) -> str | None:
 
 
 def _classify(e: Exception) -> RunError:
-    """Turn an exception from run() into a RunError kind, like Argo's failure message."""
+    """Turn an exception from run() into a RunError with a kind and a readable message."""
     if isinstance(e, GraphRecursionError):
         return RunError(kind="limit", message=f"Hit the recursion limit: {e}")
     if isinstance(e, anthropic.APIError):

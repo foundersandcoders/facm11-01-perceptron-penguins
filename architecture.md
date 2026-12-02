@@ -163,7 +163,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 
 ## RunResult, typed input and output
 
-**Every run returns a `RunResult`, succeeded or failed, so callers (Postman, evals, other workflows later) handle every workflow the same way.** It borrows from an Argo Workflows status: a phase, typed outputs and a message.
+**Every run returns a `RunResult`, succeeded or failed, so callers (Postman, evals, other workflows later) handle every workflow the same way.**
 
 | Field | What it is |
 | --- | --- |
@@ -191,14 +191,6 @@ WORKFLOW = Workflow(
 - **Output** comes from the `respond` node: after the loop, a Claude with no tools reads the conversation and fills `output_schema` (`with_structured_output`). One retry with the validation error; then `status: failed`, `error.kind: output`, `answer` kept. Its reply isn't added to `messages`, so `answer` stays the prose report.
 - `GET /api/v1/workflows` publishes each workflow's `input_schema` and `output_schema` as JSON Schema.
 - `Workflow.run()` still returns `(state, trace)` for code that wants the raw state; `execute()` wraps it.
-
-| Argo Workflows | Here |
-| --- | --- |
-| WorkflowTemplate | `Workflow` |
-| `inputs.parameters` / `outputs.parameters` | `input_schema` / `output_schema` |
-| `status.phase`, `status.message` | `status`, `error.message` |
-| Artifacts | `trace_file`, and the evidence links tools return |
-| `onExit` | `trace.finish` / `trace.fail` |
 
 ## State
 
@@ -268,7 +260,7 @@ One run: **triage** (read, pick a handler, status `classified`) → **handle** (
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
-- From Argo, still to come: a run timeout (`activeDeadlineSeconds`), retrying the model call (`retryStrategy`), async runs with Pending/Running, and calling one workflow from another (`workflow.as_tool()`, the DAG).
+- Still to come: a run timeout, retrying the model call, async runs (start now, fetch the result later), and calling one workflow from another (`workflow.as_tool()`).
 - Only `default` declares `input_schema`/`output_schema` so far.
 - Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.
