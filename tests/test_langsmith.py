@@ -12,9 +12,12 @@ async def traced_run(workflow) -> tuple:
     client = MagicMock()
     with tracing_context(enabled=True, client=client):
         result = await workflow.execute()
-    sent = {}
+    sent = {}  # what was sent for the workflow's own run, not its child spans
     for call in client.create_run.call_args_list + client.update_run.call_args_list:
-        sent.update({k: v for k, v in call.kwargs.items() if v is not None})
+        run_id = call.kwargs.get("id") or call.kwargs.get("run_id")  # create_run says id, update_run run_id
+        if str(run_id) == result.run_id:
+            sent.update({k: v for k, v in call.kwargs.items() if v is not None})
+    assert sent, "nothing was sent for the workflow's run"
     return result, sent
 
 
