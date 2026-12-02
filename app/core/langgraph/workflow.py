@@ -1,4 +1,5 @@
 # Workflow dataclass bundling state, tools, prompt and typed input/output, so a new workflow is config, not new graph code.
+import asyncio
 import time
 from dataclasses import dataclass, field
 from uuid import uuid4
@@ -31,6 +32,8 @@ class Workflow:
     recursion_limit: int | None = None  # None = settings.recursion_limit
     input_schema: type[BaseModel] | None = None  # typed input, appended to the prompt as JSON; None = prompt only
     output_schema: type[BaseModel] | None = None  # typed result, filled by the respond node; None = answer only
+    max_cost_usd: float | None = None  # stop the run once it has cost more; None = settings.max_cost_usd
+    timeout_seconds: float | None = None  # stop the run once it has taken longer; None = settings.run_timeout_seconds
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
 
@@ -83,6 +86,9 @@ class Workflow:
                 output_tokens=trace.output_tokens,
                 tool_errors=trace.tool_errors,
                 duration_ms=int((time.monotonic() - trace.started) * 1000),
+                cache_read_tokens=trace.cache_read_tokens,
+                cache_write_tokens=trace.cache_write_tokens,
+                cost_usd=trace.cost_usd,
             )
         return RunResult(
             workflow=self.name,
@@ -129,22 +135,42 @@ class Workflow:
         metadata = {"workflow": self.name, "model": model, "trace_file": str(trace.path)}
 
         final_state = state
+        max_cost = self.max_cost_usd if self.max_cost_usd is not None else settings.max_cost_usd
+        timeout = self.timeout_seconds if self.timeout_seconds is not None else settings.run_timeout_seconds
+
+        async def stream() -> None:
+            """Run the graph to END, logging each step; stop at the cost budget or the time limit."""
+            nonlocal final_state
+            if max_cost is not None and trace.cost_usd is None:
+                raise LookupError(f"No price for '{model}' in app/services/pricing.py, so max_cost_usd can't be checked.")
+            deadline = asyncio.timeout(timeout)  # None = no time limit
+            try:
+                async with deadline:
+                    # "updates" = what each node returned (for the trace); "values" = the full state after it
+                    async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
+                        if mode == "updates":
+                            for node, update in chunk.items():
+                                trace.log_update(node, update)
+                        else:
+                            final_state = chunk
+                            # checked after each step, so a run can go over by one Claude call at most
+                            if max_cost is not None and trace.cost_usd > max_cost:
+                                raise RunLimitExceeded(
+                                    f"Spent ${trace.cost_usd:.4f}, over the ${max_cost:g} budget (max_cost_usd)."
+                                )
+            except TimeoutError as e:
+                if deadline.expired():  # our limit, not a timeout from inside a tool
+                    raise RunLimitExceeded(f"Ran longer than the {timeout:g}s time limit (timeout_seconds).") from e
+                raise
 
         # The LangSmith run for this call: a no-op when tracing is off. Real prompt in; real answer, output and token map
         # out. Marks itself failed the way RunResult will, because LangSmith only sees exceptions and would show an
         # output or limit failure as a success.
         @traceable(name=self.name, run_type="chain")
         async def traced(prompt: str) -> dict:
-            nonlocal final_state
             run_tree = get_current_run_tree()
             try:
-                # "updates" = what each node returned (for the trace); "values" = the full state after it
-                async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
-                    if mode == "updates":
-                        for node, update in chunk.items():
-                            trace.log_update(node, update)
-                    else:
-                        final_state = chunk
+                await stream()
             except Exception as e:
                 _mark_failed(run_tree, _classify(e))  # traceable records the exception itself as the error
                 raise
@@ -200,8 +226,14 @@ def _mark_failed(run_tree, error: RunError) -> None:
         run_tree.add_metadata({"error_kind": error.kind})
 
 
+class RunLimitExceeded(Exception):
+    """The run went over its cost budget or time limit."""
+
+
 def _classify(e: Exception) -> RunError:
     """Turn an exception from run() into a RunError with a kind and a readable message."""
+    if isinstance(e, RunLimitExceeded):
+        return RunError(kind="limit", message=str(e))
     if isinstance(e, GraphRecursionError):
         return RunError(kind="limit", message=f"Hit the recursion limit: {e}")
     if isinstance(e, anthropic.APIError):

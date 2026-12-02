@@ -26,6 +26,9 @@ cp .env.example .env
 | `ANTHROPIC_API_KEY` | **Yes**  | console.anthropic.com → API Keys          |
 | `DEFAULT_MODEL`     | No       | Default `claude-sonnet-5-5`               |
 | `RECURSION_LIMIT`   | No       | Default `20` node visits per run          |
+| `MAX_COST_USD`      | No       | Budget per run in $; unset = none (a workflow's `max_cost_usd` wins) |
+| `RUN_TIMEOUT_SECONDS` | No     | Time limit per run; unset = none (a workflow's `timeout_seconds` wins) |
+| `PROMPT_CACHING`    | No       | Default `true`: cheaper multi-step runs   |
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
 | `LANGSMITH_*`       | No       | See step 3                                |
@@ -105,7 +108,7 @@ cd sample_project && uv run pytest               # test target: fails on purpose
 | `uv: command not found`            | `brew install uv`, then open a new terminal                      |
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |
 | `"status": "failed"`, `error.kind` `model`  | `ANTHROPIC_API_KEY` missing or wrong in `.env` (see `error.message`) |
-| `"status": "failed"`, `error.kind` `limit`  | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `limit`  | `error.message` says which: raise `RECURSION_LIMIT`, the workflow's `max_cost_usd` / `timeout_seconds` (or `MAX_COST_USD` / `RUN_TIMEOUT_SECONDS`), or tighten the prompt |
 | `"status": "failed"`, `error.kind` `output` | Claude's answer didn't fit the workflow's `output_schema`; read the trace's `respond` step |
 | 422 on a run                       | `input` doesn't match the workflow's `input_schema` (see `GET /api/v1/workflows`) |
 | Nothing in LangSmith               | `LANGSMITH_TRACING=true`, key set, EU endpoint, server restarted |

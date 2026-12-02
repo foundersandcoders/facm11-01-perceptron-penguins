@@ -156,5 +156,4 @@ def _count_tokens(raw) -> None:
     """Add respond's tokens to the run's trace; they aren't in messages, so the trace wouldn't see them."""
     trace = current_trace.get()
     if trace and isinstance(raw, AIMessage) and raw.usage_metadata:
-        trace.input_tokens += raw.usage_metadata.get("input_tokens", 0)
-        trace.output_tokens += raw.usage_metadata.get("output_tokens", 0)
+        trace.add_usage(raw.usage_metadata)
