@@ -4,6 +4,7 @@ import socket
 
 import pytest
 from langchain_core.messages import AIMessage
+from langsmith import tracing_context
 
 from app.core.config import settings
 
@@ -64,6 +65,13 @@ def ai(text: str = "", tool_calls: list | None = None, **metadata) -> AIMessage:
         usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
         response_metadata=metadata,
     )
+
+
+@pytest.fixture(autouse=True)
+def no_langsmith():
+    """Tracing off for every test, even with LANGSMITH_TRACING exported in the shell; tests turn it on with a fake client."""
+    with tracing_context(enabled=False):
+        yield
 
 
 @pytest.fixture(autouse=True)
