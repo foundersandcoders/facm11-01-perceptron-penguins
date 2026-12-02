@@ -46,6 +46,7 @@ class FakeModel:
 
     async def ainvoke(self, messages):
         self.calls += 1
+        self.seen = messages  # the last conversation it was sent, for assertions
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
