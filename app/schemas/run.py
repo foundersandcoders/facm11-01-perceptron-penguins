@@ -32,7 +32,7 @@ class Usage(BaseModel):
 
 
 class RunResult(BaseModel):
-    """What every run returns, succeeded or failed. Like an Argo workflow's status: a phase, outputs and a message."""
+    """What every run returns, succeeded or failed: whether it finished, its typed result, and why it failed."""
 
     workflow: str
     run_id: str  # same id in the trace file and LangSmith
