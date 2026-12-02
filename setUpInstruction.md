@@ -47,6 +47,7 @@ cp .env.example .env
 
 - **Projects are created automatically**, one per workflow: `incident-trawlers-<workflow>`.
 - Find a run by the `langsmith_run_id` in the API response or the trace file header.
+- Failed runs show as errors and carry a `failed:<kind>` tag (e.g. `failed:output`); filter the run list by tag to see one kind.
 
 ## 4. Run
 

@@ -6,8 +6,11 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from app.core.config import settings
-from app.core.langgraph import graph
-from tests.guard import blocked
+
+settings.langsmith_tracing = False  # before app.main runs setup_langsmith(): tests never send traces, even if .env turns them on
+
+from app.core.langgraph import graph  # noqa: E402
+from tests.guard import blocked  # noqa: E402
 
 REAL_SERVICE_MARKERS = ("live", "integration")  # tests that call real services on purpose, opt-in only
 SECRET_SUFFIXES = ("_KEY", "_SECRET", "_TOKEN", "_PASSWORD")  # env vars holding credentials, whatever service they're for
@@ -34,6 +37,7 @@ def no_real_services(request, monkeypatch):
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
     monkeypatch.setattr(socket.socket, "connect", blocked("the network (socket.connect)"))
     monkeypatch.setattr(socket, "create_connection", blocked("the network (socket.create_connection)"))
+
 
 
 class FakeModel:

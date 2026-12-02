@@ -6,7 +6,7 @@ from uuid import uuid4
 import anthropic
 from langchain_core.messages import AIMessage
 from langgraph.errors import GraphRecursionError
-from langsmith import get_tracing_context, traceable, tracing_context
+from langsmith import get_current_run_tree, get_tracing_context, traceable, tracing_context
 from pydantic import BaseModel
 
 from app.core.config import settings
@@ -124,31 +124,45 @@ class Workflow:
         trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, system_prompt)
         trace.run_id = str(run_id)
 
-        # run_name/tags/metadata label the run in LangSmith; LangSmith ignores them when tracing is off
+        # The graph runs under one LangSmith run per workflow call (below), so it only needs a name of its own
+        config = {"recursion_limit": limit, "run_name": f"{self.name} graph"}
         metadata = {"workflow": self.name, "model": model, "trace_file": str(trace.path)}
-        config = {
-            "recursion_limit": limit,
-            "run_name": f"{self.name} graph",
-            "tags": [self.name],
-            "metadata": metadata,
-        }
 
         final_state = state
 
-        # The parent LangSmith run: real prompt in, real answer and token map out. A no-op when tracing is off.
+        # The LangSmith run for this call: a no-op when tracing is off. Real prompt in; real answer, output and token map
+        # out. Marks itself failed the way RunResult will, because LangSmith only sees exceptions and would show an
+        # output or limit failure as a success.
         @traceable(name=self.name, run_type="chain")
         async def traced(prompt: str) -> dict:
             nonlocal final_state
-            # "updates" = what each node returned (for the trace); "values" = the full state after it
-            async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
-                if mode == "updates":
-                    for node, update in chunk.items():
-                        trace.log_update(node, update)
-                else:
-                    final_state = chunk
+            run_tree = get_current_run_tree()
+            try:
+                # "updates" = what each node returned (for the trace); "values" = the full state after it
+                async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
+                    if mode == "updates":
+                        for node, update in chunk.items():
+                            trace.log_update(node, update)
+                    else:
+                        final_state = chunk
+            except Exception as e:
+                _mark_failed(run_tree, _classify(e))  # traceable records the exception itself as the error
+                raise
+
+            error = self._outcome(final_state)
+            if error:
+                _mark_failed(run_tree, error)
+                if run_tree:
+                    run_tree.error = f"{error.kind}: {error.message}"  # red in LangSmith, like the RunResult
+            elif run_tree:
+                run_tree.add_tags(["succeeded"])
             answer = _last_claude_text(final_state.get("messages", [])) or ""
-            return {"answer": vault.detokenise(answer) if vault else answer,
-                    "token_map": vault.token_map() if vault else {}}
+            output = final_state.get("output")
+            return {
+                "answer": vault.detokenise(answer) if vault else answer,
+                "output": vault.detokenise(output) if vault else output,
+                "token_map": vault.token_map() if vault else {},
+            }
 
         token = current_trace.set(trace)  # log() calls during this run go to this trace
         try:
@@ -177,6 +191,13 @@ def _last_claude_text(messages: list) -> str | None:
         if isinstance(msg, AIMessage) and msg.text:
             return msg.text
     return None
+
+
+def _mark_failed(run_tree, error: RunError) -> None:
+    """Tag the LangSmith run with why it failed, so failed runs can be filtered by kind (failed:output, ...)."""
+    if run_tree:
+        run_tree.add_tags(["failed", f"failed:{error.kind}"])
+        run_tree.add_metadata({"error_kind": error.kind})
 
 
 def _classify(e: Exception) -> RunError:
