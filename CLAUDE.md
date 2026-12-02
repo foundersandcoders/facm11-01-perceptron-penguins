@@ -37,7 +37,7 @@ docker compose up --build                        # same API in a container (sett
 - **Keep `app/core/` thin:** add to it only once two workflows need something.
 - **Workflows are config.** `app/workflows/<name>.py` defines `WORKFLOW = Workflow(...)` and must be added to `WORKFLOWS` in `app/workflows/__init__.py`.
 - **Every run returns a `RunResult`** (`app/schemas/run.py`; fields and HTTP codes in `architecture.md` § RunResult). Routes call `Workflow.execute()` and report every failure through `RunResult.error`.
-- **Cost:** `usage.cost_usd` prices tokens with `app/services/pricing.py`. A new model needs a row there, or it has no cost and can't take a budget. `max_cost_usd` / `timeout_seconds` are opt-in per workflow.
+- **New model → add its price to `app/services/pricing.py`.** Without a row it has no `usage.cost_usd` and can't take a `max_cost_usd` budget.
 - **Typed input/output is opt-in:** Pydantic `input_schema`/`output_schema` in `app/schemas/<workflow>.py`; `app/workflows/default.py` is the reference. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`.
 - **Give every output field a source:** a value some tool result shows, or `None`. Claude fills a required field with a guess (`default` once reported line 8 for a bug on line 11).
 - **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Only `tests/test_live.py` (marked `live`, opt-in) calls the real API.
