@@ -46,9 +46,10 @@ Incident-Trawlers/
           db_tool/          #       db_query (any SQL on the local prod-testing copy, read-only role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
     schemas/
-      run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
+      run.py                #   API types: RunRequest, RunResult (+ RunError, Usage), WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
+      default.py            #   the default workflow's typed input and output
     services/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log() (writes tokens only)
@@ -63,7 +64,7 @@ Incident-Trawlers/
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
     workflows/              #   default.py, zim_incident.py, zim_insights.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
-  tests/                    # conftest.py keeps every test off real services and keys; zim/ = ZIM unit + integration tests
+  tests/                    # conftest.py keeps every test off real services and keys; harness tests use a fake Claude; zim/ = ZIM unit + integration tests
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
@@ -74,11 +75,12 @@ Incident-Trawlers/
 ## How a request flows
 
 ```
-POST /api/v1/workflows/{name}/runs  {"prompt": "..."}   (prompt optional: {} uses the workflow's default)
+POST /api/v1/workflows/{name}/runs  {"prompt": "...", "input": {...}}   (both optional: {} uses the workflow's defaults)
   │
   ▼
 api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.py
-                                                        │ await workflow.run(prompt)
+                                                        │ await workflow.execute(input, prompt)  (422 if input doesn't fit)
+                                                        │   └─ run(prompt + input as JSON)
                                                         ▼
                                     core/langgraph/workflow.py ──build_agent──▶ graph.py ──make_model──▶ services/llm.py ──▶ Claude
                                                         │
@@ -86,16 +88,18 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
               START → call_model ──tool calls?──yes──▶ run_tools ─┐
                           ▲            │ no                       │
                           │            ▼                          │
+                          │   respond (only with output_schema)   │
+                          │            ▼                          │
                           │           END                         │
                           └───────────────────────────────────────┘
                                                         │ every step ──▶ trace_logger ──▶ tracelogs/ + terminal
                                                         ▼
-       RunResponse {workflow, answer, message_count, trace_file, langsmith_run_id}
-       (any error → 502 {error, trace_file, langsmith_run_id})
+            RunResult {workflow, run_id, status, output, answer, error, usage, trace_file, langsmith_run_id}
 ```
 
 - `call_model` sends `state["messages"]` to Claude and appends the reply.
-- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `END`.
+- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`.
+- `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
 - `recursion_limit` (setting, default 20; a workflow can override it) caps node visits.
 - **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
@@ -157,6 +161,45 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `workflows/`      | **New workflow = new config file**, instantly on the API        |
 | `tools/`          | **Pick-and-mix.** Claude only sees the tools its workflow chose |
 
+## RunResult, typed input and output
+
+**Every run returns a `RunResult`, succeeded or failed, so callers (Postman, evals, other workflows later) handle every workflow the same way.** It borrows from an Argo Workflows status: a phase, typed outputs and a message.
+
+| Field | What it is |
+| --- | --- |
+| `status` | `succeeded` or `failed`: did the run finish. **Not the verdict**: "no bug found" is a success, and the verdict goes in `output` |
+| `output` | The workflow's `output_schema` as JSON; `None` if it has none or the run failed |
+| `answer` | Claude's last text, for humans. Kept on failure, so a cut-off run still shows what it found |
+| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit or `max_tokens`. `output`: result didn't fit `output_schema`. `internal`: harness bug |
+| `usage` | `steps`, `message_count`, tokens (including `respond`), `tool_errors` (tool results starting `Error:`; not a run failure), `duration_ms` |
+| `run_id`, `trace_file`, `langsmith_run_id` | Where to look next |
+
+HTTP: **404** unknown workflow, **422** input that doesn't fit `input_schema` (checked before Claude is called), **200** for every run that started, failed or not.
+
+**Typed workflows** opt in with two Pydantic models; workflows without them work as before (`{"prompt": "..."}`, `output: null`):
+
+```python
+WORKFLOW = Workflow(
+    name="default", state_schema=AgentState, tools=TOOLS,
+    prompt="Inspect the project in the folder given as project_dir and run its test suite...",
+    input_schema=DefaultInput,   # body {"input": {...}}; {} = all defaults
+    output_schema=SuiteReport,   # RunResult.output
+)
+```
+
+- **Input** is validated, then appended to the prompt as a fenced JSON block. No `{placeholders}`: JSON keeps lists and dates intact and can't break on braces. `prompt` in the request replaces the instructions; the input is still appended.
+- **Output** comes from the `respond` node: after the loop, a Claude with no tools reads the conversation and fills `output_schema` (`with_structured_output`). One retry with the validation error; then `status: failed`, `error.kind: output`, `answer` kept. Its reply isn't added to `messages`, so `answer` stays the prose report.
+- `GET /api/v1/workflows` publishes each workflow's `input_schema` and `output_schema` as JSON Schema.
+- `Workflow.run()` still returns `(state, trace)` for code that wants the raw state; `execute()` wraps it.
+
+| Argo Workflows | Here |
+| --- | --- |
+| WorkflowTemplate | `Workflow` |
+| `inputs.parameters` / `outputs.parameters` | `input_schema` / `output_schema` |
+| `status.phase`, `status.message` | `status`, `error.message` |
+| Artifacts | `trace_file`, and the evidence links tools return |
+| `onExit` | `trace.finish` / `trace.fail` |
+
 ## State
 
 - A node returns only the fields it changes.
@@ -195,7 +238,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
-- **Same run id everywhere:** `Workflow.run()` makes one every run. With LangSmith on it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body); with it off those are left out / `None`.
+- **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResult.run_id` / `RunResult.langsmith_run_id`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
 
 ## Adding things
@@ -205,6 +248,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A tool     | `app/core/langgraph/tools/<name>.py` with `@tool`, export from its `__init__.py`; add to `TOOLS` only if `default` should get it |
 | A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
 | A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
+| Typed I/O  | Pydantic `input_schema`/`output_schema` in `app/schemas/<name>.py`, set on the `Workflow`                  |
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
 | A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`; note it in `setUpInstruction.md` |
 
@@ -224,5 +268,7 @@ One run: **triage** (read, pick a handler, status `classified`) → **handle** (
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
+- From Argo, still to come: a run timeout (`activeDeadlineSeconds`), retrying the model call (`retryStrategy`), async runs with Pending/Running, and calling one workflow from another (`workflow.as_tool()`, the DAG).
+- Only `default` declares `input_schema`/`output_schema` so far.
 - Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.

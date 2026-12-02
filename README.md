@@ -22,6 +22,8 @@ curl localhost:8000/api/v1/workflows
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{}'
 ```
 
+Every run returns the same `RunResult`: `status` (`succeeded`/`failed`), a typed `output` when the workflow declares one, Claude's `answer`, an `error` and `usage`. See [architecture.md](architecture.md#runresult-typed-input-and-output).
+
 Postman collection: `postman/Incident-Trawlers.postman_collection.json`.
 
 ## Run with Docker
