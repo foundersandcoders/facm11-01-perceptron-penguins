@@ -61,15 +61,15 @@ class Workflow:
         except Exception as e:  # run() already wrote the failure to the trace
             return self._result(getattr(e, "trace", None), getattr(e, "final_state", None), _classify(e))
 
-        last = state["messages"][-1]
-        error = None
-        if last.response_metadata.get("stop_reason") == "max_tokens":
-            error = RunError(kind="limit", message="Claude's answer was cut off at max_tokens.")
-        elif self.output_schema and state.get("output") is None:
-            error = RunError(kind="output", message=state.get("output_error") or "No structured result.")
-        if error:  # the graph finished, but the run still failed: say so in the trace
-            trace.note(f"Run failed ({error.kind}): {error.message}", "error")
-        return self._result(trace, state, error)
+        return self._result(trace, state, self._outcome(state))
+
+    def _outcome(self, state: dict) -> RunError | None:
+        """Why a run whose graph finished still failed, or None if it succeeded."""
+        if state["messages"][-1].response_metadata.get("stop_reason") == "max_tokens":
+            return RunError(kind="limit", message="Claude's answer was cut off at max_tokens.")
+        if self.output_schema and state.get("output") is None:
+            return RunError(kind="output", message=state.get("output_error") or "No structured result.")
+        return None
 
     def _result(self, trace: TraceLogger | None, state: dict | None, error: RunError | None) -> RunResult:
         """Assemble the RunResult from whatever the run got to."""
@@ -165,7 +165,8 @@ class Workflow:
         finally:
             current_trace.reset(token)
 
-        trace.finish(final_state)
+        error = self._outcome(final_state)  # so the trace's Result says failed when the RunResult will
+        trace.finish(final_state, f"{error.kind}: {error.message}" if error else None)
         return final_state, trace
 
 

@@ -76,7 +76,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 ```
 
 - `call_model` sends `state["messages"]` to Claude and appends the reply.
-- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`.
+- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
 - `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
 - `recursion_limit` (default 20) caps node visits.

@@ -21,11 +21,13 @@ RESPOND_ATTEMPTS = 2  # one retry, with the validation error fed back
 
 
 def should_continue(state: dict) -> str:  # reads the state to pick the next node
-    """Run tools if Claude asked for any, otherwise finish."""
+    """Run tools if Claude asked for any, stop if its answer was cut off, otherwise finish."""
     last_message = state["messages"][-1]
 
     if last_message.tool_calls:
         return "run_tools"
+    if last_message.response_metadata.get("stop_reason") == "max_tokens":
+        return "cut_off"  # don't spend a respond call on half an answer; execute() reports it as a limit
 
     return END
 
@@ -89,6 +91,7 @@ def build_agent(
         {
             "run_tools": "run_tools",
             END: "respond" if output_schema else END,  # typed workflows end in respond, others just stop
+            "cut_off": END,
         },
     )
     builder.add_edge("run_tools", "call_model")
