@@ -107,7 +107,8 @@ class TraceLogger:
     def finish(self, final_state: dict, failure: str | None = None) -> None:
         """Log the final answer and totals. failure: why the run failed even though the graph finished."""
         answer = final_state["messages"][-1].text if final_state.get("messages") else ""
-        status = f"❌ failed: {failure}" if failure else "✅ finished"
+        flat = " ".join((failure or "").split()).replace("|", "\\|")  # one table cell: validation errors span lines
+        status = f"❌ failed: {flat}" if failure else "✅ finished"
         self._write(
             f"\n## Result\n\n{answer}\n\n"
             f"| | |\n|---|---|\n"
