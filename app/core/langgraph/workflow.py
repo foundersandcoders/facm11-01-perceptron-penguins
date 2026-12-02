@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from uuid import uuid4
 
 import anthropic
+from langchain_core.messages import AIMessage
 from langgraph.errors import GraphRecursionError
 from langsmith import get_tracing_context, traceable, tracing_context
 from pydantic import BaseModel
@@ -58,7 +59,7 @@ class Workflow:
         try:
             state, trace = await self.run(user_prompt)
         except Exception as e:  # run() already wrote the failure to the trace
-            return self._result(getattr(e, "trace", None), None, _classify(e))
+            return self._result(getattr(e, "trace", None), getattr(e, "final_state", None), _classify(e))
 
         last = state["messages"][-1]
         error = None
@@ -88,7 +89,7 @@ class Workflow:
             run_id=trace.run_id if trace else str(uuid4()),
             status="failed" if error else "succeeded",
             output=None if error else (state or {}).get("output"),
-            answer=(messages[-1].text or None) if messages else None,
+            answer=_last_claude_text(messages),
             error=error,
             usage=usage,
             trace_file=str(trace.path) if trace else None,
@@ -157,6 +158,7 @@ class Workflow:
         except Exception as e:
             trace.fail(e)
             e.trace = trace  # so execute() can still report usage
+            e.final_state = final_state  # and what Claude had said so far
             e.trace_file = str(trace.path)  # so the route can say where the trace is
             e.langsmith_run_id = trace.langsmith_run_id
             raise
@@ -165,6 +167,14 @@ class Workflow:
 
         trace.finish(final_state)
         return final_state, trace
+
+
+def _last_claude_text(messages: list) -> str | None:
+    """Claude's last non-empty text. A run stopped mid-loop ends on a tool result, which isn't an answer."""
+    for msg in reversed(messages):
+        if isinstance(msg, AIMessage) and msg.text:
+            return msg.text
+    return None
 
 
 def _classify(e: Exception) -> RunError:

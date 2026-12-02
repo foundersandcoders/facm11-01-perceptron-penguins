@@ -108,11 +108,13 @@ async def test_retry_can_recover(fake_claude):
 
 async def test_recursion_limit_is_a_limit_failure(fake_claude):
     call = {"name": "lookup", "args": {"query": "x"}, "id": "1"}
-    fake_claude([ai(tool_calls=[call]) for _ in range(10)])
+    fake_claude([ai("Still looking.", tool_calls=[call]) for _ in range(10)])
     result = await make_workflow(recursion_limit=3).execute()
 
     assert result.status == "failed" and result.error.kind == "limit"
     assert result.trace_file and result.usage.steps >= 1
+    assert result.answer == "Still looking."  # what Claude said before it was stopped, not the tool result
+    assert result.usage.message_count > 1
 
 
 async def test_max_tokens_is_a_limit_failure(fake_claude):

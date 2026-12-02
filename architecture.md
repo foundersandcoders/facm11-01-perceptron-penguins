@@ -120,7 +120,7 @@ WORKFLOW = Workflow(
 )
 ```
 
-- **Input** is validated, then appended to the prompt as a fenced JSON block. No `{placeholders}`: JSON keeps lists and dates intact and can't break on braces. `prompt` in the request replaces the instructions; the input is still appended.
+- **Input** is validated, then appended to the prompt as a fenced JSON block. No `{placeholders}`: JSON keeps lists and dates intact and can't break on braces. `prompt` in the request replaces the instructions; the input is still appended, and the result must still fit `output_schema`, so a custom prompt should ask for the same kind of result.
 - **Output** comes from the `respond` node: after the loop, a Claude with no tools reads the conversation and fills `output_schema` (`with_structured_output`). One retry with the validation error; then `status: failed`, `error.kind: output`, `answer` kept. Its reply isn't added to `messages`, so `answer` stays the prose report.
 - `GET /api/v1/workflows` publishes each workflow's `input_schema` and `output_schema` as JSON Schema.
 - `Workflow.run()` still returns `(state, trace)` for code that wants the raw state; `execute()` wraps it.
@@ -141,7 +141,7 @@ WORKFLOW = Workflow(
 
 ## Trace logs and `log()`
 
-**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. The path comes back as `trace_file` (also in the 502 error body).
+**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. The path comes back as `trace_file` in the RunResult, failed runs included.
 
 - File: header (model, start time), prompt, `## Step N` per node (Claude's text, tool calls, tool results, tokens), then `## Result` (status, duration, steps, tokens).
 - Terminal: a one-line summary per step. `LOG_LEVEL` sets how much.
