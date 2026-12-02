@@ -51,7 +51,7 @@ async def test_budget_stops_the_run_after_the_call_that_crosses_it(fake_claude):
 
     assert result.status == "failed" and result.error.kind == "limit"
     assert "budget" in result.error.message
-    assert loop.calls == 2  # over by one call at most, then no more
+    assert loop.calls == 2  # over by one step at most, then no more
     assert result.usage.cost_usd > 0.0001
 
 
