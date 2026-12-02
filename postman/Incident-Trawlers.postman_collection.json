@@ -71,8 +71,9 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"List the files in sample_project and summarise what each one does.\"\n}" },
-        "url": "{{baseUrl}}/api/v1/workflows/{{workflow}}/runs"
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"Run only the tests for divide in project_dir and explain why they fail.\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/{{workflow}}/runs",
+        "description": "Replaces the workflow's instructions. On a typed workflow (default) the input defaults are still appended and the answer must still fit its output_schema, so ask for the same kind of result."
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));",
