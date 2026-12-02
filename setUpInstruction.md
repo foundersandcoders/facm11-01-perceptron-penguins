@@ -315,7 +315,7 @@ The separate `zimmer-mcp` project (`~/Documents/GitHub/zimmer-mcp`, see its READ
 1. Postman → Import → `postman/Incident-Trawlers.postman_collection.json`.
 2. Collection variables: `baseUrl` (default `http://localhost:8000`) and `workflow` (default `default`).
 3. Run any request. Run requests save `lastTraceFile` and `lastLangsmithRunId` to the collection variables.
-4. To read a run's answer formatted, open the response's **Visualize** tab (a collection script renders the Markdown; it loads `marked` from jsDelivr, so it needs internet).
+4. To read a run's status, typed output and answer at a glance, open the response's **Visualize** tab. It shows them as plain text, never rendered HTML, so an answer can't load images or run script.
 
 **Share with the team:** commit the JSON file, or in Postman use Share → Via JSON link / a team workspace. Add a request here whenever a route is added.
 
@@ -394,7 +394,8 @@ uv run pytest -k cognito      # only tests matching "cognito"
 ### Test target for the default workflow
 
 ```bash
-cd sample_project && uv run pytest               # fails on purpose: calculator.divide is broken
+uv run pytest                                    # every offline test: fake Claude and fake services, no keys, no network
+cd sample_project && uv run pytest               # test target: fails on purpose, calculator.divide is broken
 ```
 
 ## Troubleshooting
@@ -409,6 +410,8 @@ cd sample_project && uv run pytest               # fails on purpose: calculator.
 | Postman: `ECONNREFUSED`            | Server not running, or `baseUrl` points at the wrong port        |
 | `uv: command not found`            | `brew install uv`, then open a new terminal                      |
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |
-| 502 with `AuthenticationError`     | `ANTHROPIC_API_KEY` missing or wrong in `.env` / the 1Password item |
-| 502 with `GraphRecursionError`     | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `model`  | `ANTHROPIC_API_KEY` missing or wrong in `.env` / the 1Password item (see `error.message`) |
+| `"status": "failed"`, `error.kind` `limit`  | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `output` | Claude's answer didn't fit the workflow's `output_schema`; read the trace's `respond` step |
+| 422 on a run                       | `input` doesn't match the workflow's `input_schema` (see `GET /api/v1/workflows`) |
 | Nothing in LangSmith               | `LANGSMITH_TRACING=true`, key set, EU endpoint, server restarted |

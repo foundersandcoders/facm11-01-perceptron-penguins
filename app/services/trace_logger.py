@@ -65,6 +65,7 @@ class TraceLogger:
         self.step = 0
         self.input_tokens = 0
         self.output_tokens = 0
+        self.tool_errors = 0  # tool results starting with "Error:", for RunResult.usage
 
         extra = {k: v for k, v in initial_state.items() if k != "messages"}
         self._write(
@@ -155,6 +156,7 @@ class TraceLogger:
 
         if isinstance(msg, ToolMessage):
             failed = msg.status == "error" or msg.text.startswith("Error:")
+            self.tool_errors += failed
             status = " (error)" if failed else ""
             (logger.warning if failed else logger.info)(
                 f"{tag} ← {msg.name}{status}: {_short(msg.text, 100)} ({len(msg.text):,} chars)"
