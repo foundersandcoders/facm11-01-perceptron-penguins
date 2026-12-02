@@ -274,6 +274,7 @@ curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Ty
 - Find a run by the `langsmith_run_id` in the API response or the trace file header.
 - **LangSmith is the only place with real personal data, so the workspace must be ZIM staff only** (never course teammates).
 - **Looking up a token** (e.g. `<EMAIL_1@gmail.com>` in an answer): open the run by its `langsmith_run_id`. The top run (`<workflow>`) shows the real prompt, the real answer and the `token_map`. Each `<tool> (real values)` step shows what the tool really sent and got. The `ChatAnthropic` steps show tokens, because that's all Claude saw.
+- Failed runs show as errors and carry a `failed:<kind>` tag (e.g. `failed:output`); filter the run list by tag to see one kind.
 
 ## 4. Run
 
