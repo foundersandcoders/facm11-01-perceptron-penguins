@@ -13,7 +13,10 @@ class FailingTest(BaseModel):
 
     test: str = Field(description="Test name, e.g. test_divide")
     file: str = Field(description="File the bug is in, e.g. sample_project/calculator.py")
-    line: int | None = Field(None, description="Line of the bug, if known")
+    # Claude guessed this (8, not 11) in the first live run: read_file shows no line numbers. Null beats a guess.
+    line: int | None = Field(
+        None, description="Line of the bug, only if a tool result showed that line number; otherwise null. Never estimate."
+    )
     cause: str = Field(description="One sentence: what the code does wrong")
 
 

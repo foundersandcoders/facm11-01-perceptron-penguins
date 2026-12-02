@@ -91,6 +91,7 @@ docker compose down
 
 ```bash
 uv run pytest                                    # harness tests: fake Claude, offline, no keys, no network
+uv run pytest -m live                            # one real run of the default workflow (needs ANTHROPIC_API_KEY, ~2 cents)
 cd sample_project && uv run pytest               # test target: fails on purpose, calculator.divide is broken
 ```
 

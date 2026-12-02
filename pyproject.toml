@@ -26,6 +26,7 @@ testpaths = ["tests"]  # `uv run pytest` runs the harness tests; sample_project'
 asyncio_mode = "auto"  # async def tests run without a decorator
 asyncio_default_fixture_loop_scope = "function"
 markers = [
-    "live: calls the real Claude API; skips the no-real-services guard",
+    "live: calls the real Claude API and costs tokens; run with `uv run pytest -m live`; skips the no-real-services guard",
     "integration: real read-only calls to a workflow's services; skips the no-real-services guard",
 ]
+addopts = "-m 'not live'"  # plain `uv run pytest` stays free and offline
