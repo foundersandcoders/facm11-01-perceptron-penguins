@@ -12,6 +12,10 @@ class AgentState(TypedDict):
     # This reducer appends new messages instead of replacing old ones.
     messages: Annotated[list[BaseMessage], add_messages]
 
+    # Filled by the respond node when the workflow has an output_schema; Workflow.execute() seeds both with None.
+    output: dict | None  # the validated result, as JSON
+    output_error: str | None  # why respond couldn't produce a valid result
+
 
 class ZimState(AgentState):
     """AgentState plus the evidence gathered while investigating a ZIM incident."""

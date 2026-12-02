@@ -1,34 +1,23 @@
-# POST /workflows/{name}/runs: runs one workflow to the end and returns its answer.
+# POST /workflows/{name}/runs: runs one workflow and returns its RunResult, whether it succeeded or failed.
 from fastapi import APIRouter, HTTPException
+from pydantic import ValidationError
 
-from app.schemas.run import RunRequest, RunResponse
+from app.schemas.run import RunRequest, RunResult
 from app.workflows import WORKFLOWS
 
 router = APIRouter()
 
 
-@router.post("/{name}/runs", response_model=RunResponse)
-async def run_workflow(name: str, request: RunRequest) -> RunResponse:
-    """Look the workflow up by name, run it, and return the last message."""
+@router.post("/{name}/runs", response_model=RunResult)
+async def run_workflow(name: str, request: RunRequest) -> RunResult:
+    """404 if the workflow doesn't exist, 422 if the input doesn't fit it, otherwise 200 with the RunResult."""
     workflow = WORKFLOWS.get(name)
     if workflow is None:
         raise HTTPException(status_code=404, detail=f"No workflow called '{name}'. See GET /workflows.")
 
     try:
-        state, trace = await workflow.run(request.prompt)
-    except Exception as e:  # e.g. a model error or hitting the recursion limit
-        detail = {
-            "error": f"{type(e).__name__}: {e}",
-            "trace_file": getattr(e, "trace_file", None),
-            "langsmith_run_id": getattr(e, "langsmith_run_id", None),
-        }
-        raise HTTPException(status_code=502, detail=detail)
-
-    messages = state["messages"]
-    return RunResponse(
-        workflow=name,
-        answer=messages[-1].text,
-        message_count=len(messages),
-        trace_file=str(trace.path),
-        langsmith_run_id=trace.langsmith_run_id,
-    )
+        return await workflow.execute(request.input, request.prompt)  # a failed run is a RunResult, not an error
+    except ValidationError as e:
+        raise HTTPException(status_code=422, detail=e.errors(include_url=False, include_context=False))
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))

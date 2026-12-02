@@ -15,8 +15,8 @@ uv is the package manager. Copy `.env.example` to `.env` and set `ANTHROPIC_API_
 ```bash
 uv sync
 uv run uvicorn app.main:app --reload             # :8000, docs at /docs
-curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
-uv run pytest                                    # harness tests, offline: no keys, no network (tests/)
+curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"input": {"project_dir": "sample_project"}}'
+uv run pytest                                    # harness tests, offline: fake Claude, no keys, no network (tests/)
 cd sample_project && uv run pytest               # test target for the default workflow
 docker compose up --build                        # same API in a container, traces in ./tracelogs
 ```
@@ -30,6 +30,9 @@ docker compose up --build                        # same API in a container, trac
 - **Graph wiring lives only in `app/core/langgraph/`.** `build_agent` creates the model inside the function, so each workflow's Claude only sees its own tools. Don't add a module-level model.
 - **Keep `app/core/` thin:** add to it only once two workflows need something.
 - **Workflows are config.** `app/workflows/<name>.py` defines `WORKFLOW = Workflow(...)` and must be added to `WORKFLOWS` in `app/workflows/__init__.py`.
+- **Every run returns a `RunResult`** (`app/schemas/run.py`): `status` succeeded/failed, typed `output`, `answer`, `error {kind, message}`, `usage`. Routes call `Workflow.execute()`; a failed run is HTTP 200 with `status: "failed"`, bad input is 422. Don't add new error shapes.
+- **Typed input/output is opt-in:** `input_schema` and `output_schema` are Pydantic models, in `app/schemas/<workflow>.py`. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`. `app/workflows/default.py` is the reference example.
+- **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`; never call the real API from tests.
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
 - **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + line in `.env.example`.

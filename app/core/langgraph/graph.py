@@ -1,14 +1,21 @@
 # Builds the model -> tools -> model LangGraph loop for any state and tools, so workflows don't rewrite it.
-# Every tool is wrapped so Claude only sees PII tokens; the real values are only traced to LangSmith (app/services/pii_vault.py).
+# With tokenise=True every tool is wrapped so Claude only sees PII tokens; real values are only traced to LangSmith (app/services/pii_vault.py).
 import asyncio
-
+from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langsmith import traceable
 
-from app.services.llm import make_model
+from app.services.llm import make_model, make_structured_model
 from app.services.pii_vault import current_vault
+from app.services.trace_logger import current_trace
+
+RESPOND_PROMPT = (
+    "Now return the result of this investigation in the required structured format. "
+    "Use only facts from the conversation above; don't invent values."
+)
+RESPOND_ATTEMPTS = 2  # one retry, with the validation error fed back
 
 
 def should_continue(state: dict) -> str:  # reads the state to pick the next node
@@ -48,9 +55,18 @@ def _tokenising(tool: BaseTool) -> BaseTool:
     )
 
 
-def build_agent(state_schema: type, tools: list, model_name: str | None = None, tokenise: bool = True):
-    """Build the model -> tools -> model loop for any state schema and tool list. tokenise=True wraps every tool in
-    _tokenising, so any tool, including future ones, is covered without code of its own."""
+def build_agent(
+    state_schema: type,
+    tools: list,
+    model_name: str | None = None,
+    output_schema: type | None = None,
+    tokenise: bool = True,
+):
+    """Build the model -> tools -> model loop for any state schema and tool list.
+
+    With an output_schema, the loop ends in a respond node that turns the conversation into a validated result.
+    tokenise=True wraps every tool in _tokenising, so any tool, including future ones, is covered without code of its own.
+    """
     if tokenise:
         tools = [_tokenising(t) for t in tools]
     model = make_model(tools, model_name)  # bound to this workflow's tools only
@@ -70,9 +86,49 @@ def build_agent(state_schema: type, tools: list, model_name: str | None = None, 
         should_continue,
         {
             "run_tools": "run_tools",
-            END: END,
+            END: "respond" if output_schema else END,  # typed workflows end in respond, others just stop
         },
     )
     builder.add_edge("run_tools", "call_model")
 
+    if output_schema:
+        builder.add_node("respond", make_respond(output_schema, model_name))
+        builder.add_edge("respond", END)
+
     return builder.compile()
+
+
+def make_respond(output_schema: type, model_name: str | None = None):
+    """A node that asks a tool-less Claude for an output_schema instance, retrying once with the error.
+
+    Its reply isn't added to messages, so the last message stays Claude's prose answer.
+    """
+    structured = make_structured_model(output_schema, model_name)
+
+    async def respond(state: dict) -> dict:
+        """Turn the finished conversation into state["output"], or say why it couldn't in state["output_error"]."""
+        messages = [*state["messages"], HumanMessage(RESPOND_PROMPT)]
+        error = "no attempt made"
+
+        for _ in range(RESPOND_ATTEMPTS):
+            reply = await structured.ainvoke(messages)
+            _count_tokens(reply.get("raw"))
+            parsed, parsing_error = reply.get("parsed"), reply.get("parsing_error")
+
+            if parsed is not None and parsing_error is None:
+                return {"output": parsed.model_dump(mode="json"), "output_error": None}
+
+            error = str(parsing_error or "Claude returned no structured result")
+            messages = [*messages, HumanMessage(f"That result was invalid: {error}\nReturn it again, fixed.")]
+
+        return {"output": None, "output_error": error}
+
+    return respond
+
+
+def _count_tokens(raw) -> None:
+    """Add respond's tokens to the run's trace; they aren't in messages, so the trace wouldn't see them."""
+    trace = current_trace.get()
+    if trace and isinstance(raw, AIMessage) and raw.usage_metadata:
+        trace.input_tokens += raw.usage_metadata.get("input_tokens", 0)
+        trace.output_tokens += raw.usage_metadata.get("output_tokens", 0)
