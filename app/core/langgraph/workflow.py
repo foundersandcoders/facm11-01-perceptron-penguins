@@ -153,7 +153,7 @@ class Workflow:
                                 trace.log_update(node, update)
                         else:
                             final_state = chunk
-                            # checked after each step, so a run can go over by one Claude call at most
+                            # checked after each graph step, so a run can go over by one step: one Claude call, two if respond retries
                             if max_cost is not None and trace.cost_usd > max_cost:
                                 raise RunLimitExceeded(
                                     f"Spent ${trace.cost_usd:.4f}, over the ${max_cost:g} budget (max_cost_usd)."
