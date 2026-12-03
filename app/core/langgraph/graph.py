@@ -3,7 +3,7 @@
 import asyncio
 import json
 
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -138,6 +138,8 @@ def transcript(messages: list) -> str:
     """The conversation as plain text: who said what, which tools were called with what, and what they returned."""
     lines = []
     for msg in messages:
+        if isinstance(msg, SystemMessage):
+            continue  # the workflow's standing rules, not part of what happened; can be thousands of tokens
         if isinstance(msg, AIMessage):
             if msg.text:
                 lines.append(f"[assistant] {msg.text}")
