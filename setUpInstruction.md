@@ -61,7 +61,7 @@ curl -X POST localhost:8000/api/v1/workflows/default/runs \
   -H 'Content-Type: application/json' -d '{}'                # run with its default prompt
 ```
 
-To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored.
+To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored. The run records each document in its state (visible in the trace) and writes `doc_intel_inbox/_digest.md` with findings across documents. It takes a minute or two for a handful of files.
 
 **Check:** a new file appears in `tracelogs/default/`, and (if on) a run in LangSmith project `incident-trawlers-default`.
 
