@@ -82,6 +82,13 @@ def test_langsmith_parent_run_has_real_values(workflow):
     assert EMAIL in sent and NAME in sent  # real prompt, answer, token map and the real tool step
 
 
+def test_system_prompt_is_tokenised_too(workflow):
+    workflow.system_prompt = f"You support {EMAIL}."
+    _run(workflow)
+    assert EMAIL.lower() not in json.dumps(FakeClaude.seen).lower()
+    assert f"You support {EMAIL_TOKEN}." in FakeClaude.seen[0]
+
+
 def test_opt_out_passes_real_values(workflow):
     workflow.tokenise_pii = False
     state, _ = _run(workflow)
