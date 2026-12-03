@@ -17,7 +17,7 @@
         "if (run && run.status) {",
         "  pm.visualizer.set(`",
         "    <style>body{font-family:sans-serif;padding:12px;line-height:1.5} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top} pre{background:#f4f4f4;padding:8px;overflow:auto} .meta{color:#666;font-size:12px}</style>",
-        "    <div class=\"meta\">{{workflow}} · <b>{{status}}</b> · {{usage.steps}} steps · {{usage.input_tokens}} in / {{usage.output_tokens}} out tokens · {{trace_file}}</div>",
+        "    <div class=\"meta\">{{workflow}} · <b>{{status}}</b> · {{usage.steps}} steps · {{usage.input_tokens}} in / {{usage.output_tokens}} out tokens{{#if usage.cost_usd}} · &#36;{{usage.cost_usd}}{{/if}} · {{trace_file}}</div>",
         "    <pre id=\"error\" style=\"color:#b00020\"></pre>",
         "    <h3>Output</h3><pre id=\"output\"></pre>",
         "    <h3>Answer</h3><div id=\"answer\">Loading…</div>",

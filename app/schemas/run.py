@@ -15,7 +15,7 @@ class RunError(BaseModel):
     """Why a run failed. A tool returning "Error: ..." isn't a run failure; it's counted in usage.tool_errors."""
 
     kind: Literal["model", "limit", "output", "internal"]
-    # model: the Claude API call failed. limit: recursion limit hit, or the answer was cut off at max_tokens.
+    # model: the Claude API call failed. limit: recursion limit, max_tokens cut-off, cost budget or time limit hit.
     # output: the result didn't match the workflow's output_schema. internal: a bug in the harness.
     message: str
 
@@ -25,8 +25,11 @@ class Usage(BaseModel):
 
     steps: int  # graph node visits
     message_count: int  # messages in the conversation, including tool calls and results
-    input_tokens: int
+    input_tokens: int  # all input, cached tokens included
     output_tokens: int
+    cache_read_tokens: int = 0  # input served from the prompt cache, billed at ~5% of the input price
+    cache_write_tokens: int = 0  # input written to the prompt cache, billed at 1.25x
+    cost_usd: float | None = None  # what the run cost; None if the model has no price in app/services/pricing.py
     tool_errors: int  # tool results starting with "Error:"
     duration_ms: int
 
