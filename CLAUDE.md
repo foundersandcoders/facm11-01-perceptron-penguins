@@ -16,6 +16,7 @@ uv is the package manager. Copy `.env.example` to `.env` and set `ANTHROPIC_API_
 uv sync
 uv run uvicorn app.main:app --reload             # :8000, docs at /docs
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
+uv run pytest                                    # harness tests, offline: no keys, no network (tests/)
 cd sample_project && uv run pytest               # test target for the default workflow
 docker compose up --build                        # same API in a container, traces in ./tracelogs
 ```
@@ -32,6 +33,10 @@ docker compose up --build                        # same API in a container, trac
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
 - **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + line in `.env.example`.
+- **PII tokenising is opt-in:** `Workflow(tokenise_pii=True)` (`app/services/pii_vault.py`). `build_agent` then wraps every tool, so a new tool needs no code: Claude gets tokens (`<EMAIL_1@domain>`, `<NAME_1>`, `<PHONE_1>`, `<ADDRESS_1>`, `<BIRTHDATE_1>`), the tool gets real values, and the trace file, terminal and API answer only hold tokens. Real values go only to the LangSmith parent run. Detection is email/phone regex + the `PII_FIELDS` JSON keys, so a name in free text isn't caught: it's a second layer, and tools still minimise their own output. A tool returning a new kind of personal field → add its key to `PII_FIELDS`.
+- **A workflow that gets prod-data tools gets no file or shell tools** (`read_file`, `write_file`, `run_shell`): it reads attacker-influenced text, so a prompt injection must have nothing to call.
+- **The API has no login:** Docker publishes it on `127.0.0.1` only.
+- **Tests never reach real services or keys.** `tests/conftest.py` blanks every key, turns LangSmith off and blocks the network for every test. A workflow's tests block their own clients in `tests/<workflow>/conftest.py` with `tests.guard.blocked`. Only tests marked `live` or `integration` (opt-in) skip the guard.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
 - `Workflow.run()` returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
 - **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`.

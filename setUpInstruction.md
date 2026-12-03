@@ -68,11 +68,12 @@ To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /ap
 ### Or with Docker
 
 ```bash
-docker compose up --build                        # same API on http://localhost:8000
+docker compose up --build                        # same API on http://localhost:8000 (this machine only)
 docker compose down
 ```
 
 - Reads keys from `.env` (must exist, even if values are blank).
+- Published on `127.0.0.1` only: the API has no login, so other machines can't reach it.
 - Traces are written to `./tracelogs` on your machine via a volume.
 - **The agent's `run_shell` / `write_file` run inside the container**, so it can't touch your real files.
 - Live code edits: uncomment the `./app` volume and `--reload` command in `docker-compose.yml`.
@@ -86,9 +87,10 @@ docker compose down
 
 **Share with the team:** commit the JSON file, or in Postman use Share → Via JSON link / a team workspace. Add a request here whenever a route is added.
 
-## 6. Test target
+## 6. Tests
 
 ```bash
+uv run pytest                                    # harness tests: offline, no keys, no network
 cd sample_project && uv run pytest               # fails on purpose: calculator.divide is broken
 ```
 

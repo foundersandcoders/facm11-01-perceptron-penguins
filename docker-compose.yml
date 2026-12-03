@@ -3,7 +3,7 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # this machine only: the API has no login, so never publish it to the network
     env_file: .env
     volumes:
       - ./tracelogs:/app/tracelogs  # trace files survive the container and show up locally

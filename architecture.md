@@ -31,16 +31,18 @@ Incident-Trawlers/
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools)
-        workflow.py         #     Workflow dataclass + run()
+        workflow.py         #     Workflow dataclass + run(): system_prompt, opt-in PII tokenising
         tools/              #     one @tool per file
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state
     services/
       llm.py                #   make_model(tools)
+      pii_vault.py          #   PiiVault: personal values <-> tokens for one run
       trace_logger.py       #   TraceLogger + log()
     workflows/              #   one config file per workflow + WORKFLOWS registry
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
+  tests/                    # harness tests; conftest.py keeps them off real services and keys
   tracelogs/                # gitignored, one Markdown file per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored)
@@ -72,6 +74,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `END`.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
 - `recursion_limit` (default 20) caps node visits.
+- `system_prompt` (optional) goes in front as a system message on every run, so a custom prompt keeps the workflow's standing rules.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
 
 ## Why it's split like this
@@ -114,6 +117,16 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - Each run is named after its workflow, tagged with it, and carries `model` + `trace_file` as metadata.
 - **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body).
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
+
+## PII tokenising (opt-in)
+
+**`Workflow(tokenise_pii=True)` keeps personal values away from Claude, the trace file, the terminal and the API answer.** Off by default; `app/services/pii_vault.py`.
+
+- Each run gets a `PiiVault` (a `ContextVar`, like `current_trace`), dropped when the run ends.
+- The prompt is tokenised before Claude sees it. `build_agent` wraps every tool: tokens in Claude's arguments become real values for the tool, and the tool's result is tokenised on the way back. New tools need no code.
+- Found by email/phone regex and the `PII_FIELDS` JSON keys (`email`, `given_name`, `address`, ...; a plain `name` only next to a person key). Free-text names aren't caught, so tools should still minimise their output.
+- Tokens look like `<EMAIL_1@example.com>`, `<NAME_1>`, `<PHONE_1>`; the same value always gets the same token in one run.
+- The LangSmith parent run is the one place with real values: the real prompt and answer plus the token map, and a `<tool> (real values)` step per call.
 
 ## Adding things
 
