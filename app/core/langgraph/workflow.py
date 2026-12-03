@@ -145,7 +145,7 @@ class Workflow:
                         trace.log_update(node, update)
                 else:
                     final_state = chunk
-            answer = final_state["messages"][-1].text if final_state.get("messages") else ""
+            answer = _last_claude_text(final_state.get("messages", [])) or ""
             return {"answer": vault.detokenise(answer) if vault else answer,
                     "token_map": vault.token_map() if vault else {}}
 

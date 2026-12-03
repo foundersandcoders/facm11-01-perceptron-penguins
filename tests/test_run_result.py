@@ -75,6 +75,16 @@ async def test_typed_workflow_fills_output_and_counts_respond_tokens(fake_claude
     assert '"repo": "calc"' in respond.seen[0].text  # the typed input is in there too
 
 
+async def test_respond_leaves_out_the_system_prompt(fake_claude):
+    loop, respond = fake_claude([ai("It is broken.")], [respond_ok(broken=True, reason="divide adds")])
+    wf = make_workflow(output_schema=Verdict, system_prompt="LONG TRIAGE GUIDE")
+    result = await wf.execute()
+
+    assert result.status == "succeeded"
+    assert loop.seen[0].type == "system"  # the loop still gets it on every call
+    assert "LONG TRIAGE GUIDE" not in respond.seen[0].text  # respond doesn't pay for it again
+
+
 def test_input_is_validated_and_appended_as_json():
     wf = make_workflow(input_schema=Ticket)
     prompt = wf.render_prompt({"repo": "calc"}, None)
