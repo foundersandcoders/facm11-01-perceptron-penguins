@@ -1,11 +1,17 @@
-# Workflow dataclass bundling state, tools and prompt, so a new workflow is config, not new graph code.
+# Workflow dataclass bundling state, tools, prompt and typed input/output, so a new workflow is config, not new graph code.
+import time
 from dataclasses import dataclass, field
 from uuid import uuid4
 
+import anthropic
+from langchain_core.messages import AIMessage
+from langgraph.errors import GraphRecursionError
 from langsmith import get_tracing_context, traceable, tracing_context
+from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.monitoring import langsmith_enabled, langsmith_project
+from app.schemas.run import RunError, RunResult, Usage
 from app.services.pii_vault import PiiVault, current_vault
 from app.services.trace_logger import TraceLogger, current_trace
 
@@ -19,16 +25,76 @@ class Workflow:
     name: str
     state_schema: type  # e.g. AgentState or ZimState, from app/schemas/graph.py
     tools: list  # the @tool functions this workflow may use, from app/core/langgraph/tools/
-    prompt: str  # the default user message
+    prompt: str  # the default instructions, sent as the user message
     initial_state: dict = field(default_factory=dict)  # starting values for fields other than messages
     model_name: str | None = None  # None = settings.default_model
     recursion_limit: int | None = None  # None = settings.recursion_limit
+    input_schema: type[BaseModel] | None = None  # typed input, appended to the prompt as JSON; None = prompt only
+    output_schema: type[BaseModel] | None = None  # typed result, filled by the respond node; None = answer only
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
 
     def build(self):
         """Compile this workflow's graph."""
-        return build_agent(self.state_schema, self.tools, self.model_name, tokenise=self.tokenise_pii)
+        return build_agent(self.state_schema, self.tools, self.model_name, self.output_schema, tokenise=self.tokenise_pii)
+
+    def render_prompt(self, input: dict | None = None, prompt: str | None = None) -> str:
+        """The user message: the instructions (prompt or the default), then the validated input as JSON.
+
+        Raises ValueError (pydantic's ValidationError is one) when input doesn't fit, so callers can answer 422.
+        """
+        instructions = prompt or self.prompt
+        if self.input_schema is None:
+            if input is not None:
+                raise ValueError(f"Workflow '{self.name}' takes no input; send a prompt instead.")
+            return instructions
+
+        data = self.input_schema.model_validate(input or {})  # {} = all defaults
+        return f"{instructions}\n\nInput:\n```json\n{data.model_dump_json(indent=2)}\n```"
+
+    async def execute(self, input: dict | None = None, prompt: str | None = None) -> RunResult:
+        """Run the workflow and return a RunResult, succeeded or failed. Only bad input raises (ValueError)."""
+        user_prompt = self.render_prompt(input, prompt)  # before the run, so bad input costs nothing
+
+        try:
+            state, trace = await self.run(user_prompt)
+        except Exception as e:  # run() already wrote the failure to the trace
+            return self._result(getattr(e, "trace", None), getattr(e, "final_state", None), _classify(e))
+
+        return self._result(trace, state, self._outcome(state))
+
+    def _outcome(self, state: dict) -> RunError | None:
+        """Why a run whose graph finished still failed, or None if it succeeded."""
+        if state["messages"][-1].response_metadata.get("stop_reason") == "max_tokens":
+            return RunError(kind="limit", message="Claude's answer was cut off at max_tokens.")
+        if self.output_schema and state.get("output") is None:
+            return RunError(kind="output", message=state.get("output_error") or "No structured result.")
+        return None
+
+    def _result(self, trace: TraceLogger | None, state: dict | None, error: RunError | None) -> RunResult:
+        """Assemble the RunResult from whatever the run got to."""
+        messages = (state or {}).get("messages", [])
+        usage = None
+        if trace:
+            usage = Usage(
+                steps=trace.step,
+                message_count=len(messages),
+                input_tokens=trace.input_tokens,
+                output_tokens=trace.output_tokens,
+                tool_errors=trace.tool_errors,
+                duration_ms=int((time.monotonic() - trace.started) * 1000),
+            )
+        return RunResult(
+            workflow=self.name,
+            run_id=trace.run_id if trace else str(uuid4()),
+            status="failed" if error else "succeeded",
+            output=None if error else (state or {}).get("output"),
+            answer=_last_claude_text(messages),
+            error=error,
+            usage=usage,
+            trace_file=str(trace.path) if trace else None,
+            langsmith_run_id=trace.langsmith_run_id if trace else None,
+        )
 
     async def run(self, prompt: str | None = None) -> tuple[dict, TraceLogger]:
         """Run the workflow to END, logging every step, and return the final state (tokenised answer) and its trace.
@@ -46,14 +112,17 @@ class Workflow:
     async def _run(self, real_prompt: str, vault: PiiVault | None) -> tuple[dict, TraceLogger]:
         agent = self.build()
         prompt = vault.tokenise(real_prompt) if vault else real_prompt
-        messages = [("system", self.system_prompt)] if self.system_prompt else []
-        state = {**self.initial_state, "messages": [*messages, ("user", prompt)]}
+        system_prompt = vault.tokenise(self.system_prompt) if vault and self.system_prompt else self.system_prompt
+        system = [("system", system_prompt)] if system_prompt else []
+        typed = {"output": None, "output_error": None} if self.output_schema else {}
+        state = {**self.initial_state, **typed, "messages": [*system, ("user", prompt)]}
         limit = self.recursion_limit or settings.recursion_limit
         model = self.model_name or settings.default_model
         run_id = uuid4()  # same id in the trace file and LangSmith, so one finds the other
         project = langsmith_project(self.name)
         langsmith = (project, str(run_id)) if langsmith_enabled() else None
-        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, self.system_prompt)
+        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, system_prompt)
+        trace.run_id = str(run_id)
 
         # run_name/tags/metadata label the run in LangSmith; LangSmith ignores them when tracing is off
         metadata = {"workflow": self.name, "model": model, "trace_file": str(trace.path)}
@@ -77,7 +146,7 @@ class Workflow:
                         trace.log_update(node, update)
                 else:
                     final_state = chunk
-            answer = final_state["messages"][-1].text if final_state.get("messages") else ""
+            answer = _last_claude_text(final_state.get("messages", [])) or ""
             return {"answer": vault.detokenise(answer) if vault else answer,
                     "token_map": vault.token_map() if vault else {}}
 
@@ -89,11 +158,31 @@ class Workflow:
                     "run_id": run_id, "project_name": project, "tags": [self.name], "metadata": metadata})
         except Exception as e:
             trace.fail(e)
+            e.trace = trace  # so execute() can still report usage
+            e.final_state = final_state  # and what Claude had said so far
             e.trace_file = str(trace.path)  # so the route can say where the trace is
             e.langsmith_run_id = trace.langsmith_run_id
             raise
         finally:
             current_trace.reset(token)
 
-        trace.finish(final_state)
+        error = self._outcome(final_state)  # so the trace's Result says failed when the RunResult will
+        trace.finish(final_state, f"{error.kind}: {error.message}" if error else None)
         return final_state, trace
+
+
+def _last_claude_text(messages: list) -> str | None:
+    """Claude's last non-empty text. A run stopped mid-loop ends on a tool result, which isn't an answer."""
+    for msg in reversed(messages):
+        if isinstance(msg, AIMessage) and msg.text:
+            return msg.text
+    return None
+
+
+def _classify(e: Exception) -> RunError:
+    """Turn an exception from run() into a RunError with a kind and a readable message."""
+    if isinstance(e, GraphRecursionError):
+        return RunError(kind="limit", message=f"Hit the recursion limit: {e}")
+    if isinstance(e, anthropic.APIError):
+        return RunError(kind="model", message=f"{type(e).__name__}: {e}")
+    return RunError(kind="internal", message=f"{type(e).__name__}: {e}")

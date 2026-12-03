@@ -15,8 +15,9 @@ uv is the package manager. Copy `.env.example` to `.env` and set `ANTHROPIC_API_
 ```bash
 uv sync
 uv run uvicorn app.main:app --reload             # :8000, docs at /docs
-curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
-uv run pytest                                    # harness tests, offline: no keys, no network (tests/)
+curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"input": {"project_dir": "sample_project"}}'
+uv run pytest                                    # harness tests, offline: fake Claude, no keys, no network (tests/)
+uv run pytest -m live                            # live check against the real API (needs the key; ~2 cents)
 cd sample_project && uv run pytest               # test target for the default workflow
 docker compose up --build                        # same API in a container, traces in ./tracelogs
 ```
@@ -30,6 +31,10 @@ docker compose up --build                        # same API in a container, trac
 - **Graph wiring lives only in `app/core/langgraph/`.** `build_agent` creates the model inside the function, so each workflow's Claude only sees its own tools. Don't add a module-level model.
 - **Keep `app/core/` thin:** add to it only once two workflows need something.
 - **Workflows are config.** `app/workflows/<name>.py` defines `WORKFLOW = Workflow(...)` and must be added to `WORKFLOWS` in `app/workflows/__init__.py`.
+- **Every run returns a `RunResult`** (`app/schemas/run.py`; fields and HTTP codes in `architecture.md` § RunResult). Routes call `Workflow.execute()` and report every failure through `RunResult.error`.
+- **Typed input/output is opt-in:** Pydantic `input_schema`/`output_schema` in `app/schemas/<workflow>.py`; `app/workflows/default.py` is the reference. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`.
+- **Give every output field a source:** a value some tool result shows, or `None`. Claude fills a required field with a guess (`default` once reported line 8 for a bug on line 11).
+- **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Only `tests/test_live.py` (marked `live`, opt-in) calls the real API.
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
 - **Settings:** `app/core/config.settings`, never `os.environ`. New setting → field on `Settings` + line in `.env.example`.
@@ -38,7 +43,7 @@ docker compose up --build                        # same API in a container, trac
 - **The API has no login:** Docker publishes it on `127.0.0.1` only.
 - **Tests never reach real services or keys.** `tests/conftest.py` blanks every key, turns LangSmith off and blocks the network for every test. A workflow's tests block their own clients in `tests/<workflow>/conftest.py` with `tests.guard.blocked`. Only tests marked `live` or `integration` (opt-in) skip the guard.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
-- `Workflow.run()` returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
+- `Workflow.execute()` wraps `run()`, which returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
 - **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`.
 
 ## Conventions

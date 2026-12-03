@@ -90,8 +90,9 @@ docker compose down
 ## 6. Tests
 
 ```bash
-uv run pytest                                    # harness tests: offline, no keys, no network
-cd sample_project && uv run pytest               # fails on purpose: calculator.divide is broken
+uv run pytest                                    # harness tests: fake Claude, offline, no keys, no network
+uv run pytest -m live                            # one real run of the default workflow (needs ANTHROPIC_API_KEY, ~2 cents)
+cd sample_project && uv run pytest               # test target: fails on purpose, calculator.divide is broken
 ```
 
 ## Troubleshooting
@@ -102,6 +103,8 @@ cd sample_project && uv run pytest               # fails on purpose: calculator.
 | Postman: `ECONNREFUSED`            | Server not running, or `baseUrl` points at the wrong port        |
 | `uv: command not found`            | `brew install uv`, then open a new terminal                      |
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |
-| 502 with `AuthenticationError`     | `ANTHROPIC_API_KEY` missing or wrong in `.env`                   |
-| 502 with `GraphRecursionError`     | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `model`  | `ANTHROPIC_API_KEY` missing or wrong in `.env` (see `error.message`) |
+| `"status": "failed"`, `error.kind` `limit`  | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `output` | Claude's answer didn't fit the workflow's `output_schema`; read the trace's `respond` step |
+| 422 on a run                       | `input` doesn't match the workflow's `input_schema` (see `GET /api/v1/workflows`) |
 | Nothing in LangSmith               | `LANGSMITH_TRACING=true`, key set, EU endpoint, server restarted |

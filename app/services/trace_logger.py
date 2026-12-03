@@ -65,6 +65,7 @@ class TraceLogger:
         self.step = 0
         self.input_tokens = 0
         self.output_tokens = 0
+        self.tool_errors = 0  # tool results starting with "Error:", for RunResult.usage
 
         extra = {k: v for k, v in initial_state.items() if k != "messages"}
         self._write(
@@ -103,19 +104,21 @@ class TraceLogger:
         """Add a log() line to the trace, in between steps."""
         self._write(f"\n> **{level.upper()}** (+{self._elapsed()}) {message}\n")
 
-    def finish(self, final_state: dict) -> None:
-        """Log the final answer and totals."""
+    def finish(self, final_state: dict, failure: str | None = None) -> None:
+        """Log the final answer and totals. failure: why the run failed even though the graph finished."""
         answer = final_state["messages"][-1].text if final_state.get("messages") else ""
+        flat = " ".join((failure or "").split()).replace("|", "\\|")  # one table cell: validation errors span lines
+        status = f"❌ failed: {flat}" if failure else "✅ finished"
         self._write(
             f"\n## Result\n\n{answer}\n\n"
             f"| | |\n|---|---|\n"
-            f"| Status | ✅ finished |\n"
+            f"| Status | {status} |\n"
             f"| Duration | {self._elapsed()} |\n"
             f"| Steps | {self.step} |\n"
             f"| Tokens | {self.input_tokens:,} in / {self.output_tokens:,} out |\n"
         )
-        logger.info(
-            f"[{self.workflow}] ✅ finished in {self._elapsed()} · {self.step} steps · "
+        (logger.error if failure else logger.info)(
+            f"[{self.workflow}] {status} in {self._elapsed()} · {self.step} steps · "
             f"{self.input_tokens:,} in / {self.output_tokens:,} out tokens"
         )
 
@@ -155,6 +158,7 @@ class TraceLogger:
 
         if isinstance(msg, ToolMessage):
             failed = msg.status == "error" or msg.text.startswith("Error:")
+            self.tool_errors += failed
             status = " (error)" if failed else ""
             (logger.warning if failed else logger.info)(
                 f"{tag} ← {msg.name}{status}: {_short(msg.text, 100)} ({len(msg.text):,} chars)"

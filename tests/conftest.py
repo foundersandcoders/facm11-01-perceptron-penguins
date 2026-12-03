@@ -1,10 +1,12 @@
-# Keeps every test off real services and keys, so a forgotten fake fails loudly instead of calling Claude, LangSmith or prod.
+# Shared test fixtures: keeps every test off real services and keys, and gives the harness a scripted fake Claude.
 import os
 import socket
 
 import pytest
+from langchain_core.messages import AIMessage
 
 from app.core.config import settings
+from app.core.langgraph import graph
 from tests.guard import blocked
 
 REAL_SERVICE_MARKERS = ("live", "integration")  # tests that call real services on purpose, opt-in only
@@ -32,3 +34,48 @@ def no_real_services(request, monkeypatch):
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
     monkeypatch.setattr(socket.socket, "connect", blocked("the network (socket.connect)"))
     monkeypatch.setattr(socket, "create_connection", blocked("the network (socket.create_connection)"))
+
+
+class FakeModel:
+    """Stands in for make_model(): returns the scripted replies in order, ignoring the conversation."""
+
+    def __init__(self, replies: list):
+        self.replies = list(replies)
+        self.calls = 0
+
+    async def ainvoke(self, messages):
+        self.calls += 1
+        self.seen = messages  # the last conversation it was sent, for assertions
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+def ai(text: str = "", tool_calls: list | None = None, **metadata) -> AIMessage:
+    """An AIMessage with token usage, like the real model returns."""
+    return AIMessage(
+        content=text,
+        tool_calls=tool_calls or [],
+        usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+        response_metadata=metadata,
+    )
+
+
+@pytest.fixture(autouse=True)
+def tmp_tracelogs(tmp_path, monkeypatch):
+    """Write traces to a temp folder, never to the repo's tracelogs/."""
+    monkeypatch.setattr(settings, "tracelog_dir", str(tmp_path / "tracelogs"))
+
+
+@pytest.fixture
+def fake_claude(monkeypatch):
+    """fake_claude(loop_replies, respond_replies) patches both models the graph builds and returns them."""
+
+    def install(loop_replies: list, respond_replies: list | None = None):
+        loop, respond = FakeModel(loop_replies), FakeModel(respond_replies or [])
+        monkeypatch.setattr(graph, "make_model", lambda tools, model_name=None: loop)
+        monkeypatch.setattr(graph, "make_structured_model", lambda schema, model_name=None: respond)
+        return loop, respond
+
+    return install
