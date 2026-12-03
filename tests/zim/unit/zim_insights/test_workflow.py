@@ -8,9 +8,14 @@ WORKFLOW = WORKFLOWS["zim_insights"]
 
 def test_registered_with_read_only_metric_tools_and_pii_tokenising():
     names = {t.name for t in WORKFLOW.tools}
-    assert names == {"stripe_sales_summary"}  # Mixpanel is switched off
-    assert not names & {"read_file", "write_file", "run_shell", "cognito_lookup_user", "mixpanel_user_activity"}
+    assert names == {"db_schema_lookup", "db_query", "stripe_sales_summary", "cognito_lookup_user"}  # no Mixpanel (off)
+    assert not names & {"read_file", "write_file", "run_shell", "stripe_lookup_customer"}
     assert WORKFLOW.tokenise_pii is True and WORKFLOW.reveal_pii_in_answer is True
+
+
+def test_prompt_counts_from_the_db_and_money_from_stripe():
+    assert "FULFILLED ONE_OFF" in SYSTEM_PROMPT and "FULFILLED RECURRING" in SYSTEM_PROMPT
+    assert "Never take money from the database" in SYSTEM_PROMPT and "data_as_of" in SYSTEM_PROMPT
 
 
 def test_prompt_takes_any_period_and_never_lectures():

@@ -40,6 +40,7 @@ Incident-Trawlers/
         workflow.py         #     Workflow dataclass + run(): system_prompt, opt-in PII tokenising
         tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer, stripe_sales_summary
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
+          db_tool/          #       db_query (any SQL on the local prod-testing copy, analyst role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
@@ -53,6 +54,8 @@ Incident-Trawlers/
       kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
       mixpanel.py           #   read-only Mixpanel Query API client for the mixpanel_* tools: path allow-list, prod filter, safe properties, budget, links
       confidence.py         #   Confidence: a 0-1 score + reasons the zim_insights tools log (never shown in answers)
+      zim_db.py             #   local prod-testing Postgres: loopback only, analyst role, always rolled back, blocked secret columns, every identifier tokenised (needs a PII vault), user_apps session tables
+      zim_db_semantic.py    #   embeddings search over data/zim-db-semantic.json (table meanings + verified metric SQL); no DB calls
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
     workflows/              #   default.py, zim_incident.py, zim_insights.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
@@ -60,7 +63,8 @@ Incident-Trawlers/
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
-  data/                     # local-only data (contents gitignored, .gitkeep tracked): mixpanel-semantic.json, the Mixpanel event catalogue
+  scripts/                  # refresh_prod_testing.sh <dump>: reload the local DB copy + build_user_apps.py (Cognito/Stripe -> data/zim-db-*.csv user->app maps)
+  data/                     # local-only data (contents gitignored, .gitkeep tracked): mixpanel-semantic.json, zim-db-semantic.json (DB catalogue), zim-db-user-apps.csv, zim-db-stripe-customers.csv
 ```
 
 ## How a request flows
@@ -101,8 +105,8 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | Workflow           | State                 | Tools                                  | Does                                                                     |
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
-| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints` (no file or shell tools; Mixpanel tools removed while Mixpanel is switched off) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
-| `zim_insights`     | `AgentState`          | `stripe_sales_summary` (Mixpanel tools removed while Mixpanel is switched off) | Business numbers for leadership (sign-ups, plans bought, discounts, top inviters): a confident number, how it adds up, source links |
+| `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `db_schema_lookup`, `db_query`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints` (no file or shell tools; Mixpanel tools removed while Mixpanel is switched off) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
+| `zim_insights`     | `AgentState`          | `db_schema_lookup`, `db_query`, `stripe_sales_summary`, `cognito_lookup_user` (Mixpanel tools removed while Mixpanel is switched off) | Business numbers for leadership (counts from the DB copy, money from Stripe): a confident number, how it adds up, sources |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | its own: `list_inbox`, `read_document`, `record_document`, `write_digest` | Walks `doc_intel_inbox/`, triages and handles each file, writes a digest (see below) |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`), `system_prompt` (None = none).

@@ -205,19 +205,36 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import mixpa
   - Unit tests use a fake encoder (offline).
   - `./integration_test.sh -k mixpanel_event_lookup` uses the real model, plus 1 Mixpanel query to check the catalogue against the live zim_app events.
 
+### ZIM database copy (for both ZIM workflows, ZIM staff only)
+
+`db_query` and `db_schema_lookup` read a **local** Postgres copy of production (`prod-testing`, Docker, refreshed by hand weekly). The tool only ever connects to this machine. Claude may run any SQL, but every call runs as the non-superuser `analyst` role and is rolled back, so the data never changes.
+
+1. Run the copy on `127.0.0.1:5434`, database `prod_testing`. Publish it on loopback only: `-p 127.0.0.1:5434:5432`, not `5434:5432` (that is reachable from your network).
+2. Add to the `Incident-Trawlers` 1Password item: `ZIM_DB_PASSWORD` (the container's `POSTGRES_PASSWORD`). Optional, with these defaults: `ZIM_DB_HOST` 127.0.0.1, `ZIM_DB_PORT` 5434, `ZIM_DB_NAME` prod_testing, `ZIM_DB_USER` zim-user.
+3. To refresh from a new dump (replaces the whole `prod_testing` database, then rebuilds the user -> app maps from Cognito + Stripe, read-only, a few minutes):
+   ```bash
+   scripts/refresh_prod_testing.sh ~/Documents/ProdDBDumps/<dump>.sql
+   ```
+   The maps go to `data/zim-db-user-apps.csv` and `data/zim-db-stripe-customers.csv` (local only). To rebuild only the maps: `./run.sh -- uv run python scripts/build_user_apps.py`.
+4. The catalogue `data/zim-db-semantic.json` (what each table and status means + verified SQL) is local only: ZIM staff keep their own copy. `MD DOCS/IncidentTrawlers/ZIM_DB.md` is the readable version.
+
+- **Nothing identifying leaves the tool:** user, account, order and payment ids, Stripe ids, Cognito subs, discount codes and account names come back as tokens (`<ID_1>`, `<NAME_1>`), even renamed or inside text. Claude, the trace files and test reports only see tokens; the person asking gets real values in the final answer. The tool won't run outside a tokenising workflow.
+- **If the refresh drops the `analyst` role**, the tool refuses to run ("never runs as a superuser"): restore the role with the dump.
+- **Tests:** `./test.sh` (fake connection); `./integration_test.sh -k db_tool` (the real local copy; checks an UPDATE leaves the data unchanged).
+
 ### Business numbers: `zim_insights` (ZIM staff only)
 
-Leadership questions ("how many plans were purchased today?", "who is our top inviter?") go to the `zim_insights` workflow. It answers with a confident number, a "How we got it" sum and source links.
+Leadership questions ("how many plans were sold last month?", "who is our top inviter?") go to the `zim_insights` workflow. It answers with a confident number, a "How we got it" sum and sources.
 
 ```bash
 curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Type: application/json' \
-  -d '{"prompt": "How many plans were purchased today?"}' | jq -r .answer
+  -d '{"prompt": "How many plans were sold last month, by app?"}' | jq -r .answer
 ```
 
-- **Needs:** Mixpanel and the local catalogue (above) for every number, plus Stripe for subscriptions and sales (`stripe_sales_summary`, same keys as `stripe_lookup_customer`; needs read access to subscriptions and charges).
-- **Definitions** live in the catalogue's `metrics` section (local only). Change what a number counts there.
-- **Confidence** is in the logs, not the answer: look for `confidence 0.85 (high): ...` lines in the terminal, `tracelogs/zim_insights/` and LangSmith.
-- **Tests:** `./test.sh` (fakes); `./integration_test.sh -k "metric or inviters or sales_summary"` (real Mixpanel and Stripe, read-only).
+- **Needs:** the ZIM database copy (above) for counts (plans sold, domestic subscriptions, top-ups, sign-ups, referrals, discounts used), Stripe for money (`stripe_sales_summary`, same keys as `stripe_lookup_customer`; read access to subscriptions and charges), and Cognito to name people.
+- **Definitions** (plans sold = FULFILLED ONE_OFF orders, and so on) live in the DB catalogue's `metrics` (local only). Change what a number counts there.
+- **Confidence** of the Stripe numbers is in the logs, not the answer: `confidence 0.85 (high): ...` lines in the terminal, `tracelogs/zim_insights/` and LangSmith.
+- **Tests:** `./test.sh` (fakes); `./integration_test.sh -k "db_tool or sales_summary"`.
 
 ## 3. LangSmith (optional: monitoring and debugging)
 

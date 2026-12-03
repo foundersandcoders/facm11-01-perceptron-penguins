@@ -27,6 +27,9 @@ PII_FIELDS = {
     "$device_id": "ID",
     "$user_id": "ID",
     "$city": "ADDRESS",
+    "uuid": "ID",  # zim-api DB: Users.uuid (Cognito sub) and Stripe customer ids
+    "stripeid": "ID",
+    "stripe_id": "ID",
 }
 # A plain "name" key is only a person's name when the same object also has one of these keys (a Cognito attributes dict
 # has sub and email); otherwise it's e.g. an APM route name or a Mixpanel project name, which must stay readable.

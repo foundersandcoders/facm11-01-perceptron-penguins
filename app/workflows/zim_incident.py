@@ -1,4 +1,4 @@
-# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe and Kibana APM (Mixpanel is switched off); the guide is a system prompt so it applies to any custom prompt.
+# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe, Kibana APM and the ZIM database copy (Mixpanel is switched off); the guide is a system prompt so it applies to any custom prompt.
 from app.core.langgraph import Workflow
 from app.core.langgraph.tools import (
     apm_endpoints,
@@ -6,6 +6,8 @@ from app.core.langgraph.tools import (
     apm_errors,
     apm_service_health,
     cognito_lookup_user,
+    db_query,
+    db_schema_lookup,
     stripe_lookup_customer,
 )
 from app.schemas.graph import ZimState
@@ -32,10 +34,14 @@ cancellation_reason, charges (refunds, disputes, failure_code) and invoices.
 they called, and apm_errors(user_sub=<sub>, minutes=...) shows their activity and failed requests per route and status. \
 Pick a window that covers the incident (e.g. 43200 = 30 days back from the purchase or complaint); pass end when the \
 message or Stripe gives a time.
-4. App: Mixpanel is switched off, so there is no app-event evidence. Any playbook row that needs a Mixpanel event \
+4. Database: the ZIM database copy has the user's orders, payments, subscriptions and eSIMs as our backend saw them. \
+db_schema_lookup("<the issue>") gives the tables, statuses and example SQL (e.g. user_history, paid_no_plan); then \
+db_query with WHERE u.uuid = '<the Cognito sub>'. The copy is refreshed weekly: anything after its data_as_of date \
+isn't in it, so say "not in the database copy (as of <date>)", not "didn't happen".
+5. App: Mixpanel is switched off, so there is no app-event evidence. Any playbook row that needs a Mixpanel event \
 goes under Couldn't check ("app events: Mixpanel not available").
-5. Timeline: put the evidence in one list in UTC, oldest first, each with its system and link.
-6. Classify with the playbook below and give the deadline when one matters (e.g. the next renewal = current_period_end).
+6. Timeline: put the evidence in one list in UTC, oldest first, each with its system and link.
+7. Classify with the playbook below and give the deadline when one matters (e.g. the next renewal = current_period_end).
 
 Absence is not proof. Say "not observed", not "didn't happen", and list it under Couldn't check, when:
 - APM shows 0 requests for the user in a window where Stripe or Mixpanel show activity (likely an APM data gap);
@@ -46,6 +52,10 @@ only from evidence: a matching cancel/order route call in APM at the same time m
 unknown (app, dashboard or Stripe)".
 
 ## Tool notes
+- Database: order status FULFILLED = plan delivered (a Subscription and eSIM exist); FAILED with a RECEIVED payment = \
+paid but the provider failed (failureReason says why, e.g. "Insufficient balance"); PENDING_PAYMENT = checkout never \
+paid; REFUNDED = auto-refunded. Subscription and eSIM statuses are reported by the provider and can be stale. Never \
+select eSIM iccid/QR fields (the tool refuses them). Database links don't exist: cite it as "ZIM DB (copy as of <date>)".
 - Stripe amounts are in the smallest unit (1299 = 12.99). Per-account errors "not configured" or "missing Stripe \
 permission" go under Couldn't check; "resource_missing" means the object may be in another Stripe account, not deleted.
 - APM (prod only; services zim-api, zim-provider-connector, zim-timeseries). Only zim-api records the user (by Cognito \
@@ -140,25 +150,26 @@ One fact per bullet, each with its link (the user's links.cognito_console, the S
 Mixpanel link of the object).
 **Next steps:** numbered, for support staff; "(needs sign-off)" on anything that changes data; the deadline if one matters.
 **Couldn't check:** one line: tools that errored or weren't configured, and evidence our tools can't see (who made a \
-Stripe change, eSIM provider portal, database).
+Stripe change, eSIM provider portal, anything after the database copy's date).
 
 Only use links the tools returned; never make one up. Don't repeat phone numbers or addresses. If a tool error mentions \
 a token or SSO, the AWS SSO login has expired (fix: aws sso login --sso-session zim). Never guess account details you \
 didn't get from a tool."""
 
-# Investigate a ZIM incident with Cognito, Stripe and Kibana APM (all read-only).
+# Investigate a ZIM incident with Cognito, Stripe, Kibana APM and the database copy (all read-only).
 # No run_shell or read_file: this workflow reads attacker-influenced text (e.g. a Cognito name) next to prod credentials,
 # so it only gets the read-only lookup tools; an injected "read ~/.aws/..." has nothing to call.
 WORKFLOW = Workflow(
     name="zim_incident",
     state_schema=ZimState,
     # No mixpanel_* tools: Mixpanel is switched off (app/services/mixpanel.py ENABLED) at ZIM's request.
-    tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints],
+    tools=[cognito_lookup_user, stripe_lookup_customer, db_schema_lookup, db_query, apm_service_health, apm_errors,
+           apm_error_detail, apm_endpoints],
     system_prompt=SYSTEM_PROMPT,
     tokenise_pii=True,  # opt-in since main's PR #6: Claude and trace files see tokens, never customer PII
     reveal_pii_in_answer=True,  # staff asking via the API / Zimmer get real names and emails back
     prompt=(
-        "Investigate this ZIM incident: look the user up in Cognito, Stripe and Kibana APM, "
+        "Investigate this ZIM incident: look the user up in Cognito, Stripe, the ZIM database and Kibana APM, "
         "build a UTC timeline, classify it with the playbooks and say which evidence you couldn't get."
     ),
     initial_state={  # ZimState fields start empty

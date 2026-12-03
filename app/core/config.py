@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     mixpanel_api_host: str = "https://eu.mixpanel.com"  # ZIM's projects are EU data residency
     # project name -> {"id", "workspace", "tz", "env" (environment property or null)}, e.g. {"zim_app": {"id": 1, ...}} (JSON)
     mixpanel_projects: dict[str, dict] = {}
+    # The local prod-testing Postgres (Docker, a weekly prod copy): loopback only, enforced in app/services/zim_db.py
+    zim_db_host: str = "127.0.0.1"
+    zim_db_port: int = 5434
+    zim_db_name: str = "prod_testing"
+    zim_db_user: str = "zim-user"
+    zim_db_password: str = ""  # blank = libpq's own PGPASSWORD / ~/.pgpass
 
     def stripe_api_key(self, account: str) -> str:
         """The read-only key for one Stripe account, from STRIPE_API_KEY_<ACCOUNT>; "" if not set.

@@ -2,13 +2,14 @@
 import os
 
 import boto3
+import psycopg
 import pytest
 import stripe
 
 from app.services import kibana_apm, mixpanel
 from tests.guard import blocked
 
-ZIM_PREFIXES = ("COGNITO_", "KIBANA_", "MIXPANEL_")  # ZIM settings the shared guard doesn't already drop
+ZIM_PREFIXES = ("COGNITO_", "KIBANA_", "MIXPANEL_", "ZIM_DB_", "PG")  # ZIM settings the shared guard doesn't already drop
 
 
 @pytest.fixture(autouse=True)
@@ -31,3 +32,4 @@ def no_real_zim_services(request, monkeypatch):
     monkeypatch.setattr(boto3, "Session", blocked("AWS (boto3.Session)"))
     monkeypatch.setattr(boto3, "client", blocked("AWS (boto3.client)"))
     monkeypatch.setattr(stripe, "StripeClient", blocked("Stripe (StripeClient)"))
+    monkeypatch.setattr(psycopg, "connect", blocked("the ZIM database (psycopg.connect)"))

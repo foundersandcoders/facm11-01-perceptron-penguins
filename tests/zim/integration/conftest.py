@@ -1,4 +1,4 @@
-# Integration tests: real read-only calls to Cognito, Stripe, prod Kibana and Mixpanel through our tools. Run with ./integration_test.sh,
+# Integration tests: real read-only calls to Cognito, Stripe, prod Kibana, Mixpanel and the local ZIM DB copy through our tools. Run with ./integration_test.sh,
 # never ./test.sh.
 # Each run writes a Markdown report to tests/output/ (gitignored: it holds prod data and Kibana links).
 import json
@@ -52,6 +52,18 @@ def skip_without_mixpanel() -> None:
         pytest.skip("Mixpanel not configured: run ./integration_test.sh (loads MIXPANEL_*)")
 
 
+def skip_without_zim_db() -> None:
+    from app.services import zim_db
+    from app.services.pii_vault import PiiVault, current_vault
+    token = current_vault.set(PiiVault())
+    try:
+        zim_db.run("SELECT 1 AS ok")
+    except Exception as e:
+        pytest.skip(f"local prod-testing DB not reachable ({e}): start it and set ZIM_DB_PASSWORD")
+    finally:
+        current_vault.reset(token)
+
+
 def skip_without_stripe() -> None:
     if not settings.stripe_accounts:
         pytest.skip("Stripe not configured: run ./integration_test.sh (loads STRIPE_*)")
@@ -66,6 +78,8 @@ def needs_service(request):
         skip_without_mixpanel()
     elif "cognito_lookup_user" in path:
         skip_without_cognito()
+    elif "db_tool" in path:
+        skip_without_zim_db()
     elif "stripe_" in path:
         skip_without_stripe()
     else:
