@@ -18,6 +18,10 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
+semantic = ["sentence-transformers>=3"]  # embeddings for mixpanel_event_lookup (pulls torch; left out of the Docker image)
+
+[tool.uv]
+default-groups = ["dev", "semantic"]  # ./run.sh and ./test.sh get both
 
 [tool.pytest.ini_options]
 pythonpath = ["."]  # so tests import app.* from the repo root

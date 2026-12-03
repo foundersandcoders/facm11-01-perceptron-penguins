@@ -18,6 +18,8 @@ PII_FIELDS = {
     "nickname": "NAME",
     "address": "ADDRESS",
     "birthdate": "BIRTHDATE",
+    "inviter_name": "NAME",  # mixpanel_top_inviters
+    "inviter_email": "EMAIL",
 }
 # A plain "name" key is only a person's name when the same object also has one of these keys (a Cognito attributes dict
 # has sub and email); otherwise it's e.g. an APM route name or a Mixpanel project name, which must stay readable.

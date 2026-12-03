@@ -110,6 +110,55 @@ def dates(p: dict, days: int, offset_days: int = 0) -> tuple[date, date]:
     return today - timedelta(days=days - 1), today
 
 
+PERIODS = ("today", "yesterday", "last_7_days", "last_30_days", "this_month")
+PROPERTY_INPUT_RE = re.compile(r"^[A-Za-z0-9_$ ]{1,64}\Z")  # a catalogue property name used in a where filter
+
+
+def period_dates(p: dict, period: str) -> tuple[date, date]:
+    """First and last day of a named period in the project's time zone (today included)."""
+    period = (period or "today").strip().lower().replace(" ", "_")
+    today = datetime.now(ZoneInfo(p["tz"])).date()
+    if period == "today":
+        return today, today
+    if period == "yesterday":
+        return today - timedelta(days=1), today - timedelta(days=1)
+    if period == "last_7_days":
+        return today - timedelta(days=6), today
+    if period == "last_30_days":
+        return today - timedelta(days=29), today
+    if period == "this_month":
+        return today.replace(day=1), today
+    raise MixpanelError(f"period must be one of: {', '.join(PERIODS)}")
+
+
+def equals_where(prop: str, value) -> str:
+    """A where filter `properties["prop"] == value` for a catalogue-defined property (never shown, only filtered on)."""
+    if not PROPERTY_INPUT_RE.match(prop or ""):
+        raise MixpanelError(f"bad property name in the catalogue: {prop!r}")
+    if isinstance(value, bool):
+        return f'properties["{prop}"] == {"true" if value else "false"}'
+    if isinstance(value, (int, float)):
+        return f'properties["{prop}"] == {value}'
+    if not EVENT_INPUT_RE.match(str(value)):
+        raise MixpanelError(f"bad filter value in the catalogue for {prop!r}")
+    return f'properties["{prop}"] == "{value}"'
+
+
+def count(p: dict, event: str, start: date, stop: date, where: str | None = None) -> int:
+    """How many times one event fired in production between two days (inclusive): one segmentation query."""
+    event = check_event(event)
+    filters = " and ".join(f"({w})" for w in (prod_where(p), where) if w) or None
+    body = call("segmentation", p, {"event": event, "type": "general", "unit": "day", "from_date": start.isoformat(),
+                                    "to_date": stop.isoformat(), "where": filters})
+    values = body.get("data", {}).get("values") or {}
+    return sum(int(n or 0) for series in values.values() for n in series.values())
+
+
+def segmentation_link(p: dict) -> str:
+    """Where to see a count in Mixpanel (Insights; pick the event and dates there)."""
+    return _ui(p, "insights")
+
+
 def is_failure(event: str) -> bool:
     return bool(FAILURE_RE.search(event))
 

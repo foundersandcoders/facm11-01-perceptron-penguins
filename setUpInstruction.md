@@ -91,7 +91,7 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
    curl -X POST localhost:8000/api/v1/workflows/zim_incident/runs -H 'Content-Type: application/json' \
      -d '{"prompt":"User <email> says they cannot log in. What is wrong and what should support do?"}'
    ```
-   The `answer` has Verdict, Evidence, Likely cause, Support fix, Confidence, Couldn't check and Links (the user's page in the Cognito console; sign in to the ZIM AWS account first).
+   The `answer` is short: Summary (what happened, category, confidence), Facts (UTC timeline, one link each, e.g. the user's page in the Cognito console; sign in to the ZIM AWS account first), Next steps ("needs sign-off" on anything that changes data) and Couldn't check.
 
 - **SSO profile expired?** Run `aws sso login --profile <name>`.
 - **Docker:** the container has no `~/.aws`, so this tool only works when you run the app locally.
@@ -164,7 +164,7 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import apm_s
 
 ### Mixpanel (for `zim_incident`, ZIM staff only)
 
-ZIM's apps send their events to Mixpanel (EU data residency, one project per app). Four read-only tools read **production events only** through Mixpanel's Query API:
+ZIM's apps send their events to Mixpanel (EU data residency, one project per app). Four read-only tools read **production events only** through Mixpanel's Query API, and a fifth looks up what the events mean:
 
 | Tool | Gives |
 |---|---|
@@ -172,6 +172,9 @@ ZIM's apps send their events to Mixpanel (EU data residency, one project per app
 | `mixpanel_events` | Every event in one project with its count, failures first |
 | `mixpanel_event_counts` | One event per day or hour vs the previous period, optionally by app version, platform, provider, plan... |
 | `mixpanel_user_activity` | One user's events (found by email): time, event, app version, platform, provider, plan |
+| `mixpanel_event_lookup` | What events mean, searched by meaning ("charged but no eSIM"): exact names, business meaning, kind, before/after the backend call, caveats, plus the matching business metric. Reads the local catalogue; no Mixpanel queries |
+| `mixpanel_metric` | A business number (plans purchased, discounts used, invite sign-ups...) summed across apps, each part with a link (for `zim_insights`) |
+| `mixpanel_top_inviters` | Who brought in the most new customers through Invite a Friend (names tokenised; for `zim_insights`) |
 
 **Create the service account** (Mixpanel → Organization Settings → Service Accounts → Add):
 
@@ -187,6 +190,31 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import mixpa
 - **Rate limit:** Mixpanel allows 60 queries an hour. The client caches answers for 5 minutes and stops at 50 queries an hour.
 - **Tests:** unit tests run in `./test.sh` (fake Mixpanel); integration tests in `./integration_test.sh -k mixpanel` (about 35 queries of the 60 Mixpanel allows an hour).
 - **Not configured?** The tools return `Error: Mixpanel isn't configured`, and Claude lists Mixpanel under "Couldn't check".
+
+**Event catalogue for `mixpanel_event_lookup` (local only, ZIM staff):**
+- **The file:** `data/mixpanel-semantic.json` holds what each event means (validated by ZIM). `data/` is gitignored, so it never leaves your machine, and teammates without it get `Error: no Mixpanel catalogue`.
+  - Ask a ZIM engineer for a copy.
+  - It is the source of truth for event meanings, so edit it when a meaning changes. The tool picks the change up without a restart.
+- **The model:** embeddings come from `sentence-transformers` (dependency group `semantic`, installed by `uv sync`). The first call downloads `all-MiniLM-L6-v2` (~90 MB) to `~/.cache/huggingface`.
+  - The first call in a process takes about 30 s, while torch and the model load. Later calls are near-instant.
+- **Docker:** the image leaves the `semantic` group out (torch is ~1 GB) and has no `data/`, so the tool returns an error there.
+- **Tests:**
+  - Unit tests use a fake encoder (offline).
+  - `./integration_test.sh -k mixpanel_event_lookup` uses the real model, plus 1 Mixpanel query to check the catalogue against the live zim_app events.
+
+### Business numbers: `zim_insights` (ZIM staff only)
+
+Leadership questions ("how many plans were purchased today?", "who is our top inviter?") go to the `zim_insights` workflow. It answers with a confident number, a "How we got it" sum and source links.
+
+```bash
+curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Type: application/json' \
+  -d '{"prompt": "How many plans were purchased today?"}' | jq -r .answer
+```
+
+- **Needs:** Mixpanel and the local catalogue (above) for every number, plus Stripe for subscriptions and sales (`stripe_sales_summary`, same keys as `stripe_lookup_customer`; needs read access to subscriptions and charges).
+- **Definitions** live in the catalogue's `metrics` section (local only). Change what a number counts there.
+- **Confidence** is in the logs, not the answer: look for `confidence 0.85 (high): ...` lines in the terminal, `tracelogs/zim_insights/` and LangSmith.
+- **Tests:** `./test.sh` (fakes); `./integration_test.sh -k "metric or inviters or sales_summary"` (real Mixpanel and Stripe, read-only).
 
 ## 3. LangSmith (optional: monitoring and debugging)
 

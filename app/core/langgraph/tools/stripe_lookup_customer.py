@@ -113,7 +113,11 @@ def _subscription(acct: str, s, product_names: dict[str, str] | None = None) -> 
         "current_period_start": _when((item or {}).get("current_period_start") or s.get("current_period_start")),
         "current_period_end": _when((item or {}).get("current_period_end") or s.get("current_period_end")),
         "cancel_at_period_end": s.get("cancel_at_period_end"),
+        "cancel_at": _when(s.get("cancel_at")),  # when a scheduled cancel takes effect
         "canceled_at": _when(s.get("canceled_at")),
+        "ended_at": _when(s.get("ended_at")),
+        # cancellation_requested (user/support), payment_failed or payment_disputed; None on old API versions
+        "cancellation_reason": (s.get("cancellation_details") or {}).get("reason"),
         "latest_invoice": _id(s.get("latest_invoice")),
         "link": _link(acct, s, f"subscriptions/{s['id']}"),
     }

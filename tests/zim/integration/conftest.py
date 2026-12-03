@@ -56,14 +56,14 @@ def skip_without_stripe() -> None:
 
 @pytest.fixture(autouse=True)
 def needs_service(request):
-    """Skip a test whose service isn't configured, by its folder (cognito_lookup_user/, stripe_lookup_customer/,
+    """Skip a test whose service isn't configured, by its folder (cognito_lookup_user/, stripe_*/,
     mixpanel_*/, else APM)."""
     path = str(request.node.path)
     if "mixpanel_" in path:
         skip_without_mixpanel()
     elif "cognito_lookup_user" in path:
         skip_without_cognito()
-    elif "stripe_lookup_customer" in path:
+    elif "stripe_" in path:
         skip_without_stripe()
     else:
         skip_without_kibana()

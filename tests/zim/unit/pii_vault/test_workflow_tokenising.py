@@ -50,7 +50,7 @@ def workflow(monkeypatch, tmp_path):
     ]
     monkeypatch.setattr(graph, "make_model", lambda tools, name=None: FakeClaude(responses=replies))
     monkeypatch.setattr(settings, "tracelog_dir", str(tmp_path))
-    return Workflow(name="pii_test", state_schema=AgentState, tools=[lookup_person], prompt="")
+    return Workflow(name="pii_test", state_schema=AgentState, tools=[lookup_person], prompt="", tokenise_pii=True)  # opt-in since PR #6
 
 
 def _run(workflow):

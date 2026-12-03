@@ -16,7 +16,10 @@ def test_maps_fields_and_link(mod):
         "current_period_start": "2023-11-14T22:13:20+00:00",
         "current_period_end": "2023-12-14T22:13:20+00:00",
         "cancel_at_period_end": False,
+        "cancel_at": None,
         "canceled_at": None,
+        "ended_at": None,
+        "cancellation_reason": None,
         "latest_invoice": "in_1",
         "link": "https://dashboard.stripe.com/acct_Z/subscriptions/sub_1",
     }
@@ -75,3 +78,25 @@ def test_one_off_price_has_no_interval(mod):
     s["items"]["data"][0]["price"]["recurring"] = None
     out = mod._subscription("acct_Z", s)
     assert out["interval"] is None and out["amount"] == 1299
+
+
+def test_scheduled_cancel(mod):
+    sub = {**copy.deepcopy(SUBSCRIPTION), "status": "active", "cancel_at_period_end": True, "cancel_at": 1702592000,
+           "cancellation_details": {"reason": "cancellation_requested", "comment": None, "feedback": None}}
+    out = mod._subscription("acct_Z", sub)
+    assert out["cancel_at"] == "2023-12-14T22:13:20+00:00" and out["cancellation_reason"] == "cancellation_requested"
+    assert out["ended_at"] is None
+
+
+def test_ended_by_failed_payment(mod):
+    sub = {**copy.deepcopy(SUBSCRIPTION), "status": "canceled", "canceled_at": 1700000000, "ended_at": 1700000000,
+           "cancellation_details": {"reason": "payment_failed"}}
+    out = mod._subscription("acct_Z", sub)
+    assert out["cancellation_reason"] == "payment_failed" and out["ended_at"] == "2023-11-14T22:13:20+00:00"
+
+
+def test_no_cancellation_details_on_old_api(mod):
+    sub = copy.deepcopy(SUBSCRIPTION)
+    sub.pop("cancellation_details", None)
+    sub["cancellation_details"] = None
+    assert mod._subscription("acct_Z", sub)["cancellation_reason"] is None

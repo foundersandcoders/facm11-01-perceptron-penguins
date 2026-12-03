@@ -38,6 +38,10 @@ tests/output/
 doc_intel_inbox/*
 !doc_intel_inbox/.gitkeep
 
+# Local-only data (e.g. data/mixpanel-semantic.json, ZIM's Mixpanel event catalogue) never leaves this machine; only the empty folder is tracked
+data/*
+!data/.gitkeep
+
 # Editor / OS
 .DS_Store
 .idea/

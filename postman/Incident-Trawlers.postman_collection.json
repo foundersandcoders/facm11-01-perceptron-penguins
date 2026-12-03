@@ -77,6 +77,18 @@
       ] } }]
     },
     {
+      "name": "Run zim_insights: plans purchased today",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"How many plans were purchased today?\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_insights/runs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
       "name": "Run zim_incident",
       "request": {
         "method": "POST",
