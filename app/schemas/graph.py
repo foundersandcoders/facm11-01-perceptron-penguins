@@ -26,8 +26,11 @@ class ZimState(AgentState):
     kibana_logs: Annotated[list[str], operator.add]
 
 
-# Where a document is in the doc intel pipeline; each later step moves it forward one stage.
-DocStatus = Literal["discovered", "read", "classified", "routed", "failed"]
+# Where a document is in the doc intel pipeline: classified by triage, processed by its handler, or failed.
+DocStatus = Literal["classified", "processed", "failed"]
+
+# Which rakesh_doc_intel handler extracts a document's fields; all handlers live inside that workflow.
+DocHandler = Literal["incident", "invoice", "log", "contract", "unknown"]
 
 
 class DocumentRecord(TypedDict, total=False):
@@ -39,7 +42,8 @@ class DocumentRecord(TypedDict, total=False):
     status: DocStatus
     content_type: str  # what the content is, e.g. "incident report", "invoice", "log"
     summary: str  # one line
-    suggested_workflow: str | None  # a name in WORKFLOWS, or None if nothing fits
+    handler: DocHandler  # which rakesh_doc_intel handler processes it
+    extracted: dict  # the fields its handler pulled out, e.g. {"amount": "4,800.00 GBP"}
     error: str | None  # why this file failed, when status is "failed"
 
 

@@ -40,6 +40,7 @@ Incident-Trawlers/
       llm.py                #   make_model(tools)
       trace_logger.py       #   TraceLogger + log()
     workflows/              #   one config file per workflow + WORKFLOWS registry
+      rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
   tracelogs/                # gitignored, one Markdown file per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored)
@@ -124,8 +125,21 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`              |
 | A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`             |
 
+## rakesh_doc_intel: a workflow with its own tools
+
+Each teammate owns a workflow and shares only the harness. `rakesh_doc_intel` is a package (`app/workflows/rakesh_doc_intel/`), not a single file, so its tools live with it instead of in the shared `tools/`. No other workflow can see them, and they can't see anything outside `doc_intel_inbox/` (`inbox.py` checks every path).
+
+| Tool              | Does                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `list_inbox`      | Lists every file in the inbox, skipping dotfiles and `_digest.md`                              |
+| `read_document`   | Reads one text file; binary files return `Error:`                                              |
+| `record_document` | Returns `Command(update=...)` to save a `DocumentRecord` into `documents` (the reducer merges) |
+| `write_digest`    | Writes `doc_intel_inbox/_digest.md`, the only file the workflow writes                         |
+
+One run: **triage** (read, pick a handler, status `classified`) → **handle** (the handler's fields go into `extracted`, status `processed`) → **intel** (link documents across the inbox) → **digest**. The handlers (`incident`, `invoice`, `log`, `contract`, `unknown`) are listed in `HANDLERS` in `workflow.py`; add a handler there and to `DocHandler` in `app/schemas/graph.py`.
+
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
 - `zim_incident` has only `read_file` and `run_shell`, and nothing fills `ZimState`'s extra fields yet.
-- `rakesh_doc_intel` only suggests a next workflow in its answer; nothing routes files to it yet, binary files (PDF, images) are classified by name only, and nothing fills `RAK_doc_intel_state`'s `documents`/`errors` yet.
+- `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.
