@@ -24,7 +24,7 @@ class Workflow:
     model_name: str | None = None  # None = settings.default_model
     recursion_limit: int | None = None  # None = settings.recursion_limit
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
-    tokenise_pii: bool = True  # Claude, trace files and the answer see tokens; real values only go to LangSmith
+    tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
 
     def build(self):
         """Compile this workflow's graph."""
