@@ -33,6 +33,7 @@ def mixpanel_setup(monkeypatch):
     """
     def configure(responses: dict, projects: dict | None = None, user: str = "sa-user", secret: str = "sa-secret"):
         calls: list[tuple[str, str, dict]] = []
+        monkeypatch.setattr(mixpanel, "ENABLED", True)  # offline fake only: the real switch stays off
         monkeypatch.setattr(mixpanel.settings, "mixpanel_service_account_username", user)
         monkeypatch.setattr(mixpanel.settings, "mixpanel_service_account_secret", secret)
         monkeypatch.setattr(mixpanel.settings, "mixpanel_api_host", HOST)

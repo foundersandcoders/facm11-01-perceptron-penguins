@@ -1,4 +1,5 @@
-# Tool: read-only timeline of one user's Mixpanel events, found by email; identity never returned, only app context.
+# Tool: read-only timeline of one user's Mixpanel events, found by email, with their ids and app context. Personal values
+# (email, distinct/device ids, city) are tokenised by the PII vault before Claude sees them.
 # If you change this file, also check app/services/mixpanel.py. Unit tests: tests/zim/unit/mixpanel_user_activity/; integration: tests/zim/integration/mixpanel_*/.
 import json
 from datetime import datetime, timezone
@@ -10,6 +11,9 @@ from app.services import mixpanel as mp
 from ._common import event_names
 
 MAX_EVENTS = 100
+MAX_DAYS = 365
+# Who and where, shown per event next to SAFE_PROPERTIES (the vault tokenises the ids).
+IDENTITY_PROPERTIES = ("distinct_id", "$distinct_id", "$device_id", "$user_id", "$city", "$region")
 # The event used to find a user (every active user fires it), first one the project has; else its first event name.
 LOOKUP_EVENTS = ("App Session Started", "Login", "Navigate to Login", "[Auto] Page View")
 
@@ -37,7 +41,7 @@ def _when(ts) -> str | None:
 
 def user_activity(email: str, days: int = 14, project: str | None = None) -> dict:
     email = mp.check_email(email)
-    days = max(1, min(int(days), 90))
+    days = max(1, min(int(days), MAX_DAYS))
     names = [mp.project(project)["name"]] if project else mp.project_names()
     found, errors = [], []
     for name in names:
@@ -59,14 +63,17 @@ def user_activity(email: str, days: int = 14, project: str | None = None) -> dic
             events.sort(key=lambda e: e.get("properties", {}).get("time") or 0, reverse=True)
             timeline = [{"time": _when(e.get("properties", {}).get("time")),
                          "event": mp.group_label(e.get("event", "")), "failure": mp.is_failure(e.get("event", "")),
-                         **mp.safe_props(e.get("properties", {}))} for e in events[:MAX_EVENTS]]
+                         **mp.safe_props(e.get("properties", {})),
+                         **{k: e["properties"][k] for k in IDENTITY_PROPERTIES
+                            if e.get("properties", {}).get(k) not in (None, "")}} for e in events[:MAX_EVENTS]]
             found.append({
-                "project": name, "from": start.isoformat(), "to": stop.isoformat(),
+                "project": name, "email": email, "distinct_id": distinct_id, "from": start.isoformat(),
+                "to": stop.isoformat(),
                 "last_event": timeline[0]["time"] if timeline else None,
                 "events_in_window": len(events), "failures_in_window": sum(1 for e in timeline if e["failure"]),
                 "timeline": timeline, "truncated": len(events) > MAX_EVENTS, "link": mp.profile_link(p, distinct_id),
             })
-    result = {"profiles_found": len(found), "note": "times are UTC; newest first; email, name and ids are never shown",
+    result = {"profiles_found": len(found), "note": "times are UTC; newest first",
               "profiles": found}
     if not found:
         result["note"] = ("no Mixpanel user with that email active in this window: they may not have opened the app in "
@@ -79,10 +86,10 @@ def user_activity(email: str, days: int = 14, project: str | None = None) -> dic
 @tool
 def mixpanel_user_activity(email: str, days: int = 14, project: str | None = None) -> str:
     """What one user did in the ZIM apps (read-only, from Mixpanel): finds them by profile email among users active in
-    the last `days` in every project (or just `project`) and returns their events for the last `days` (max 90), newest first (up to 100): time (UTC), event,
-    failure flag, app version, platform, OS, provider, plan and payment method. Shows what they tried just before a
-    failure (e.g. Purchase Failed after Plan Selected on an old app version). The email, name and ids are never
-    returned. Returns JSON with a Mixpanel profile link."""
+    the last `days` in every project (or just `project`) and returns their events for the last `days` (max 365), newest
+    first (up to 100): time (UTC), event, failure flag, app version, platform, OS, provider, plan, payment method,
+    distinct/device id and city. Shows what they tried just before a failure (e.g. Purchase Failed after Plan Selected
+    on an old app version). Returns JSON with a Mixpanel profile link."""
     try:
         return json.dumps(user_activity(email, days, project), indent=1)
     except (mp.MixpanelNotConfiguredError, mp.MixpanelError) as e:

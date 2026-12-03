@@ -1,5 +1,4 @@
 # Integration: stripe_lookup_customer against every real ZIM Stripe account (read-only), for "I paid but can't see my plan".
-import json
 
 import pytest
 import stripe
@@ -12,7 +11,7 @@ from tests.zim.integration.conftest import account_email, masked, show
 
 def test_paid_but_no_plan():
     """Ticket: "I paid but can't see my plan." Support searches every Stripe account by email. Each key must work (no
-    'not configured' / revoked / missing permission), and whatever is found must be masked and linked to its own account."""
+    'not configured' / revoked / missing permission), and whatever is found must be this customer and linked to its own account."""
     email = account_email()
     results = find_stripe_evidence(email)
     assert {r["account"] for r in results} == set(settings.stripe_accounts)
@@ -21,16 +20,14 @@ def test_paid_but_no_plan():
     assert not problems, "Stripe keys need fixing in 1Password / Stripe:\n" + "\n".join(problems)
 
     text = stripe_lookup_customer.invoke({"email": email})
-    local = email.split("@", 1)[0]
-    assert f"{local}@" not in text.lower(), "the full email reached the tool output"
-    for banned in ("hosted_invoice_url", "billing_details", "\"address\"", "\"name\""):
+    for banned in ("hosted_invoice_url", "billing_details", "\"address\""):
         assert banned not in text, f"{banned} reached the tool output"
 
     lines = []
     for r in results:
         for c in r["customers"]:
             shown = c["customer"]["email"]
-            assert shown is None or "***@" in shown, f"customer email not masked: {shown[:1]}…"
+            assert shown is None or shown.lower() == email.lower(), "a different customer's email came back"
             links = [c["customer"]["link"]] + [x["link"] for k in ("subscriptions", "charges", "invoices") for x in c[k]]
             assert all(f"dashboard.stripe.com/{r['account_id']}/" in link for link in links), links
             subs = ", ".join(f"{s['product']} {s['status']}" for s in c["subscriptions"]) or "no subscriptions"

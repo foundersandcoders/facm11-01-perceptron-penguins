@@ -49,6 +49,6 @@ def test_a_broken_account_does_not_hide_the_others(stripe_setup, logged):
 
 def test_errors_are_text(stripe_setup, logged):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {})})
-    assert stripe_sales_summary.invoke({"period": "decade"}).startswith("Error: period must be")
+    assert stripe_sales_summary.invoke({"period": "decade"}).startswith("Error: couldn't understand the period")
     assert stripe_sales_summary.invoke({"account": "nope"}).startswith("Error: unknown Stripe account 'nope'")
     assert json.loads(stripe_sales_summary.invoke({"period": "this_month"}))["totals"]["new_subscriptions"] == 0

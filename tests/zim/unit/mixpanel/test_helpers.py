@@ -37,11 +37,9 @@ def test_failure_events():
         assert not mp.is_failure(name), name
 
 
-def test_promo_code_events_collapse_and_never_show_the_code():
-    groups = mp.group_event_names(["DISCOUNT_PURCHASE_ALICE", "DISCOUNT_PURCHASE_ZIM5", "Login"])
-    assert groups == {"DISCOUNT_PURCHASE_<code>": ["DISCOUNT_PURCHASE_ALICE", "DISCOUNT_PURCHASE_ZIM5"],
-                      "Login": ["Login"]}
-    assert mp.group_label("discount_purchase_bob") == "discount_purchase_<code>"
+def test_promo_code_events_show_the_code():
+    groups = mp.group_event_names(["DISCOUNT_PURCHASE_ZIM5", "Login"])
+    assert groups == {"DISCOUNT_PURCHASE_ZIM5": ["DISCOUNT_PURCHASE_ZIM5"], "Login": ["Login"]}
 
 
 def test_event_names_are_masked():

@@ -25,13 +25,15 @@ class Workflow:
     recursion_limit: int | None = None  # None = settings.recursion_limit
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
+    reveal_pii_in_answer: bool = False  # with tokenise_pii: the API answer gets real values back (Claude and logs don't)
 
     def build(self):
         """Compile this workflow's graph."""
         return build_agent(self.state_schema, self.tools, self.model_name, tokenise=self.tokenise_pii)
 
     async def run(self, prompt: str | None = None) -> tuple[dict, TraceLogger]:
-        """Run the workflow to END, logging every step, and return the final state (tokenised answer) and its trace.
+        """Run the workflow to END, logging every step, and return the final state (tokenised answer, plus a real-value
+        "answer" when reveal_pii_in_answer is on) and its trace.
 
         Traced to LangSmith as a parent run (id = langsmith_run_id) whose input is the real prompt and whose output is
         the real answer and the token map; the graph run under it, like everything else, only has tokens.
@@ -96,4 +98,7 @@ class Workflow:
             current_trace.reset(token)
 
         trace.finish(final_state)
+        if vault and self.reveal_pii_in_answer and final_state.get("messages"):
+            # after the trace is written, so only the caller of the API sees real values
+            final_state = {**final_state, "answer": vault.detokenise(final_state["messages"][-1].text)}
         return final_state, trace

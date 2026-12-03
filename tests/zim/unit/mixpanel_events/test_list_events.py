@@ -1,4 +1,4 @@
-# Unit tests for mixpanel_events (list_events + the @tool): failures first, promo codes collapsed, empty projects, errors as text.
+# Unit tests for mixpanel_events (list_events + the @tool): failures first, promo codes shown one row each, empty projects, errors as text.
 import json
 
 from app.core.langgraph.tools.mixpanel_tool import mixpanel_events
@@ -13,16 +13,16 @@ COUNTS = body({"Login": series(d01=100, d02=50), "Purchase Failed": series(d01=3
 def test_failures_first_then_by_count(mixpanel_setup):
     mixpanel_setup({"/api/query/events/names": NAMES, "/api/query/events": COUNTS})
     rows = list_events("zim_app")["events"]
-    assert [r["event"] for r in rows] == ["Purchase Canceled", "Purchase Failed", "Login", "DISCOUNT_PURCHASE_<code>"]
+    assert [r["event"] for r in rows] == ["Purchase Canceled", "Purchase Failed", "Login", "DISCOUNT_PURCHASE_ZIM5",
+                                          "DISCOUNT_PURCHASE_ALICE"]
     assert rows[0] == {"event": "Purchase Canceled", "count": 9, "failure": True}
 
 
-def test_promo_codes_are_one_row_without_the_codes(mixpanel_setup):
+def test_promo_codes_are_one_row_each_with_the_code(mixpanel_setup):
     mixpanel_setup({"/api/query/events/names": NAMES, "/api/query/events": COUNTS})
-    result = list_events("zim_app")
-    promo = [r for r in result["events"] if r["event"] == "DISCOUNT_PURCHASE_<code>"][0]
-    assert promo == {"event": "DISCOUNT_PURCHASE_<code>", "count": 6, "failure": False, "names": 2}
-    assert "ALICE" not in json.dumps(result)
+    rows = {r["event"]: r for r in list_events("zim_app")["events"]}
+    assert rows["DISCOUNT_PURCHASE_ZIM5"] == {"event": "DISCOUNT_PURCHASE_ZIM5", "count": 5, "failure": False}
+    assert rows["DISCOUNT_PURCHASE_ALICE"]["count"] == 1
 
 
 def test_asks_for_every_name_in_one_counts_call(mixpanel_setup):

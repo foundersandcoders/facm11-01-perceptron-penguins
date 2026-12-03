@@ -1,4 +1,4 @@
-# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe, Kibana APM, Mixpanel and its event catalogue; the guide is a system prompt so it applies to any custom prompt.
+# ZIM incident workflow: login/payment triage + incident summary from Cognito, Stripe and Kibana APM (Mixpanel is switched off); the guide is a system prompt so it applies to any custom prompt.
 from app.core.langgraph import Workflow
 from app.core.langgraph.tools import (
     apm_endpoints,
@@ -6,11 +6,6 @@ from app.core.langgraph.tools import (
     apm_errors,
     apm_service_health,
     cognito_lookup_user,
-    mixpanel_event_counts,
-    mixpanel_event_lookup,
-    mixpanel_events,
-    mixpanel_failures_overview,
-    mixpanel_user_activity,
     stripe_lookup_customer,
 )
 from app.schemas.graph import ZimState
@@ -37,7 +32,8 @@ cancellation_reason, charges (refunds, disputes, failure_code) and invoices.
 they called, and apm_errors(user_sub=<sub>, minutes=...) shows their activity and failed requests per route and status. \
 Pick a window that covers the incident (e.g. 43200 = 30 days back from the purchase or complaint); pass end when the \
 message or Stripe gives a time.
-4. App: mixpanel_user_activity(email, days=...) shows what they did in the app (days=90 for subscription issues).
+4. App: Mixpanel is switched off, so there is no app-event evidence. Any playbook row that needs a Mixpanel event \
+goes under Couldn't check ("app events: Mixpanel not available").
 5. Timeline: put the evidence in one list in UTC, oldest first, each with its system and link.
 6. Classify with the playbook below and give the deadline when one matters (e.g. the next renewal = current_period_end).
 
@@ -57,13 +53,8 @@ sub). APM counts only 5xx as failures, so 401/403/404 show 0% failure_rate: alwa
 as HOOK /stripe/<event> routes. SQS handlers (zim-provider-connector type "cli", zim-timeseries type "custom") often \
 record no failures; in apm_service_health judge them by background_now vs background_1d_earlier.
 - For any error group you cite, call apm_error_detail and give the top app frame's file:line.
-- Mixpanel (prod events only; projects zim_app, sbb_app, zim_b2b, softbank_webapp, akwaabasim) identifies app users by \
-their zim-api user id, so look users up by email. Failure events carry no reason: find it in Stripe (declines) and APM \
-(5xx/401) at the same time. Days are in each project's time zone; convert to UTC.
-- mixpanel_event_lookup(question, project) tells you what our Mixpanel events mean and their exact names (searched by \
-meaning; no Mixpanel queries). Use it at any step: before reading or counting events, to learn what a flow records, or \
-what a missing event does or doesn't prove (e.g. app Login fires before the session call; Purchase Canceled is the user \
-closing the sheet, not an error).
+- Mixpanel is switched off: you have no Mixpanel tools. Where a playbook below mentions a Mixpanel event, judge from \
+Stripe and APM and say the app events couldn't be checked.
 
 ## Playbooks (finding -> likely cause -> support fix)
 
@@ -132,13 +123,12 @@ closing the sheet, not an error).
 | Inviter reward missing | The friend's order isn't completed yet | Check the friend's purchase |
 
 ### Many users (an incident, not one customer)
-Start with mixpanel_failures_overview and apm_service_health, then apm_errors(service=...) around the time and \
+Start with apm_service_health, then apm_errors(service=...) around the time and \
 apm_error_detail on the main group.
 | Finding | Likely cause | Support fix |
 |---|---|---|
 | apm_service_health failure rate or latency well above 1d earlier | Outage | Escalate as an incident |
 | Slow endpoint (apm_endpoints sort="latency"), no errors | Performance problem | Known and slow, not broken; escalate with the link |
-| mixpanel_failures_overview spike | Many users hit the same failure | Drill in with mixpanel_event_counts(breakdown="App Version" / "provider" / "Platform"); one value standing out points to the cause |
 | Old App Version fails, latest doesn't | Bug fixed in a newer release | Ask users to update |
 
 ## Answer
@@ -156,19 +146,19 @@ Only use links the tools returned; never make one up. Don't repeat phone numbers
 a token or SSO, the AWS SSO login has expired (fix: aws sso login --sso-session zim). Never guess account details you \
 didn't get from a tool."""
 
-# Investigate a ZIM incident with Cognito, Stripe, Kibana APM and Mixpanel (all read-only).
+# Investigate a ZIM incident with Cognito, Stripe and Kibana APM (all read-only).
 # No run_shell or read_file: this workflow reads attacker-influenced text (e.g. a Cognito name) next to prod credentials,
 # so it only gets the read-only lookup tools; an injected "read ~/.aws/..." has nothing to call.
 WORKFLOW = Workflow(
     name="zim_incident",
     state_schema=ZimState,
-    tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints,
-           mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity,
-           mixpanel_event_lookup],
+    # No mixpanel_* tools: Mixpanel is switched off (app/services/mixpanel.py ENABLED) at ZIM's request.
+    tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints],
     system_prompt=SYSTEM_PROMPT,
-    tokenise_pii=True,  # opt-in since main's PR #6: Claude, trace files and the answer see tokens, never customer PII
+    tokenise_pii=True,  # opt-in since main's PR #6: Claude and trace files see tokens, never customer PII
+    reveal_pii_in_answer=True,  # staff asking via the API / Zimmer get real names and emails back
     prompt=(
-        "Investigate this ZIM incident: look the user up in Cognito, Stripe, Kibana APM and Mixpanel, "
+        "Investigate this ZIM incident: look the user up in Cognito, Stripe and Kibana APM, "
         "build a UTC timeline, classify it with the playbooks and say which evidence you couldn't get."
     ),
     initial_state={  # ZimState fields start empty

@@ -3,7 +3,7 @@ import json
 
 import stripe
 
-from .conftest import EMAIL, MASKED_EMAIL, PII, full_account
+from .conftest import ADDRESS, CARD_LAST4, EMAIL, URL_TOKEN, full_account
 
 
 def test_returns_json_per_account(mod, stripe_setup):
@@ -12,10 +12,10 @@ def test_returns_json_per_account(mod, stripe_setup):
     assert out[0]["account"] == "zim" and out[0]["customers"][0]["customer"]["id"] == "cus_1"
 
 
-def test_no_customer_anywhere_is_plain_text_with_masked_email(mod, stripe_setup):
+def test_no_customer_anywhere_is_plain_text(mod, stripe_setup):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
     out = mod.stripe_lookup_customer.invoke({"email": EMAIL})
-    assert out == f"No Stripe customer for {MASKED_EMAIL} in account(s): zim, akwaaba"
+    assert out == f"No Stripe customer for {EMAIL} in account(s): zim, akwaaba"
 
 
 def test_errors_are_shown_as_json_not_hidden_as_not_found(mod, stripe_setup):
@@ -27,7 +27,7 @@ def test_errors_are_shown_as_json_not_hidden_as_not_found(mod, stripe_setup):
 def test_account_argument(mod, stripe_setup):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", full_account()), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
     out = mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": "akwaaba"})
-    assert out == "No Stripe customer for a***@b.com in account(s): akwaaba"
+    assert out == "No Stripe customer for a@b.com in account(s): akwaaba"
 
 
 def test_not_configured_is_an_error_string(mod, stripe_setup):
@@ -56,7 +56,7 @@ def test_api_connection_error_is_reported(mod, stripe_setup):
 def test_empty_account_searches_all(mod, stripe_setup):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
     assert mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": ""}) == \
-        "No Stripe customer for a***@b.com in account(s): zim, akwaaba"
+        "No Stripe customer for a@b.com in account(s): zim, akwaaba"
 
 
 def test_blank_email_is_an_error_without_calling_stripe(mod, stripe_setup):
@@ -65,12 +65,12 @@ def test_blank_email_is_an_error_without_calling_stripe(mod, stripe_setup):
     assert clients == {}
 
 
-def test_output_has_no_pii(mod, stripe_setup):
+def test_output_has_no_card_address_or_public_link(mod, stripe_setup):
     data = full_account()
     data["charges"] = [{**data["charges"][0], "disputed": True, "amount_refunded": 500}]
     stripe_setup({"zim": ("acct_Z", "rk_test_z", data)})
     out = mod.stripe_lookup_customer.invoke({"email": EMAIL})
-    for secret in PII:
+    for secret in (ADDRESS, CARD_LAST4, URL_TOKEN, "exp_year"):
         assert secret not in out
 
 

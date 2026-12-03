@@ -1,4 +1,4 @@
-# Shared read-only client for Mixpanel's Query API (EU), used by the mixpanel_* tools: allow-listed paths, prod events only, masked output, a cache and query budget (Mixpanel allows 60 queries an hour).
+# Shared read-only client for Mixpanel's Query API (EU), used by the mixpanel_* tools: every read report (no writes), prod events only, any date range, a cache and a per-project query budget (Mixpanel allows 60 queries an hour per project).
 # If you change this file, update the tools in app/core/langgraph/tools/mixpanel_tool/. Unit tests: tests/zim/unit/mixpanel/ and the mixpanel_* folders; integration: tests/zim/integration/mixpanel_*/.
 import json
 import re
@@ -11,37 +11,52 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from app.core.config import settings
+from app.services import periods
 from app.services.kibana_apm import mask_text
 
-TIMEOUT = 30  # seconds per Mixpanel call (segmentation over 60 days can be slow)
-BUDGET = 50  # queries per rolling hour this process may send; Mixpanel's limit is 60, so leave room for people
+# Switched off on 2026-12-05 after Mixpanel restricted our service account (403 "ingestion only"), and at ZIM's request
+# so the company account isn't put at risk. While False, call() refuses before any network request. Turning it back on
+# needs ZIM's OK first, then add the tools back to the workflows.
+ENABLED = False
+TIMEOUT = 60  # seconds per Mixpanel call (segmentation over a year can be slow)
+BUDGET = 55  # queries per project per rolling hour this process may send; Mixpanel's limit is 60 per project
 CACHE_SECONDS = 300  # same query within 5 minutes -> cached answer (doesn't count against the budget)
 NAMES_CACHE_SECONDS = 3600  # the event list barely changes
 
-# Every Query API path the tools may call, all GET reads. The service account is Consumer (read-only) as well; Consumer
-# can't use the Engage (profiles) API, so a user is found by email through segmentation's user["$email"] filter.
+# Every Query API path the tools may call: all GET reads, so nothing can be written. The service account is Consumer
+# (read-only) as well; Consumer can't use the Engage (profiles) API, so a user is found through segmentation's
+# user["$email"] filter.
 PATHS = {
     "events_names": ("GET", "/api/query/events/names"),  # event names seen in the last 31 days
     "events": ("GET", "/api/query/events"),  # counts per day for a list of events (no property filter)
     "segmentation": ("GET", "/api/query/segmentation"),  # one event's counts, with a where filter and a breakdown
+    "segmentation_sum": ("GET", "/api/query/segmentation/sum"),  # sum of a numeric property (e.g. revenue)
+    "segmentation_average": ("GET", "/api/query/segmentation/average"),  # average of a numeric property
+    "events_properties": ("GET", "/api/query/events/properties"),  # one event's counts per value of a property
+    "events_properties_top": ("GET", "/api/query/events/properties/top"),  # an event's most common properties
+    "events_properties_values": ("GET", "/api/query/events/properties/values"),  # a property's most common values
+    "funnels": ("GET", "/api/query/funnels"),  # a saved funnel's conversion (funnel_id)
+    "funnels_list": ("GET", "/api/query/funnels/list"),  # the saved funnels
+    "retention": ("GET", "/api/query/retention"),  # how many come back after a first event
+    "insights": ("GET", "/api/query/insights"),  # a saved Insights report (bookmark_id)
     "stream": ("GET", "/api/query/stream/query"),  # one user's events (activity feed; Mixpanel says "maintenance mode")
 }
 
 # Values of the environment property that mean "not production"; everything else (including unset) counts as prod.
 NON_PROD = ("local", "development", "dev", "staging", "test")
-# The only event properties the tools return or break down by: app context, never identity, location or free text.
+# The app-context properties a user timeline always shows (identity and location come too, see user_activity).
 SAFE_PROPERTIES = ("App Version", "$app_version_string", "Platform", "$os", "$os_version", "provider",
                    "payment_method", "plan_name", "purchase_type", "mp_country_code", "$model", "$browser")
 # Failure events: failed/rejected/error..., and a cancelled purchase. Not "Invite to Login Declined" (a choice) or
 # "plan_cancellation_feedback_submitted" (a survey).
 FAILURE_RE = re.compile(r"fail|reject|error|denied|invalid|timeout|timed out|purchase cancel", re.I)
-# Promo-code events: one event name per code, and some codes are people's first names, so never list them one by one.
+# Promo-code events: one event name per code (DISCOUNT_PURCHASE_<code>); the code is shown, and metrics add them up.
 PER_CODE_EVENT_RE = re.compile(r"^(DISCOUNT_PURCHASE)_.+", re.I)
 EMAIL_INPUT_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\Z")
 EVENT_INPUT_RE = re.compile(r'^[^"\\\n]{1,255}\Z')  # an event name: no quotes or backslashes (they'd end the filter)
 
 _cache: dict[str, tuple[float, object]] = {}
-_sent: deque[float] = deque()  # send times in the last hour, for the budget
+_sent: dict[int, deque[float]] = {}  # project id -> send times in the last hour, for the budget
 
 
 class MixpanelNotConfiguredError(Exception):
@@ -90,10 +105,11 @@ def check_event(event: str) -> str:
 
 
 def check_property(prop: str | None) -> str | None:
+    """Any event property name (e.g. "plan_name", "$city", "shareCode"); no quotes or backslashes."""
     if prop is None or prop == "":
         return None
-    if prop not in SAFE_PROPERTIES:
-        raise MixpanelError(f"breakdown must be one of: {', '.join(SAFE_PROPERTIES)}")
+    if not PROPERTY_INPUT_RE.match(prop):
+        raise MixpanelError("breakdown must be a property name (no quotes); see mixpanel_events or the catalogue")
     return prop
 
 
@@ -110,25 +126,15 @@ def dates(p: dict, days: int, offset_days: int = 0) -> tuple[date, date]:
     return today - timedelta(days=days - 1), today
 
 
-PERIODS = ("today", "yesterday", "last_7_days", "last_30_days", "this_month")
-PROPERTY_INPUT_RE = re.compile(r"^[A-Za-z0-9_$ ]{1,64}\Z")  # a catalogue property name used in a where filter
+PROPERTY_INPUT_RE = re.compile(r'^[^"\\\n]{1,128}\Z')  # a property name used in a filter or breakdown
 
 
 def period_dates(p: dict, period: str) -> tuple[date, date]:
-    """First and last day of a named period in the project's time zone (today included)."""
-    period = (period or "today").strip().lower().replace(" ", "_")
-    today = datetime.now(ZoneInfo(p["tz"])).date()
-    if period == "today":
-        return today, today
-    if period == "yesterday":
-        return today - timedelta(days=1), today - timedelta(days=1)
-    if period == "last_7_days":
-        return today - timedelta(days=6), today
-    if period == "last_30_days":
-        return today - timedelta(days=29), today
-    if period == "this_month":
-        return today.replace(day=1), today
-    raise MixpanelError(f"period must be one of: {', '.join(PERIODS)}")
+    """First and last day of any period ("today", "Q1 2026", "2026-01-01..2026-03-31") in the project's time zone."""
+    try:
+        return periods.period_dates(period, p["tz"])
+    except periods.PeriodError as e:
+        raise MixpanelError(str(e)) from None
 
 
 def equals_where(prop: str, value) -> str:
@@ -164,13 +170,12 @@ def is_failure(event: str) -> bool:
 
 
 def group_label(name: str) -> str:
-    """The name to show: per-code promo events become 'DISCOUNT_PURCHASE_<code>', everything else is masked."""
-    m = PER_CODE_EVENT_RE.match(name)
-    return f"{m.group(1)}_<code>" if m else mask_text(name)
+    """The name to show (secrets masked; promo codes shown as they are)."""
+    return mask_text(name)
 
 
 def group_event_names(names: list[str]) -> dict[str, list[str]]:
-    """Display name -> real event names, so the per-code promo events collapse into one row."""
+    """Display name -> real event names."""
     groups: dict[str, list[str]] = {}
     for name in names:
         groups.setdefault(group_label(name), []).append(name)
@@ -189,7 +194,8 @@ def _http(method: str, path: str, params: dict):
         raise MixpanelError("Mixpanel login refused (401): check MIXPANEL_SERVICE_ACCOUNT_USERNAME/SECRET in 1Password "
                             "(the service account may have expired)")
     if response.status_code == 403:
-        raise MixpanelError(f"Mixpanel refused (403 on {path}): the service account has no access to this project or call")
+        why = mask_text(_error_text(response)) or "the service account has no access to this project or call"
+        raise MixpanelError(f"Mixpanel refused (403 on {path}): {why}")
     if response.status_code == 429:
         raise MixpanelError("Mixpanel rate limit hit (429: 60 queries an hour per project); try again later")
     if response.status_code == 400:
@@ -206,26 +212,31 @@ def _error_text(response) -> str:
         return ""
 
 
-def _spend_budget() -> None:
+def _spend_budget(project_id: int) -> None:
     now = time.monotonic()
-    while _sent and now - _sent[0] > 3600:
-        _sent.popleft()
-    if len(_sent) >= BUDGET:
-        raise MixpanelError(f"query budget used up ({BUDGET} Mixpanel queries in the last hour); try again later")
-    _sent.append(now)
+    sent = _sent.setdefault(project_id, deque())
+    while sent and now - sent[0] > 3600:
+        sent.popleft()
+    if len(sent) >= BUDGET:
+        raise MixpanelError(f"query budget used up ({BUDGET} Mixpanel queries on this project in the last hour); "
+                            "try again later")
+    sent.append(now)
 
 
 def call(name: str, p: dict, params: dict, cache_seconds: int = CACHE_SECONDS):
     """Call an allow-listed path for one project, from the cache when the same query ran recently."""
+    if not ENABLED:
+        raise MixpanelError("Mixpanel is switched off in this harness (app/services/mixpanel.py ENABLED); "
+                            "use Stripe, Cognito and APM instead")
     check_configured()
     method, path = PATHS[name]
-    params = {k: (json.dumps(v) if isinstance(v, list) else v) for k, v in params.items() if v is not None}
+    params = {k: (json.dumps(v) if isinstance(v, list | dict) else v) for k, v in params.items() if v is not None}
     params["project_id"] = p["id"]
     key = json.dumps([name, params], sort_keys=True)
     hit = _cache.get(key)
     if hit and time.monotonic() - hit[0] < cache_seconds:
         return hit[1]
-    _spend_budget()
+    _spend_budget(p["id"])
     try:
         body = _http(method, path, params)
     except httpx.TimeoutException:

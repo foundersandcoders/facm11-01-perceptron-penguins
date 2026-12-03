@@ -9,27 +9,23 @@ import stripe
 from langchain_core.tools import tool
 
 from app.core.config import settings, stripe_key_name
+from app.services import periods
 from app.services.confidence import Confidence
 
 from .stripe_lookup_customer import StripeNotConfiguredError, UnknownStripeAccountError
 
 TZ = "Europe/London"  # the apps' business day
-PERIODS = ("today", "yesterday", "last_7_days", "last_30_days", "this_month")
 PAGE = 100
-MAX_ITEMS = 2000  # per list per account; beyond this the count is a floor (logged as lower confidence)
+MAX_ITEMS = 20000  # per list per account (a year of payments); beyond this the count is a floor (logged as lower confidence)
 NOT_STARTED = ("incomplete", "incomplete_expired")  # checkout never paid: not a new subscription
 
 
 def _window(period: str) -> tuple[datetime, datetime]:
-    """Start and end of a named period in UK time."""
+    """Start and end of any period ("today", "Q1 2026", "2026-01-01..2026-03-31") in UK time; the end is never past now."""
     tz = ZoneInfo(TZ)
-    now = datetime.now(tz)
-    today = datetime.combine(now.date(), time.min, tz)
-    starts = {"today": today, "yesterday": today - timedelta(days=1), "last_7_days": today - timedelta(days=6),
-              "last_30_days": today - timedelta(days=29), "this_month": today.replace(day=1)}
-    if period not in starts:
-        raise ValueError(f"period must be one of: {', '.join(PERIODS)}")
-    return starts[period], (today if period == "yesterday" else now)
+    first, last = periods.period_dates(period, TZ)  # PeriodError is a ValueError
+    start = datetime.combine(first, time.min, tz)
+    return start, min(datetime.combine(last + timedelta(days=1), time.min, tz), datetime.now(tz))
 
 
 def _all(resource, **params) -> tuple[list[dict], bool]:
@@ -89,7 +85,7 @@ def _account(name: str, acct: str, start: datetime, end: datetime, conf: Confide
 
 
 def sales_summary(period: str = "today", account: str | None = None) -> dict:
-    period = (period or "today").strip().lower().replace(" ", "_")
+    period = periods.label(period)
     start, end = _window(period)
     accounts = settings.stripe_accounts
     if not accounts:
@@ -118,8 +114,9 @@ def sales_summary(period: str = "today", account: str | None = None) -> dict:
 @tool
 def stripe_sales_summary(period: str = "today", account: str | None = None) -> str:
     """Sales totals from ZIM's Stripe accounts (read-only, no customer data): new subscriptions, successful payments,
-    takings after refunds (per currency) and refunded payments, per account with dashboard links. period: "today",
-    "yesterday", "last_7_days", "last_30_days" or "this_month" (UK time). Leave account empty for every account.
+    takings after refunds (per currency) and refunded payments, per account with dashboard links. period: any range in
+    UK time, e.g. "today", "last_7_days", "this_month", "last_month", "Q1 2026", "march_2026", "2026", "last_year" or
+    "2026-01-01..2026-03-31". Leave account empty for every account.
     Returns JSON; `confidence` is for you only (it's logged, never put it in the answer)."""
     try:
         return json.dumps(sales_summary(period, account), indent=1)

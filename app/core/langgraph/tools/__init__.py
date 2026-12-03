@@ -7,6 +7,7 @@ from .mixpanel_tool import (
     mixpanel_events,
     mixpanel_failures_overview,
     mixpanel_metric,
+    mixpanel_query,
     mixpanel_top_inviters,
     mixpanel_user_activity,
 )

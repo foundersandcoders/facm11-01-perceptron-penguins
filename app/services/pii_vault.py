@@ -20,15 +20,23 @@ PII_FIELDS = {
     "birthdate": "BIRTHDATE",
     "inviter_name": "NAME",  # mixpanel_top_inviters
     "inviter_email": "EMAIL",
+    "$email": "EMAIL",  # Mixpanel profile fields
+    "$name": "NAME",
+    "distinct_id": "ID",  # Mixpanel user and device ids
+    "$distinct_id": "ID",
+    "$device_id": "ID",
+    "$user_id": "ID",
+    "$city": "ADDRESS",
 }
 # A plain "name" key is only a person's name when the same object also has one of these keys (a Cognito attributes dict
 # has sub and email); otherwise it's e.g. an APM route name or a Mixpanel project name, which must stay readable.
-PERSON_KEYS = {"email", "phone_number", "phone", "given_name", "family_name", "sub", "username", "first_name", "last_name"}
+PERSON_KEYS = {"email", "phone_number", "phone", "given_name", "family_name", "sub", "username", "first_name", "last_name",
+               "customer_id"}
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PHONE_RE = re.compile(r"\+\d[\d ().-]{6,}\d")  # needs a leading +, so amounts, timestamps and ids don't match
 PHONE_MIN_DIGITS = 8
-TOKEN_RE = re.compile(r"<(?:EMAIL|NAME|PHONE|ADDRESS|BIRTHDATE)_\d+(?:@[^<>\s\"']+)?>")
+TOKEN_RE = re.compile(r"<(?:EMAIL|NAME|PHONE|ADDRESS|BIRTHDATE|ID)_\d+(?:@[^<>\s\"']+)?>")
 MIN_VALUE_LENGTH = 2  # shorter values would replace too much text
 
 

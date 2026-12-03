@@ -40,12 +40,13 @@ def test_event_names_that_could_break_the_filter_are_refused(event):
         mp.check_event(event)
 
 
-def test_breakdown_only_from_the_safe_list():
-    assert mp.check_property("App Version") == "App Version"
+def test_breakdown_any_property_but_no_quotes():
+    for prop in ("App Version", "$city", "discount_code", "shareCode"):
+        assert mp.check_property(prop) == prop
     assert mp.check_property(None) is None and mp.check_property("") is None
-    for unsafe in ("$email", "$city", "discount_code", "$distinct_id", "$device_id"):
+    for bad in ('x"] or 1==1', "a\\b", "x" * 200):
         with pytest.raises(mp.MixpanelError):
-            mp.check_property(unsafe)
+            mp.check_property(bad)
 
 
 def test_email_checked():

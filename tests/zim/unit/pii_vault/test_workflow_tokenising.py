@@ -86,3 +86,18 @@ def test_opt_out_passes_real_values(workflow):
     workflow.tokenise_pii = False
     state, _ = _run(workflow)
     assert EMAIL.lower() in json.dumps(FakeClaude.seen).lower()
+
+
+def test_reveal_gives_the_api_answer_real_values_but_not_claude_or_the_trace(workflow):
+    workflow.reveal_pii_in_answer = True
+    state, trace = _run(workflow)
+    assert state["answer"] == f"{EMAIL} is {NAME}, phone {PHONE}; status CONFIRMED."
+    assert state["messages"][-1].text.startswith(EMAIL_TOKEN)  # the conversation itself stays tokenised
+    for text in (json.dumps(FakeClaude.seen), trace.path.read_text()):
+        for value in REAL:
+            assert value.lower() not in text.lower()
+
+
+def test_no_reveal_no_answer_key(workflow):
+    state, _ = _run(workflow)
+    assert "answer" not in state

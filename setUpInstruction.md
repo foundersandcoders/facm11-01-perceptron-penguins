@@ -106,7 +106,7 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
 | `STRIPE_ACCOUNTS` | `{"app-one":"acct_...","app-two":"acct_..."}`: name → account ID |
 | `STRIPE_API_KEY_APP_ONE` | that account's restricted key (one field per name: upper case, non-letters → `_`) |
 
-The `stripe_lookup_customer` tool searches every configured account (or one, with `account=`), finds a Stripe customer by email and returns their recent subscriptions, charges (with refunds and disputes) and invoices, each with a dashboard link. **It's read-only in two layers:** a restricted key that Stripe allows only to read, and code that only calls `list`. Output is minimised: the email is masked (`j***@domain`), and there are no names, addresses, card details or public invoice URLs.
+The `stripe_lookup_customer` tool searches every configured account (or one, with `account=`), finds a Stripe customer by email and returns their recent subscriptions, charges (with refunds and disputes) and invoices, each with a dashboard link. **It's read-only in two layers:** a restricted key that Stripe allows only to read, and code that only calls `list`. Output has the customer's email, name and phone (tokenised for Claude by the PII vault, real in the answer) but no addresses, card details or public invoice URLs.
 
 **To add an account** (no code change):
 1. In **that** account, in **Live mode**: Developers → API keys → Create restricted key, named `incident-trawlers-readonly`.
@@ -162,7 +162,9 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import apm_s
 - **Errors:** 401 means the key is invalid or expired, and 403 means it's missing APM read. "Internal APM API changed" means Kibana was upgraded and a path in `PATHS` moved, so check it against the APM page's network calls.
 - **No `KIBANA_URL`/`KIBANA_API_KEY`?** The tools return `Error: Kibana isn't configured`, and Claude lists Kibana under "Couldn't check".
 
-### Mixpanel (for `zim_incident`, ZIM staff only)
+### Mixpanel (switched off)
+
+**Mixpanel is switched off** (`ENABLED = False` in `app/services/mixpanel.py`): Mixpanel restricted our service account, and ZIM asked us not to risk the company account. No workflow uses these tools and their integration tests skip. The setup below is kept for if ZIM agrees to turn it back on.
 
 ZIM's apps send their events to Mixpanel (EU data residency, one project per app). Four read-only tools read **production events only** through Mixpanel's Query API, and a fifth looks up what the events mean:
 
@@ -174,7 +176,8 @@ ZIM's apps send their events to Mixpanel (EU data residency, one project per app
 | `mixpanel_user_activity` | One user's events (found by email): time, event, app version, platform, provider, plan |
 | `mixpanel_event_lookup` | What events mean, searched by meaning ("charged but no eSIM"): exact names, business meaning, kind, before/after the backend call, caveats, plus the matching business metric. Reads the local catalogue; no Mixpanel queries |
 | `mixpanel_metric` | A business number (plans purchased, discounts used, invite sign-ups...) summed across apps, each part with a link (for `zim_insights`) |
-| `mixpanel_top_inviters` | Who brought in the most new customers through Invite a Friend (names tokenised; for `zim_insights`) |
+| `mixpanel_top_inviters` | Who brought in the most new customers through Invite a Friend (for `zim_insights`) |
+| `mixpanel_query` | Any read-only Mixpanel report (segmentation with any filter or breakdown, sums, funnels, retention, saved reports) over any period |
 
 **Create the service account** (Mixpanel → Organization Settings → Service Accounts → Add):
 
@@ -263,6 +266,10 @@ docker compose down
 - **The agent's `run_shell` / `write_file` run inside the container**, so it can't touch your real files.
 - **Only this machine can reach it:** compose publishes `127.0.0.1:8000`, because the API has no login. Don't change it to `8000:8000`.
 - Live code edits: uncomment the `./app` volume and `--reload` command in `docker-compose.yml`.
+
+### From Claude Desktop: @Zimmer (ZIM staff only)
+
+The separate `zimmer-mcp` project (`~/Documents/GitHub/zimmer-mcp`, see its README) is a tiny MCP server. With this API running, writing `@Zimmer <question>` in Claude Desktop sends the question to `zim_insights` (business numbers) or `zim_incident` (a customer's problem) and shows the answer unchanged.
 
 ## 5. Postman
 

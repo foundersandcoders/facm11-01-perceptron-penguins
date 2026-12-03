@@ -45,6 +45,9 @@ def skip_without_cognito() -> None:
 
 
 def skip_without_mixpanel() -> None:
+    from app.services import mixpanel
+    if not mixpanel.ENABLED:
+        pytest.skip("Mixpanel is switched off (app/services/mixpanel.py ENABLED)")
     if not (settings.mixpanel_service_account_secret and settings.mixpanel_projects):
         pytest.skip("Mixpanel not configured: run ./integration_test.sh (loads MIXPANEL_*)")
 

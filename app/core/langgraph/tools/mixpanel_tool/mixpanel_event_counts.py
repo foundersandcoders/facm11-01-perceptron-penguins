@@ -1,6 +1,7 @@
-# Tool: read-only prod counts of one Mixpanel event per day or hour, against the previous period, optionally broken down by one safe property.
+# Tool: read-only prod counts of one Mixpanel event per day, week, month or hour over any period, against the previous period of the same length, optionally broken down by any property.
 # If you change this file, also check app/services/mixpanel.py. Unit tests: tests/zim/unit/mixpanel_event_counts/; integration: tests/zim/integration/mixpanel_*/.
 import json
+from datetime import timedelta
 
 from langchain_core.tools import tool
 
@@ -20,15 +21,21 @@ def _series(p: dict, event: str, start, stop, unit: str, on: str | None) -> dict
     return {str(k): {d: int(n or 0) for d, n in v.items()} for k, v in values.items()}
 
 
-def event_counts(project: str, event: str, days: int = 14, unit: str = "day", breakdown: str | None = None) -> dict:
+def event_counts(project: str, event: str, days: int = 14, unit: str = "day", breakdown: str | None = None,
+                 period: str | None = None) -> dict:
     p = mp.project(project)
     event = mp.check_event(event)
     on = mp.check_property(breakdown)
-    if unit not in ("day", "hour"):
-        raise mp.MixpanelError('unit must be "day" or "hour"')
-    days = max(1, min(int(days), 7 if unit == "hour" else 60))
-    start, stop = mp.dates(p, days)
-    prev_start, prev_stop = mp.dates(p, days, offset_days=days)
+    if unit not in ("day", "week", "month", "hour"):
+        raise mp.MixpanelError('unit must be "day", "week", "month" or "hour"')
+    if period:
+        start, stop = mp.period_dates(p, period)
+        days = (stop - start).days + 1
+    else:
+        days = max(1, int(days))
+        start, stop = mp.dates(p, days)
+    prev_stop = start - timedelta(days=1)
+    prev_start = prev_stop - timedelta(days=days - 1)
     now = _series(p, event, start, stop, unit, on)
     before = _series(p, event, prev_start, prev_stop, "day", on)
     total_now = sum(sum(s.values()) for s in now.values())
@@ -60,15 +67,15 @@ def event_counts(project: str, event: str, days: int = 14, unit: str = "day", br
 
 @tool
 def mixpanel_event_counts(project: str, event: str, days: int = 14, unit: str = "day",
-                          breakdown: str | None = None) -> str:
-    """How many times one Mixpanel event fired in production (read-only), per day (max 60 days) or per hour (max 7),
-    with the total against the previous period of the same length and the peak. breakdown splits it by one property:
-    "App Version", "$app_version_string", "Platform", "$os", "$os_version", "provider", "payment_method", "plan_name",
-    "purchase_type", "mp_country_code", "$model" or "$browser" (e.g. did Purchase Failed spike on one app version or
-    provider?). Get exact event names from mixpanel_events. Failure events carry no error reason: pair them with
+                          breakdown: str | None = None, period: str | None = None) -> str:
+    """How many times one Mixpanel event fired in production (read-only), per day, week, month or hour, with the total
+    against the previous period of the same length and the peak. Use period for any range ("Q1 2026", "last_year",
+    "2026-03", "2026-01-01..2026-03-31"), otherwise the last `days`. breakdown splits it by any property, e.g.
+    "App Version", "Platform", "provider", "payment_method", "plan_name", "purchase_type", "mp_country_code", "$city"
+    (e.g. did Purchase Failed spike on one app version or provider?). Get exact event names from mixpanel_events. Failure events carry no error reason: pair them with
     apm_errors and stripe_lookup_customer. Returns JSON with a Mixpanel link."""
     try:
-        return json.dumps(event_counts(project, event, days, unit, breakdown), indent=1)
+        return json.dumps(event_counts(project, event, days, unit, breakdown, period), indent=1)
     except (mp.MixpanelNotConfiguredError, mp.MixpanelError) as e:
         return f"Error: {e}"
     except Exception as e:

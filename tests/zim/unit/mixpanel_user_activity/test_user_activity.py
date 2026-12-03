@@ -1,4 +1,4 @@
-# Unit tests for mixpanel_user_activity: find by email via segmentation, timeline with safe properties only, never identity.
+# Unit tests for mixpanel_user_activity: find by email via segmentation, timeline with app context plus ids and city (the PII vault tokenises those).
 import json
 
 from app.core.langgraph.tools.mixpanel_tool import mixpanel_user_activity
@@ -32,20 +32,19 @@ def test_finds_the_user_by_email_with_segmentation(mixpanel_setup):
     assert [json.loads(s["distinct_ids"]) for s in stream] == [[DISTINCT_ID]]  # "undefined" and empty ids skipped
 
 
-def test_timeline_newest_first_safe_fields_only(mixpanel_setup):
+def test_timeline_newest_first_with_identity(mixpanel_setup):
     mixpanel_setup({"/api/query/events/names": ["Login"], "/api/query/segmentation": _found,
                     "/api/query/stream/query": {"status": "ok", "results": {"events": EVENTS}}}, projects=APP)
     result = user_activity(EMAIL, days=30)
     profile = result["profiles"][0]
     assert result["profiles_found"] == 1 and profile["project"] == "zim_app"
-    assert [e["event"] for e in profile["timeline"]] == ["Purchase Failed", "Plan Selected", "DISCOUNT_PURCHASE_<code>"]
+    assert [e["event"] for e in profile["timeline"]] == ["Purchase Failed", "Plan Selected", "DISCOUNT_PURCHASE_ALICE"]
     assert profile["timeline"][0] == {"time": "2025-11-30 10:55:00", "event": "Purchase Failed", "failure": True,
                                       "App Version": "4.3.1", "provider": "bondio", "payment_method": "card"}
     assert profile["failures_in_window"] == 1 and profile["events_in_window"] == 3
     assert profile["last_event"] == "2025-11-30 10:55:00"
-    text = json.dumps({k: v for k, v in result.items()} | {"profiles": [{k: v for k, v in profile.items() if k != "link"}]})
-    for secret in (EMAIL, "Leeds", "ALICE", "Someone", DISTINCT_ID):
-        assert secret not in text, secret
+    assert profile["timeline"][1]["$city"] == "Leeds" and profile["timeline"][1]["$distinct_id"] == DISTINCT_ID
+    assert profile["email"] == EMAIL and profile["distinct_id"] == DISTINCT_ID
     assert profile["link"].endswith(f"/app/profile#distinct_id={DISTINCT_ID}")
 
 

@@ -1,5 +1,4 @@
 # Integration: mixpanel_events against real Mixpanel (read-only), for "Which events can we check for checkout problems in each app?".
-import json
 
 from app.core.langgraph.tools.mixpanel_tool import mixpanel_events
 from tests.zim.integration.conftest import call, show
@@ -22,8 +21,7 @@ def test_checkout_events_per_app():
         assert names["Purchase Completed"]["count"] > names["Purchase Failed"]["count"] > 0
         assert "every environment" in out["note"] and "/app/lexicon" in out["link"]
     promo = [r for r in zim["events"] if r["event"].startswith("DISCOUNT_PURCHASE")]
-    assert promo == [] or (len(promo) == 1 and promo[0]["event"] == "DISCOUNT_PURCHASE_<code>"), promo
-    assert "DISCOUNT_PURCHASE_" not in json.dumps(zim).replace("DISCOUNT_PURCHASE_<code>", "")  # no code leaks
+    assert all(r["event"] != "DISCOUNT_PURCHASE_<code>" for r in promo), promo  # one row per code, code shown
     assert not any(r["failure"] for r in b2b["events"]), [r for r in b2b["events"] if r["failure"]]
     assert {"Login", "Purchase Plan"} <= {r["event"] for r in b2b["events"]}
     assert akwaaba["events"] == [], akwaaba

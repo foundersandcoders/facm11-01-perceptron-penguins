@@ -1,4 +1,4 @@
-# Tool: read-only Stripe evidence for an email across every configured Stripe account (one key each); list calls only, masked fields, dashboard links.
+# Tool: read-only Stripe evidence for an email across every configured Stripe account (one key each); list calls only, customer email/name/phone (tokenised by the PII vault), no cards, dashboard links.
 # If you change this file, update stripe_lookup_customer-Overviewprompt.md (same folder) and tests/zim/unit/stripe_lookup_customer/.
 import json
 from datetime import datetime, timezone
@@ -18,14 +18,6 @@ class StripeNotConfiguredError(Exception):
 
 class UnknownStripeAccountError(Exception):
     """The account name isn't a key in STRIPE_ACCOUNTS."""
-
-
-def _mask_email(email: str | None) -> str | None:
-    """j***@example.com: enough to recognise, not enough to copy."""
-    if not email or "@" not in email:
-        return email
-    local, domain = email.split("@", 1)
-    return f"{local[:1]}***@{domain}"
 
 
 def _when(ts: int | None) -> str | None:
@@ -189,7 +181,9 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
             found.append({
                 "customer": {
                     "id": cid,
-                    "email": _mask_email(cu.get("email")),
+                    "email": cu.get("email"),  # the PII vault tokenises email, name and phone
+                    "name": cu.get("name"),
+                    "phone": cu.get("phone"),
                     "created": _when(cu.get("created")),
                     "delinquent": cu.get("delinquent"),
                     "currency": cu.get("currency"),
@@ -238,12 +232,12 @@ def stripe_lookup_customer(email: str, account: str | None = None) -> str:
     """Look up a customer by email in ZIM's Stripe accounts (read-only). Each ZIM app has its own Stripe account; leave
     account empty to search them all. Returns, per account, the customer's recent subscriptions, payments (charges, with
     any refunds and disputes) and invoices as JSON, each with a Stripe dashboard link. Amounts are in the smallest currency
-    unit (e.g. pence). Emails are masked; no card or address details."""
+    unit (e.g. pence). Includes the customer's email, name and phone; no card or address details."""
     try:
         results = find_stripe_evidence(email, account)
         if all(r.get("customers") == [] and "warnings" not in r and "error" not in r for r in results):
             names = ", ".join(r["account"] for r in results)
-            return f"No Stripe customer for {_mask_email(email.strip())} in account(s): {names}"
+            return f"No Stripe customer for {email.strip()} in account(s): {names}"
         return json.dumps(results, indent=1, default=str)
     except (StripeNotConfiguredError, UnknownStripeAccountError, ValueError) as e:
         return f"Error: {e}"

@@ -22,7 +22,7 @@ def list_events(project: str, days: int = 30) -> dict:
         total = sum(sum(counts.get(n, {}).values()) for n in members)
         row = {"event": label, "count": total, "failure": mp.is_failure(label)}
         if len(members) > 1:
-            row["names"] = len(members)  # one event name per promo code; codes are never listed
+            row["names"] = len(members)  # names that differ only by masked secrets
         rows.append(row)
     rows.sort(key=lambda r: (not r["failure"], -r["count"]))
     return {"project": p["name"], "from": start.isoformat(), "to": stop.isoformat(), "note": time_note(p) +

@@ -36,13 +36,20 @@ def test_breakdown_by_app_version(mixpanel_setup):
     assert top[1]["change"] == "new" and r["total"] == 13
 
 
-def test_hourly_and_days_capped(mixpanel_setup):
+def test_hourly_and_no_day_cap(mixpanel_setup):
     calls = mixpanel_setup({"/api/query/segmentation": lambda params: body({})})
-    r = event_counts("zim_app", "Login", days=30, unit="hour")
+    r = event_counts("zim_app", "Login", days=400, unit="hour")
     assert calls[0][2]["unit"] == "hour" and calls[1][2]["unit"] == "day"
     from datetime import date
-    assert (date.fromisoformat(r["to"]) - date.fromisoformat(r["from"])).days == 6  # hour: max 7 days
+    assert (date.fromisoformat(r["to"]) - date.fromisoformat(r["from"])).days == 399
     assert r["per_hour"] == {} and r["peak"] is None
+
+
+def test_any_period_and_the_one_before(mixpanel_setup):
+    calls = mixpanel_setup({"/api/query/segmentation": lambda params: body({})})
+    r = event_counts("zim_app", "Login", period="Q1 2026", unit="month")
+    assert (r["from"], r["to"]) == ("2026-01-01", "2026-03-31")
+    assert (calls[1][2]["from_date"], calls[1][2]["to_date"]) == ("2025-10-03", "2025-12-31")  # the 90 days before
 
 
 def test_no_events_hints_at_the_name(mixpanel_setup):
@@ -64,10 +71,12 @@ def test_b2b_is_labelled_pacific(mixpanel_setup):
 
 def test_bad_inputs_are_errors_without_a_call(mixpanel_setup):
     calls = mixpanel_setup({})
-    assert mixpanel_event_counts.invoke({"project": "zim_app", "event": "Login", "breakdown": "$email"}).startswith(
-        "Error: breakdown must be one of")
-    assert mixpanel_event_counts.invoke({"project": "zim_app", "event": "Login", "unit": "week"}) == \
-        'Error: unit must be "day" or "hour"'
+    assert mixpanel_event_counts.invoke({"project": "zim_app", "event": "Login", "breakdown": 'x"]'}).startswith(
+        "Error: breakdown must be a property name")
+    assert mixpanel_event_counts.invoke({"project": "zim_app", "event": "Login", "unit": "year"}) == \
+        'Error: unit must be "day", "week", "month" or "hour"'
+    assert mixpanel_event_counts.invoke({"project": "zim_app", "event": "Login", "period": "decade"}).startswith(
+        "Error: couldn't understand the period")
     assert mixpanel_event_counts.invoke({"project": "zim_app", "event": 'x" or 1==1'}).startswith("Error: event must")
     assert calls == []
 

@@ -3,7 +3,7 @@ import json
 
 import stripe
 
-from .conftest import CHARGE, CUSTOMER, EMAIL, INVOICE, MASKED_EMAIL, PII, SUBSCRIPTION, full_account
+from .conftest import ADDRESS, CARD_LAST4, CHARGE, CUSTOMER, EMAIL, INVOICE, NAME, PHONE, SUBSCRIPTION, URL_TOKEN, full_account
 
 
 def test_full_evidence_for_one_customer(mod, stripe_setup):
@@ -11,7 +11,8 @@ def test_full_evidence_for_one_customer(mod, stripe_setup):
     out = mod._account_evidence("zim", "acct_Z", EMAIL)
     assert out["account"] == "zim" and out["account_id"] == "acct_Z"
     [c] = out["customers"]
-    assert c["customer"] == {"id": "cus_1", "email": MASKED_EMAIL, "created": "2023-11-14T22:13:20+00:00",
+    assert c["customer"] == {"id": "cus_1", "email": EMAIL, "name": NAME, "phone": PHONE,
+                             "created": "2023-11-14T22:13:20+00:00",
                              "delinquent": False, "currency": "gbp",
                              "link": "https://dashboard.stripe.com/acct_Z/customers/cus_1"}
     assert [(s["id"], s["product"]) for s in c["subscriptions"]] == [("sub_1", "Global 10GB")]
@@ -50,12 +51,13 @@ def test_every_link_uses_this_account(mod, stripe_setup):
     assert links and all(link.startswith("https://dashboard.stripe.com/acct_Z/") for link in links)
 
 
-def test_no_pii_in_result(mod, stripe_setup):
+def test_no_card_address_or_public_invoice_link(mod, stripe_setup):
+    # who the customer is comes back (the PII vault tokenises it); cards, addresses and public URLs never do
     data = full_account()
     data["charges"] = [{**data["charges"][0], "disputed": True, "amount_refunded": 500}]
     stripe_setup({"zim": ("acct_Z", "rk_test_z", data)})
     out = json.dumps(mod._account_evidence("zim", "acct_Z", EMAIL))
-    for secret in PII:
+    for secret in (ADDRESS, CARD_LAST4, URL_TOKEN, "exp_year"):
         assert secret not in out
 
 
@@ -129,7 +131,7 @@ def test_invalid_request_without_message_or_code(mod, stripe_setup):
 def test_customer_without_email(mod, stripe_setup):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": [{"id": "cus_3", "livemode": True}]})})
     assert mod._account_evidence("zim", "acct_Z", "a@b.com")["customers"][0]["customer"] == {
-        "id": "cus_3", "email": None, "created": None, "delinquent": None, "currency": None,
+        "id": "cus_3", "email": None, "name": None, "phone": None, "created": None, "delinquent": None, "currency": None,
         "link": "https://dashboard.stripe.com/acct_Z/customers/cus_3"}
 
 

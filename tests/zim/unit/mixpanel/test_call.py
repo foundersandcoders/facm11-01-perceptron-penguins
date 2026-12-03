@@ -8,7 +8,8 @@ from app.services.mixpanel import _http as real_http  # the guard in tests/conft
 
 def test_only_get_paths_are_allow_listed():
     assert all(method == "GET" for method, _ in mp.PATHS.values())
-    assert set(mp.PATHS) == {"events_names", "events", "segmentation", "stream"}
+    assert all(path.startswith("/api/query/") for _, path in mp.PATHS.values())  # Query API only: reads, no writes
+    assert {"segmentation", "funnels", "retention", "insights", "stream"} <= set(mp.PATHS)
 
 
 def test_call_adds_project_id_and_encodes_lists(mixpanel_setup):
@@ -38,6 +39,15 @@ def test_budget_stops_before_mixpanels_limit(mixpanel_setup, monkeypatch):
         mp.call("events_names", p, {"limit": 3})
 
 
+def test_budget_is_per_project(mixpanel_setup, monkeypatch):
+    mixpanel_setup({"/api/query/events/names": lambda params: []})
+    monkeypatch.setattr(mp, "BUDGET", 1)
+    mp.call("events_names", mp.project("zim_app"), {"limit": 1})
+    mp.call("events_names", mp.project("zim_b2b"), {"limit": 1})  # Mixpanel's 60/hour is per project
+    with pytest.raises(mp.MixpanelError, match="budget"):
+        mp.call("events_names", mp.project("zim_app"), {"limit": 2})
+
+
 def test_unknown_path_name_is_a_bug(mixpanel_setup):
     calls = mixpanel_setup({})
     with pytest.raises(KeyError):
@@ -54,8 +64,9 @@ def test_network_errors_become_safe_messages(mixpanel_setup):
         mp.call("stream", p, {})
 
 
-@pytest.mark.parametrize("status,match", [(401, "login refused"), (403, "no access"), (429, "rate limit"),
-                                          (400, "rejected the query"), (500, "returned 500")])
+@pytest.mark.parametrize("status,match", [
+    (401, "login refused"), (403, r"refused \(403 on /api/query/events\): bad where a\*\*\*@b.com"),  # Mixpanel's reason
+    (429, "rate limit"), (400, "rejected the query"), (500, "returned 500")])
 def test_http_status_messages(monkeypatch, status, match):
     monkeypatch.setattr(mp.settings, "mixpanel_api_host", "https://mixpanel.test")
     monkeypatch.setattr(mp.settings, "mixpanel_service_account_username", "u")

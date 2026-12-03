@@ -70,3 +70,11 @@ def test_short_name_does_not_eat_other_words():
 
 def test_non_text_passes_through():
     assert PiiVault().tokenise(42) == 42
+
+
+def test_mixpanel_ids_and_profile_fields_are_tokenised():
+    from app.services.pii_vault import PiiVault
+    vault = PiiVault()
+    out = vault.tokenise({"distinct_id": "01ABCDEF", "$device_id": "dev-123", "$city": "Leeds", "$name": "Sam Example"})
+    assert out == {"distinct_id": "<ID_1>", "$device_id": "<ID_2>", "$city": "<ADDRESS_1>", "$name": "<NAME_1>"}
+    assert vault.detokenise("<ID_1> in <ADDRESS_1>") == "01ABCDEF in Leeds"

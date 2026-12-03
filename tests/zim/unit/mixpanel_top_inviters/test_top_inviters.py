@@ -64,4 +64,4 @@ def test_bad_code_is_not_put_in_a_filter(mixpanel_setup, logged):
 
 def test_errors_are_text(mixpanel_setup, logged):
     mixpanel_setup({}, projects={"zim_app": PROJECTS["zim_app"]})
-    assert mixpanel_top_inviters.invoke({"period": "decade"}).startswith("Error: period must be")
+    assert mixpanel_top_inviters.invoke({"period": "decade"}).startswith("Error: couldn't understand the period")

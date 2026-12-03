@@ -8,6 +8,7 @@ from datetime import timedelta
 from langchain_core.tools import tool
 
 from app.services import mixpanel as mp
+from app.services import periods
 from app.services.confidence import Confidence
 
 from .mixpanel_metric import APP_NAMES
@@ -42,9 +43,11 @@ def _inviter(p: dict, code: str, stop) -> dict:
 
 def top_inviters(period: str = "last_30_days", limit: int = 5) -> dict:
     limit = max(1, min(int(limit), MAX_LIMIT))
-    period = (period or "last_30_days").strip().lower().replace(" ", "_")
-    if period not in mp.PERIODS:
-        raise mp.MixpanelError(f"period must be one of: {', '.join(mp.PERIODS)}")
+    period = periods.label(period or "last_30_days")
+    try:
+        periods.period_dates(period)  # any range; fails early on one it can't read
+    except periods.PeriodError as e:
+        raise mp.MixpanelError(str(e)) from None
     conf = Confidence()
     per_code: dict[str, int] = {}
     sources, not_counted = [], []
@@ -92,8 +95,8 @@ def top_inviters(period: str = "last_30_days", limit: int = 5) -> dict:
 @tool
 def mixpanel_top_inviters(period: str = "last_30_days", limit: int = 5) -> str:
     """Who brought in the most new customers through Invite a Friend (read-only, production only): each inviter's name,
-    email and how many friends joined with their link. period: "today", "yesterday", "last_7_days", "last_30_days" or
-    "this_month". Returns JSON with `top_inviters`, `sources` (a link each) and `confidence` (for you only; it's logged,
+    email and how many friends joined with their link. period: any range, e.g. "today", "last_30_days", "this_month",
+    "Q1 2026", "2026" or "2026-01-01..2026-03-31". Returns JSON with `top_inviters`, `sources` (a link each) and `confidence` (for you only; it's logged,
     never put it in the answer)."""
     try:
         return json.dumps(top_inviters(period, limit), indent=1)

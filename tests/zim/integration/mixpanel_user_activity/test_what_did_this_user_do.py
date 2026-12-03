@@ -1,16 +1,16 @@
 # Integration: mixpanel_user_activity against real Mixpanel (read-only), for "What did this user do in the app before it went wrong?".
-import json
 
 from app.core.langgraph.tools.mixpanel_tool import mixpanel_user_activity
+from app.core.langgraph.tools.mixpanel_tool.mixpanel_user_activity import IDENTITY_PROPERTIES
 from app.services.mixpanel import SAFE_PROPERTIES
 from tests.zim.integration.conftest import account_email, call, masked, show
 
-TIMELINE_KEYS = {"time", "event", "failure", *SAFE_PROPERTIES}
+TIMELINE_KEYS = {"time", "event", "failure", *SAFE_PROPERTIES, *IDENTITY_PROPERTIES}
 
 
 def test_my_own_app_timeline():
     """Ticket: "Jake says the app logged him out and he couldn't buy a plan: what did he do?" Your own account
-    (IT_ACCOUNT_EMAIL) is the known subject: found by email, timeline only has app context, identity never returned."""
+    (IT_ACCOUNT_EMAIL) is the known subject: found by email, timeline has app context plus ids and city (the PII vault tokenises those for Claude)."""
     email = account_email()
     out = call(mixpanel_user_activity, email=email, days=90)
     assert out["profiles_found"] >= 1, f"{masked(email)} not found in Mixpanel in 90 days: {out}"
@@ -22,8 +22,7 @@ def test_my_own_app_timeline():
         for e in p["timeline"]:
             assert set(e) <= TIMELINE_KEYS, set(e) - TIMELINE_KEYS
         assert "/app/profile#distinct_id=" in p["link"]
-    text = json.dumps({**out, "profiles": [{k: v for k, v in p.items() if k != "link"} for p in out["profiles"]]})
-    assert email.lower() not in text.lower() and "@" not in text, "identity leaked into the tool output"
+        assert p["email"] == email and p["distinct_id"]
     show("mixpanel_user_activity: your own timeline", [
         f"{p['project']}: {p['events_in_window']} events in 90d, {p['failures_in_window']} failures, last "
         f"{p['last_event']}: " + ", ".join(e["event"] for e in p["timeline"][:5]) + f" {p['link']}"

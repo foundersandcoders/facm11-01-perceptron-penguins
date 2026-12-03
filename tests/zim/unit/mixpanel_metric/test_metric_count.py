@@ -1,6 +1,5 @@
-# Unit tests for mixpanel_metric: sums each app's count, adds up promo-code events without listing codes, filters on
+# Unit tests for mixpanel_metric: sums each app's count, adds up promo-code events (and lists them by code), filters on
 # catalogue properties, keeps going when one app fails, and logs (not shows) its confidence.
-import json
 
 from app.core.langgraph.tools.mixpanel_tool import mixpanel_metric
 from app.core.langgraph.tools.mixpanel_tool.mixpanel_metric import metric_count
@@ -24,16 +23,15 @@ def test_sums_every_app_with_a_link_each(mixpanel_setup, metric_catalogue, logge
     assert r["parts"][1]["time_zone"] == "US/Pacific"
 
 
-def test_promo_codes_are_summed_never_listed(mixpanel_setup, metric_catalogue, logged):
+def test_promo_codes_are_summed_and_listed_by_code(mixpanel_setup, metric_catalogue, logged):
     mixpanel_setup({
         "/api/query/events/names": ["DISCOUNT_PURCHASE_ALICE", "DISCOUNT_PURCHASE_SUMMER", "Login"],
         "/api/query/events": body({"DISCOUNT_PURCHASE_ALICE": series(d01=2), "DISCOUNT_PURCHASE_SUMMER": series(d01=5)}),
         "/api/query/segmentation": lambda params: body({"Purchase Completed": series(d01=4)}),
     })
     r = metric_count("discounts_used", "today")
-    out = json.dumps(r)
-    assert "ALICE" not in out and "SUMMER" not in out
     assert r["parts"][0]["counted"] == "DISCOUNT_PURCHASE_<code>" and r["parts"][0]["count"] == 7
+    assert r["parts"][0]["by_code"] == {"SUMMER": 5, "ALICE": 2}
     assert r["parts"][1]["counted"] == "Purchase Completed (discounted = true)"
     assert r["total"] == 11
 
@@ -65,4 +63,4 @@ def test_confidence_is_logged(mixpanel_setup, metric_catalogue, logged):
 def test_errors_are_text(mixpanel_setup, metric_catalogue, logged):
     mixpanel_setup({})
     assert mixpanel_metric.invoke({"metric": "nope"}).startswith("Error: unknown metric 'nope'; use one of: plans_purchased")
-    assert mixpanel_metric.invoke({"metric": "plans_purchased", "period": "decade"}).startswith("Error: period must be")
+    assert mixpanel_metric.invoke({"metric": "plans_purchased", "period": "decade"}).startswith("Error: couldn't understand the period")
