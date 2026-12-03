@@ -112,7 +112,8 @@ class Workflow:
     async def _run(self, real_prompt: str, vault: PiiVault | None) -> tuple[dict, TraceLogger]:
         agent = self.build()
         prompt = vault.tokenise(real_prompt) if vault else real_prompt
-        system = [("system", self.system_prompt)] if self.system_prompt else []
+        system_prompt = vault.tokenise(self.system_prompt) if vault and self.system_prompt else self.system_prompt
+        system = [("system", system_prompt)] if system_prompt else []
         typed = {"output": None, "output_error": None} if self.output_schema else {}
         state = {**self.initial_state, **typed, "messages": [*system, ("user", prompt)]}
         limit = self.recursion_limit or settings.recursion_limit
@@ -120,7 +121,7 @@ class Workflow:
         run_id = uuid4()  # same id in the trace file and LangSmith, so one finds the other
         project = langsmith_project(self.name)
         langsmith = (project, str(run_id)) if langsmith_enabled() else None
-        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, self.system_prompt)
+        trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, system_prompt)
         trace.run_id = str(run_id)
 
         # run_name/tags/metadata label the run in LangSmith; LangSmith ignores them when tracing is off
