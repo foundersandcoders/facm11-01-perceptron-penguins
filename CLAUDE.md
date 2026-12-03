@@ -44,7 +44,7 @@ docker compose up --build                        # same API in a container, trac
 - **Tests never reach real services or keys.** `tests/conftest.py` blanks every key, turns LangSmith off and blocks the network for every test. A workflow's tests block their own clients in `tests/<workflow>/conftest.py` with `tests.guard.blocked`. Only tests marked `live` or `integration` (opt-in) skip the guard.
 - **Logging:** use `log(message, level)` from `app/services/trace_logger.py`, never `print`. It goes to the terminal and the current run's trace file.
 - `Workflow.execute()` wraps `run()`, which returns `(state, trace)` and writes every step to `tracelogs/<workflow>/workflow<datetime>.md`.
-- **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`.
+- **LangSmith:** set up only in `app/core/monitoring.py` (the one allowed `os.environ` write) and `Workflow.run()`. Each workflow traces to its own project, `<LANGSMITH_PROJECT>-<workflow>`. Off unless `LANGSMITH_TRACING=true`, and always off in tests. A LangSmith run's status and `failed:<kind>` tag match its `RunResult`.
 
 ## Conventions
 

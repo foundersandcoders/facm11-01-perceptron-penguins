@@ -4,10 +4,14 @@ import socket
 
 import pytest
 from langchain_core.messages import AIMessage
+from langsmith import tracing_context
 
 from app.core.config import settings
-from app.core.langgraph import graph
-from tests.guard import blocked
+
+settings.langsmith_tracing = False  # before app.main runs setup_langsmith(): tests never send traces, even if .env turns them on
+
+from app.core.langgraph import graph  # noqa: E402
+from tests.guard import blocked  # noqa: E402
 
 REAL_SERVICE_MARKERS = ("live", "integration")  # tests that call real services on purpose, opt-in only
 SECRET_SUFFIXES = ("_KEY", "_SECRET", "_TOKEN", "_PASSWORD")  # env vars holding credentials, whatever service they're for
@@ -36,6 +40,7 @@ def no_real_services(request, monkeypatch):
     monkeypatch.setattr(socket, "create_connection", blocked("the network (socket.create_connection)"))
 
 
+
 class FakeModel:
     """Stands in for make_model(): returns the scripted replies in order, ignoring the conversation."""
 
@@ -60,6 +65,13 @@ def ai(text: str = "", tool_calls: list | None = None, **metadata) -> AIMessage:
         usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
         response_metadata=metadata,
     )
+
+
+@pytest.fixture(autouse=True)
+def no_langsmith():
+    """Tracing off for every test, even with LANGSMITH_TRACING exported in the shell; tests turn it on with a fake client."""
+    with tracing_context(enabled=False):
+        yield
 
 
 @pytest.fixture(autouse=True)
