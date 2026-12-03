@@ -87,13 +87,15 @@ class TraceLogger:
         self.step += 1
         lines = [f"\n## Step {self.step}: `{node}` (+{self._elapsed()})\n"]
 
-        for msg in (update or {}).get("messages", []):
-            lines.append(self._message(msg))
+        # a node whose tools return Command(update=...) in parallel streams a list of updates, one per tool
+        for part in update if isinstance(update, list) else [update or {}]:
+            for msg in part.get("messages", []):
+                lines.append(self._message(msg))
 
-        for key, value in (update or {}).items():  # custom state fields, e.g. ZimState's
-            if key != "messages":
-                lines.append(f"**State `{key}`** ←\n\n```json\n{json.dumps(value, indent=2, default=str)}\n```\n")
-                logger.info(f"[{self.workflow}]   state {key} updated")
+            for key, value in part.items():  # custom state fields, e.g. ZimState's
+                if key != "messages":
+                    lines.append(f"**State `{key}`** ←\n\n```json\n{json.dumps(value, indent=2, default=str)}\n```\n")
+                    logger.info(f"[{self.workflow}]   state {key} updated")
 
         self._write("\n".join(lines))
 

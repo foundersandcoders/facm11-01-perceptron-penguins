@@ -122,6 +122,7 @@ WORKFLOW = Workflow(
     tools=[cognito_lookup_user, stripe_lookup_customer, apm_service_health, apm_errors, apm_error_detail, apm_endpoints,
            mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity],
     system_prompt=SYSTEM_PROMPT,
+    tokenise_pii=True,  # opt-in since main's PR #6: Claude, trace files and the answer see tokens, never customer PII
     prompt=(
         "Investigate this ZIM incident. First look the user up in Cognito with cognito_lookup_user "
         "(by email, sub or username), then look them up in Stripe with stripe_lookup_customer "

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tool unit tests and says clearly whether they passed. Offline (fake Stripe/AWS clients, no keys); test personal data comes from 1Password.
 #
-#   ./test.sh            every tool's unit tests (tests/zim/unit/): offline fakes
+#   ./test.sh            every offline test: the harness (tests/) + every tool's unit tests (tests/zim/unit/)
 #   ./test.sh -k charge  only tests whose name matches "charge" (any extra args go to pytest)
 #
 # Fake names/emails/addresses live in the 1Password item "Incident-Trawlers-TestData" (Employee vault), not in the repo.
@@ -13,14 +13,14 @@ cd "$(dirname "$0")"
 
 command -v uv >/dev/null || { echo "uv not found: brew install uv" >&2; exit 1; }
 
-SUITE="tests/zim/unit"
+SUITE="tests"  # harness tests + tests/zim/unit; integration tests only run through ./integration_test.sh
 
 # Unset real keys and settings from this shell (Stripe, AWS, Anthropic, LangSmith/LangChain tracing, Cognito, OpenAI, Kibana), so a
 # test can never use one by accident or send its fake data to LangSmith.
 for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI|KIBANA)_[A-Z0-9_]*' || true); do unset "$var"; done
 
 echo "Running $SUITE ..."
-OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run pytest "$SUITE" -v --tb=short "$@"
+OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run pytest "$SUITE" --ignore=tests/zim/integration -v --tb=short "$@"
 status=$?
 
 echo

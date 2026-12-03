@@ -21,4 +21,8 @@ dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
 
 [tool.pytest.ini_options]
 pythonpath = ["."]  # so tests import app.* from the repo root
-markers = ["integration: real read-only calls to Cognito/Stripe/Kibana; only ./integration_test.sh runs them (tests/zim/integration/)"]
+testpaths = ["tests"]  # sample_project's tests run from its own folder
+markers = [
+    "live: calls the real Claude API; skips the no-real-services guard",
+    "integration: real read-only calls to Cognito/Stripe/Kibana/Mixpanel; only ./integration_test.sh runs them (tests/zim/integration/)",
+]

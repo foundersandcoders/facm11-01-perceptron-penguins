@@ -219,7 +219,7 @@ curl -X POST localhost:8000/api/v1/workflows/default/runs \
   -H 'Content-Type: application/json' -d '{}'                # run with its default prompt
 ```
 
-To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored.
+To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /api/v1/workflows/rakesh_doc_intel/runs` with `{}`. Its contents are gitignored. The run records each document in its state (visible in the trace) and writes `doc_intel_inbox/_digest.md` with findings across documents. It takes a minute or two for a handful of files.
 
 **Check:** a new file appears in `tracelogs/default/`, and (if on) a run in LangSmith project `incident-trawlers-default`.
 
@@ -257,7 +257,7 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
 ### Unit tests
 
 ```bash
-./test.sh                     # every tool's unit tests (tests/zim/unit/); prints ✅ / ❌ at the end
+./test.sh                     # every offline test: the harness (tests/) + every tool (tests/zim/unit/); prints ✅ / ❌ at the end
 ./test.sh -k cognito          # only tests matching "cognito" (extra args go to pytest)
 ```
 
@@ -281,10 +281,10 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
   - that **no personal data** reaches the output: emails, names, phones, addresses, cards, ICCIDs, tokens, query strings
 
   Cognito output isn't masked yet, so `test_output_has_no_pii` and `test_no_match_message_has_no_email` are strict xfails.
-- **Always-on guard (`tests/conftest.py`):**
-  - Every unit test runs with `AWS_*`/`STRIPE_*`/`ANTHROPIC_*`/`LANGSMITH_*`/`KIBANA_*` removed, AWS config pointed at `/dev/null` and tracing off.
-  - boto3, `StripeClient`, Kibana and the network are blocked. A test that forgets its fake fails with `RealServiceBlocked`.
-  - Tests marked `integration` skip the guard.
+- **Always-on guards:**
+  - `tests/conftest.py` (every test): every key removed (`*_KEY`/`*_SECRET`/`*_TOKEN`/`*_PASSWORD` and `AWS_*`/`STRIPE_*`/`ANTHROPIC_*`/`LANGSMITH_*`), LangSmith off and the network blocked.
+  - `tests/zim/conftest.py` (ZIM tests): `COGNITO_*`/`KIBANA_*`/`MIXPANEL_*` removed, AWS config pointed at `/dev/null`, and boto3, `StripeClient`, Kibana and Mixpanel blocked. A test that forgets its fake fails with `RealServiceBlocked`.
+  - Tests marked `live` or `integration` skip both.
 
 ### Integration tests (ZIM staff only)
 
