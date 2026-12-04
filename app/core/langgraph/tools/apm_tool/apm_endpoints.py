@@ -1,5 +1,5 @@
 # Tool: read-only prod endpoints (transaction groups) of one ZIM service from Kibana APM, worst first by latency, failure rate or throughput; with Kibana links.
-# If you change this file, update apm_tool-Overviewprompt.md (same folder) and tests/zim/unit/apm_endpoints/.
+# If you change this file, update tests/zim/unit/apm_endpoints/.
 import json
 
 from langchain_core.tools import tool

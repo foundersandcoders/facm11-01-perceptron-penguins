@@ -38,7 +38,7 @@ Incident-Trawlers/
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools, model_name, tokenise) + _tokenising tool wrapper + should_continue
         workflow.py         #     Workflow dataclass + run(): system_prompt, opt-in PII tokenising
-        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, stripe_lookup_customer, stripe_sales_summary
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, cognito_user_counts, stripe_lookup_customer, stripe_sales_summary, stripe_active_subscriptions
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
           db_tool/          #       db_query (any SQL on the local prod-testing copy, analyst role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
@@ -106,7 +106,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | ------------------ | --------------------- | -------------------------------------- | ------------------------------------------------------------------------ |
 | `default`          | `AgentState`          | `read_file`, `write_file`, `run_shell` | Inspects the project, runs the tests, explains failures                  |
 | `zim_incident`     | `ZimState`            | `cognito_lookup_user`, `stripe_lookup_customer`, `db_schema_lookup`, `db_query`, `apm_service_health`, `apm_errors`, `apm_error_detail`, `apm_endpoints` (no file or shell tools; Mixpanel tools removed while Mixpanel is switched off) | Login/payment triage ("X can't log in" → verdict + support fix + links), or gathers evidence and summarises an incident |
-| `zim_insights`     | `AgentState`          | `db_schema_lookup`, `db_query`, `stripe_sales_summary`, `cognito_lookup_user` (Mixpanel tools removed while Mixpanel is switched off) | Business numbers for leadership (counts from the DB copy, money from Stripe): a confident number, how it adds up, sources |
+| `zim_insights`     | `AgentState`          | `cognito_user_counts`, `stripe_active_subscriptions`, `stripe_sales_summary`, `db_schema_lookup`, `db_query`, `cognito_lookup_user` (Mixpanel tools removed while Mixpanel is switched off) | Business numbers for leadership (the prompt gives each tool one purpose: users from Cognito, money and live subscriptions from Stripe, the DB copy only for what only it has): a confident number, how it adds up, sources |
 | `rakesh_doc_intel` | `RAK_doc_intel_state` | its own: `list_inbox`, `read_document`, `record_document`, `write_digest` | Walks `doc_intel_inbox/`, triages and handles each file, writes a digest (see below) |
 
 - `Workflow` fields: `name`, `state_schema`, `tools`, `prompt` (default user message), `initial_state`, `model_name` (None = `DEFAULT_MODEL`), `recursion_limit` (None = `RECURSION_LIMIT`), `system_prompt` (None = none).
@@ -128,6 +128,8 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
   - **`mixpanel_metric(metric, period)`:** one segmentation count per part (production filter + optional catalogue `where`), per-code promo events summed through `/events` without listing codes, total + "how" sum + a link per part.
   - **`mixpanel_top_inviters(period)`:** `Referral Redeemed` by `shareCode`, then each top code matched to its inviter through `Referral Invite Sent` by `user["$name"]`/`user["$email"]` (segmentation only). Names and emails are tokenised for Claude and real in the answer.
   - **`stripe_sales_summary(period)`:** per Stripe account, new subscriptions, successful payments, takings after refunds and refunds, any period, paged up to 20,000 items, with dashboard links; no customer data. Adds the UK subscriptions the apps never send to Mixpanel.
+  - **`cognito_user_counts()`:** signed-up users per app, live: one read-only `DescribeUserPool` per prod pool in `COGNITO_POOLS` (`_dev`/`_old` skipped), Cognito's own user count plus a console link; no user data. The source of truth for "how many users" (the DB misses people who never finished setting up). ZIM Business users are inside ZIM's pool.
+  - **`stripe_active_subscriptions(account)`:** subscriptions running right now per Stripe account, live: active plan subscriptions (active + trialing), how many cancel at period end, metered ZIM Business usage billing and past_due apart, counts by product name, a dashboard link; no customer data. The source of truth for "how many active domestic subscriptions" (the DB copy's statuses lag).
   - **Confidence:** each tool scores itself (`app/services/confidence.py`: failed sources, catalogue caveats, partial day, paging cap) and logs it with `log()`, so it's in the terminal, trace file and LangSmith. The prompt keeps it out of the answer, which states the number plainly, adds up the parts and links each source.
 
 ## Secrets

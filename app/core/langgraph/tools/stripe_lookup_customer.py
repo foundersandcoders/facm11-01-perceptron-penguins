@@ -1,5 +1,5 @@
 # Tool: read-only Stripe evidence for an email across every configured Stripe account (one key each); list calls only, customer email/name/phone (tokenised by the PII vault), no cards, dashboard links.
-# If you change this file, update stripe_lookup_customer-Overviewprompt.md (same folder) and tests/zim/unit/stripe_lookup_customer/.
+# If you change this file, update tests/zim/unit/stripe_lookup_customer/.
 import json
 from datetime import datetime, timezone
 

@@ -1,5 +1,5 @@
 # Tool: read-only prod health of each ZIM service from Kibana APM (throughput, latency, failure rate), now vs an earlier window, with Kibana links.
-# If you change this file, update apm_tool-Overviewprompt.md (same folder) and tests/zim/unit/apm_service_health/.
+# If you change this file, update tests/zim/unit/apm_service_health/.
 import json
 from datetime import timedelta
 

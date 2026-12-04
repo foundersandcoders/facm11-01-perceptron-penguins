@@ -1,5 +1,5 @@
 # Tool: read-only Cognito user lookup; only calls get/list APIs so a workflow can't change users, even with prod credentials.
-# If you change this file, update cognito_lookup_user-Overviewprompt.md (same folder) and tests/zim/unit/cognito_lookup_user/.
+# If you change this file, update tests/zim/unit/cognito_lookup_user/.
 import json
 import re
 from urllib.parse import quote

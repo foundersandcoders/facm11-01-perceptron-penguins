@@ -1,5 +1,5 @@
 # Tool: read-only latest prod sample of one Kibana APM error group, for finding the failure in code: stack frames, request, trace; masked, with links.
-# If you change this file, update apm_tool-Overviewprompt.md (same folder) and tests/zim/unit/apm_error_detail/.
+# If you change this file, update tests/zim/unit/apm_error_detail/.
 import json
 
 from langchain_core.tools import tool

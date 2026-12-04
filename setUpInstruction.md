@@ -24,7 +24,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 2. Add one field per setting below. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting. The names are the fields on `Settings` in `app/core/config.py`, upper-cased.
 3. Run anything through `./run.sh` (Touch ID prompt):
    ```bash
-   ./run.sh                    # the API, with --reload
+   ./run.sh                    # the API, with --reload (also rebuilds Zimmer if changed and restarts Claude Desktop; SKIP_ZIMMER=1 to skip)
    ./run.sh docker             # the API in Docker
    ./run.sh -- <command>       # any command with the settings loaded
    ```
@@ -58,7 +58,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 
 ### AWS / Cognito (for `zim_incident`)
 
-The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`.
+The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it only calls `ListUsers`, `AdminGetUser` and `AdminListGroupsForUser`. `cognito_user_counts` (users per app for `zim_insights`) also needs `DescribeUserPool`.
 
 1. Ask an AWS admin to assign you the **`ReadOnlyAccess`** permission set on the ZIM account. With it, AWS denies any write, so read-only doesn't rely on our code.
 2. Add an SSO profile to `~/.aws/config`. Get the real account ID and start URL from your AWS admin (they're never stored in this repo):
@@ -231,7 +231,7 @@ curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Ty
   -d '{"prompt": "How many plans were sold last month, by app?"}' | jq -r .answer
 ```
 
-- **Needs:** the ZIM database copy (above) for counts (plans sold, domestic subscriptions, top-ups, sign-ups, referrals, discounts used), Stripe for money (`stripe_sales_summary`, same keys as `stripe_lookup_customer`; read access to subscriptions and charges), and Cognito to name people.
+- **Needs:** the ZIM database copy (above) for counts (plans sold, domestic subscriptions, top-ups, sign-ups, referrals, discounts used), Stripe for money and active subscriptions (`stripe_sales_summary` and `stripe_active_subscriptions`, same keys as `stripe_lookup_customer`; read access to subscriptions, charges and products), and Cognito for users per app (`cognito_user_counts`) and to name people.
 - **Definitions** (plans sold = FULFILLED ONE_OFF orders, and so on) live in the DB catalogue's `metrics` (local only). Change what a number counts there.
 - **Confidence** of the Stripe numbers is in the logs, not the answer: `confidence 0.85 (high): ...` lines in the terminal, `tracelogs/zim_insights/` and LangSmith.
 - **Tests:** `./test.sh` (fakes); `./integration_test.sh -k "db_tool or sales_summary"`.

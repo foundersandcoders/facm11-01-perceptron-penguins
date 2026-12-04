@@ -1,5 +1,5 @@
 # Tool: read-only prod error groups from Kibana APM for one or all ZIM services, or one user's failed requests (Cognito sub); masked, with Kibana links.
-# If you change this file, update apm_tool-Overviewprompt.md (same folder) and tests/zim/unit/apm_errors/.
+# If you change this file, update tests/zim/unit/apm_errors/.
 import json
 
 from langchain_core.tools import tool

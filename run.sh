@@ -55,5 +55,24 @@ fi
 
 echo "Loaded settings from 1Password ($OP_VAULT/$OP_ITEM): $(cut -d= -f1 "$refs" | tr '\n' ' ')" >&2
 
+# Zimmer (Claude Desktop's @Zimmer MCP server) is started by Claude Desktop, not by us, and Desktop doesn't restart it if
+# it drops. So when the API starts: rebuild Zimmer if its code changed, then quit and reopen Claude Desktop so it starts
+# a fresh Zimmer with the latest tool descriptions. Only on a Mac that has the zimmer-mcp checkout; SKIP_ZIMMER=1 skips it.
+ZIMMER_DIR="${ZIMMER_DIR:-$HOME/Documents/GitHub/zimmer-mcp}"
+if [ -z "${1:-}" ] && [ -z "${SKIP_ZIMMER:-}" ] && [ -d "$ZIMMER_DIR" ] && [ "$(uname)" = Darwin ]; then
+  if command -v go >/dev/null && [ -n "$(find "$ZIMMER_DIR" -maxdepth 1 \( -name '*.go' -o -name go.mod -o -name go.sum \) -newer "$ZIMMER_DIR/zimmer-mcp" 2>/dev/null)$( [ -e "$ZIMMER_DIR/zimmer-mcp" ] || echo missing)" ]; then
+    echo "Rebuilding Zimmer ($ZIMMER_DIR)..." >&2
+    (cd "$ZIMMER_DIR" && go build -o zimmer-mcp .) || echo "Zimmer build failed: Claude Desktop keeps the old one." >&2
+  fi
+  if pgrep -xq Claude; then
+    echo "Restarting Claude Desktop so it starts a fresh Zimmer..." >&2
+    osascript -e 'quit app "Claude"' >/dev/null 2>&1 || true
+    for _ in $(seq 20); do pgrep -xq Claude || break; sleep 0.5; done
+  else
+    echo "Opening Claude Desktop (it starts Zimmer)..." >&2
+  fi
+  open -a Claude || echo "Couldn't open Claude Desktop: start it yourself to use @Zimmer." >&2
+fi
+
 # op run resolves the references into this process's environment only, and masks the values if anything prints them.
 op run --env-file="$refs" -- "${cmd[@]}"

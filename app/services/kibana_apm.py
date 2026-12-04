@@ -1,5 +1,5 @@
 # Shared read-only client for Kibana's internal APM API, used by the apm_* tools: GET-only allow-listed paths, prod environment forced, masked text, Kibana links.
-# If you change this file, update app/core/langgraph/tools/apm_tool/apm_tool-Overviewprompt.md, tests/zim/unit/kibana_apm/ and the apm_* folders in tests/zim/unit/. The internal API isn't versioned for us: if Kibana is upgraded, re-check PATHS.
+# If you change this file, update tests/zim/unit/kibana_apm/ and the apm_* folders in tests/zim/unit/. The internal API isn't versioned for us: if Kibana is upgraded, re-check PATHS.
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, urlencode
