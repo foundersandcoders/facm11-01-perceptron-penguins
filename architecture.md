@@ -221,7 +221,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - `Workflow.run()` opens a `PiiVault` (ContextVar `current_vault`, in memory, one per run) and tokenises the prompt.
 - `build_agent` wraps every tool in `_tokenising`: same name and schema for Claude; it swaps tokens in the args back to real values, runs the real tool in a `@traceable` step `<tool> (real values)`, and returns the output tokenised.
 - Detection: email regex (token keeps the domain, e.g. `<EMAIL_1@privaterelay.appleid.com>`), phone regex (leading `+`, 8+ digits), and `PII_FIELDS` JSON keys at any depth. Once a value is known, every copy is replaced, raw, URL-encoded or JSON-escaped. Not tokenised: Cognito subs, Stripe/other ids, names in free text (tools minimise those themselves).
-- `trace_logger` tokenises everything it writes (file, `log()`, errors). `RunResponse.answer` holds tokens.
+- `trace_logger` tokenises everything it writes (file, `log()`, errors). `RunResult.answer` and `output` hold tokens, unless the workflow sets `reveal_pii_in_answer` (then real values, added after the trace is written).
 - The graph runs inside a parent `@traceable` run named `<workflow>` with id `langsmith_run_id`: input = real prompt, output = real answer + token map.
 
 ## LangSmith (monitoring)
