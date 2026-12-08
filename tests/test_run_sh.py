@@ -26,6 +26,7 @@ case "$1" in
     refs="${2#--env-file=}"; shift 3
     while IFS='=' read -r name ref; do
       [ -n "$name" ] || continue
+      [[ "$ref" == op://vault1/item1/* ]] || { echo "bad reference for $name" >&2; exit 3; }  # vault and item ids too
       export "$name=$(jq -r --arg id "${ref##*/}" '.fields[] | select(.id == $id) | .value' "$FAKE_OP_ITEM")"
     done < "$refs"
     exec "$@" ;;
@@ -43,10 +44,11 @@ FIELDS = {  # 1Password field label -> value; labels that aren't env var names a
     "KIBANA_URL": "",
     "notesPlain": "not a setting",
 }
-# What the app sees: its settings (no .env, so only the environment counts) and a few raw variables
+# What the app sees, from the environment only: run.sh runs in the checkout, so the probe must ignore a developer's real
+# .env (Settings(_env_file=None), ENV_FILE -> /dev/null) and print nothing but these made-up values and names.
 PROBE = (
-    "import json, os; from app.core.config import Settings; s = Settings(_env_file=None); "
-    "print(json.dumps({'settings': s.model_dump(mode='json'), 'stripe': s.stripe_api_key('app-web'), "
+    "import json, os; from app.core import config; config.ENV_FILE = os.devnull; s = config.Settings(_env_file=None); "
+    "print(json.dumps({'settings': s.model_dump(mode='json'), 'stripe': s.stripe_api_key('app-web') == 'rk_made_up', "
     "'env': sorted(k for k in os.environ if k in %r)}))" % (list(FIELDS),)
 )
 
@@ -84,7 +86,7 @@ def test_the_app_gets_the_same_settings_as_from_a_dotenv(run, tmp_path, monkeypa
     env.write_text("".join(f"{k}={v}\n" for k, v in FIELDS.items() if k.isupper() and v))
     assert seen["settings"] == Settings(_env_file=env).model_dump(mode="json")
     assert seen["settings"]["cognito_pools"] == {"app": "eu-west-2_madeup"}  # JSON fields survive
-    assert seen["stripe"] == "rk_made_up"  # per-account keys too
+    assert seen["stripe"] is True  # per-account keys too
 
 
 def test_skips_empty_fields_and_labels_that_arent_env_names(run):
@@ -95,6 +97,11 @@ def test_skips_empty_fields_and_labels_that_arent_env_names(run):
 def test_prefix_loads_only_matching_fields(run):
     done = run(OP_FIELD_PREFIX="TEST_PII_")  # what ./test.sh does
     assert json.loads(done.stdout)["env"] == ["TEST_PII_EMAIL"]
+
+
+def test_several_prefixes_load_any_of_them(run):
+    done = run(OP_FIELD_PREFIX="KIBANA_ STRIPE_")  # what ./integration_test.sh does (KIBANA_URL is empty: skipped)
+    assert json.loads(done.stdout)["env"] == ["STRIPE_ACCOUNTS", "STRIPE_API_KEY_APP_WEB"]
 
 
 def test_values_never_reach_stderr(run):

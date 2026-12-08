@@ -63,7 +63,9 @@ class Settings(BaseSettings):
         This is the one place outside monitoring.py that reads os.environ. The environment wins, as for every setting.
         """
         name = stripe_key_name(account)
-        return os.environ.get(name) or dotenv_values(ENV_FILE).get(name) or ""
+        if name in os.environ:  # even empty: blanking it in the shell switches the account off, as for any setting
+            return os.environ[name]
+        return dotenv_values(ENV_FILE).get(name) or ""
 
 
 def setting_sources(current: Settings) -> dict[str, tuple[str, bool]]:
@@ -77,7 +79,7 @@ def setting_sources(current: Settings) -> dict[str, tuple[str, bool]]:
     values |= {stripe_key_name(account): current.stripe_api_key(account) for account in current.stripe_accounts}
     out = {}
     for name, value in values.items():
-        source = "environment" if os.environ.get(name) else ".env" if name in dotenv else "default"
+        source = "environment" if name in os.environ else ".env" if name in dotenv else "default"
         out[name] = (source, value not in ("", None, {}, []))
     return out
 

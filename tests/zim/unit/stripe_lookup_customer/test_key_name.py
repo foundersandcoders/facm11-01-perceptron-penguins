@@ -23,6 +23,8 @@ def test_reads_dotenv_when_not_in_the_environment(mod, monkeypatch, tmp_path):
     assert mod.settings.stripe_api_key("app-web") == "rk_test_from_file"
     monkeypatch.setenv("STRIPE_API_KEY_APP_WEB", "rk_test_env")
     assert mod.settings.stripe_api_key("app-web") == "rk_test_env"  # the environment wins, as for every setting
+    monkeypatch.setenv("STRIPE_API_KEY_APP_WEB", "")
+    assert mod.settings.stripe_api_key("app-web") == ""  # even empty: blanking it in the shell switches the account off
 
 
 def test_guard_hides_a_real_dotenv():

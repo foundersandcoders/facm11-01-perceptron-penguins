@@ -300,6 +300,7 @@ docker compose down
 ```
 
 - Settings come from `.env` (`env_file:` in `docker-compose.yml`). With `./run.sh docker`, the names under `environment:` are passed from 1Password instead and win.
+- Compose expands `$NAME` inside `.env` values. A value with a literal `$` (some passwords) needs single quotes, `KEY='pa$$word'`, or Docker gets a different value than `uv run` does.
 - Traces are written to `./tracelogs` on your machine via a volume.
 - **The agent's `run_shell` / `write_file` run inside the container**, so it can't touch your real files.
 - **Only this machine can reach it:** compose publishes `127.0.0.1:8000`, because the API has no login. Don't change it to `8000:8000`.
