@@ -8,8 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from app.core.config import Settings
-
 ROOT = Path(__file__).resolve().parents[1]
 if not (shutil.which("bash") and shutil.which("jq")):
     pytest.skip("run.sh needs bash and jq", allow_module_level=True)
@@ -44,13 +42,17 @@ FIELDS = {  # 1Password field label -> value; labels that aren't env var names a
     "KIBANA_URL": "",
     "notesPlain": "not a setting",
 }
-# What the app sees, from the environment only: run.sh runs in the checkout, so the probe must ignore a developer's real
-# .env (Settings(_env_file=None), ENV_FILE -> /dev/null) and print nothing but these made-up values and names.
+# What the app sees. Every probe runs in a temp folder with a minimal environment, never the checkout, so a developer's
+# real .env and exported settings can't reach it (nor a failing test's output); it prints only made-up values.
 PROBE = (
-    "import json, os; from app.core import config; config.ENV_FILE = os.devnull; s = config.Settings(_env_file=None); "
+    "import json, os; from app.core.config import settings as s; "
     "print(json.dumps({'settings': s.model_dump(mode='json'), 'stripe': s.stripe_api_key('app-web') == 'rk_made_up', "
     "'env': sorted(k for k in os.environ if k in %r)}))" % (list(FIELDS),)
 )
+
+
+def _base_env(home: Path) -> dict:
+    return {"PATH": os.environ["PATH"], "HOME": str(home), "PYTHONPATH": str(ROOT)}  # app.* from the checkout
 
 
 @pytest.fixture
@@ -65,26 +67,32 @@ def run(tmp_path):
                                 "fields": [{"id": f"f{i}", "label": k, "value": v}
                                            for i, (k, v) in enumerate(FIELDS.items())]}))
 
+    launcher = tmp_path / "launch"  # run.sh cds to its own folder: a copy here keeps it out of the checkout's .env
+    launcher.mkdir()
+    shutil.copy(ROOT / "run.sh", launcher / "run.sh")
+
     def go(path_dirs=None, **extra):
-        env = {"PATH": os.pathsep.join(path_dirs or [str(bin_dir), os.environ["PATH"]]), "HOME": str(tmp_path),
+        env = {**_base_env(tmp_path), "PATH": os.pathsep.join(path_dirs or [str(bin_dir), os.environ["PATH"]]),
                "OP_VAULT": "Test", "OP_ITEM": "Trawlers", "SKIP_ZIMMER": "1", "SKIP_AWS_LOGIN": "1",
                "FAKE_OP_ITEM": str(item), **extra}
-        return subprocess.run(["bash", str(ROOT / "run.sh"), "--", sys.executable, "-c", PROBE],
+        return subprocess.run(["bash", str(launcher / "run.sh"), "--", sys.executable, "-c", PROBE],
                               env=env, capture_output=True, text=True, timeout=60)
 
     return go
 
 
-def test_the_app_gets_the_same_settings_as_from_a_dotenv(run, tmp_path, monkeypatch):
+def test_the_app_gets_the_same_settings_as_from_a_dotenv(run, tmp_path):
     done = run()
     assert done.returncode == 0, done.stderr
     seen = json.loads(done.stdout)
 
-    for name in Settings.model_fields:  # the same values written as a .env instead
-        monkeypatch.delenv(name.upper(), raising=False)
-    env = tmp_path / ".env"
-    env.write_text("".join(f"{k}={v}\n" for k, v in FIELDS.items() if k.isupper() and v))
-    assert seen["settings"] == Settings(_env_file=env).model_dump(mode="json")
+    folder = tmp_path / "dotenv"  # the same values as a .env, read by the same probe in an equally clean process
+    folder.mkdir()
+    (folder / ".env").write_text("".join(f"{k}={v}\n" for k, v in FIELDS.items() if k.isupper() and v))
+    plain = subprocess.run([sys.executable, "-c", PROBE], cwd=folder, env=_base_env(tmp_path),
+                           capture_output=True, text=True, timeout=60)
+    assert plain.returncode == 0, plain.stderr
+    assert seen["settings"] == json.loads(plain.stdout)["settings"]
     assert seen["settings"]["cognito_pools"] == {"app": "eu-west-2_madeup"}  # JSON fields survive
     assert seen["stripe"] is True  # per-account keys too
 
