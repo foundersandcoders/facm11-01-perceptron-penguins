@@ -20,7 +20,6 @@ uv run uvicorn app.main:app --reload             # :8000, docs at /docs (setting
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"prompt": "..."}'
 uv run pytest                                    # every offline test: the harness (tests/) + every tool (fake Stripe/AWS/Kibana/Mixpanel clients; made-up test PII). Needs nothing installed or signed in
 ./test.sh                                        # the same, with your own TEST_PII_* from 1Password (opt-in)
-uv run python scripts/check_settings.py          # which settings are set and where from (env, .env, default), never values; add ./run.sh -- for 1Password
 cd sample_project && uv run pytest               # test target for the default workflow
 ./integration_test.sh                            # integration tests: real Cognito/Stripe/Kibana/Mixpanel/ZIM DB, read-only, staff only
 scripts/refresh_local_db.sh <dump.sql>      # reload the local prod-testing DB from a new dump + rebuild the user -> app maps

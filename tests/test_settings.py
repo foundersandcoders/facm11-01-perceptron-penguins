@@ -1,14 +1,10 @@
 # Tests the .env path for settings: .env.example lists every setting, a .env is read, and the environment beats it.
-import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
-from app.core import config
-from app.core.config import Settings, setting_sources
+from app.core.config import Settings
 
 EXAMPLE = Path(__file__).resolve().parents[1] / ".env.example"
 INTERNAL = {"APP_NAME", "API_V1_PREFIX"}  # fixed by the code, not something anyone sets
@@ -56,23 +52,3 @@ def test_environment_beats_dotenv(tmp_path, monkeypatch):
     monkeypatch.setenv("DEFAULT_MODEL", "claude-haiku-5-5")  # what ./run.sh does with a 1Password field
     assert Settings(_env_file=env).default_model == "claude-haiku-5-5"
 
-
-def test_sources_say_where_each_setting_came_from_without_values(tmp_path, monkeypatch):
-    env = tmp_path / ".env"
-    env.write_text('ANTHROPIC_API_KEY=sk-from-file\nSTRIPE_ACCOUNTS={"app-web":"acct_x"}\nSTRIPE_API_KEY_APP_WEB=rk_file\n')
-    monkeypatch.setattr(config, "ENV_FILE", str(env))
-    monkeypatch.setenv("LOG_LEVEL", "debug")
-    sources = setting_sources(Settings(_env_file=env))
-    assert sources["ANTHROPIC_API_KEY"] == (".env", True)
-    assert sources["LOG_LEVEL"] == ("environment", True)
-    assert sources["LANGSMITH_API_KEY"] == ("default", False)
-    assert sources["STRIPE_API_KEY_APP_WEB"] == (".env", True)  # per-account keys aren't fields, but are listed
-    assert "sk-from-file" not in repr(sources) and "rk_file" not in repr(sources)
-
-
-def test_check_settings_never_echoes_a_bad_value():
-    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"), "RECURSION_LIMIT": "made-up-marker"}
-    done = subprocess.run([sys.executable, "scripts/check_settings.py"], cwd=EXAMPLE.parent, env=env,
-                          capture_output=True, text=True, timeout=60)
-    assert done.returncode == 1 and "RECURSION_LIMIT" in done.stdout
-    assert "made-up-marker" not in done.stdout + done.stderr

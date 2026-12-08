@@ -46,13 +46,6 @@ Keep the settings as fields on a 1Password item, and `./run.sh` loads them at la
 
 Where the ZIM sections below say "the 1Password item", a line in `.env` works the same.
 
-**Check your setup** (either way): it lists every setting, whether it's set and where from (environment, `.env` or default), never a value.
-
-```bash
-uv run python scripts/check_settings.py                 # A: .env
-./run.sh -- uv run python scripts/check_settings.py     # B: 1Password (your fields show as "environment")
-```
-
 | Setting             | Required | Where to get it                           |
 | ------------------- | -------- | ----------------------------------------- |
 | `ANTHROPIC_API_KEY` | **Yes**  | console.anthropic.com → API Keys          |
@@ -402,7 +395,7 @@ cd sample_project && uv run pytest               # fails on purpose: calculator.
 | Symptom                            | Fix                                                              |
 | ---------------------------------- | ---------------------------------------------------------------- |
 | `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` |
-| Settings empty / 401 on every run  | No `.env` (copy `.env.example`), or with 1Password: started with `uv run uvicorn` instead of `./run.sh`. `scripts/check_settings.py` shows what's set |
+| Settings empty / 401 on every run  | No `.env` (copy `.env.example`), or with 1Password: started with `uv run uvicorn` instead of `./run.sh` |
 | `Error: Stripe not configured`     | Add `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` to `.env` or the 1Password item, restart |
 | `Error: Kibana isn't configured`   | Add `KIBANA_URL` + `KIBANA_API_KEY` to `.env` or the 1Password item, restart |
 | `Kibana's internal APM API changed` | Kibana was upgraded: update `PATHS` in `app/services/kibana_apm.py` |

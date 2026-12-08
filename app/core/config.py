@@ -68,20 +68,4 @@ class Settings(BaseSettings):
         return dotenv_values(ENV_FILE).get(name) or ""
 
 
-def setting_sources(current: Settings) -> dict[str, tuple[str, bool]]:
-    """Where each setting came from ("environment", ".env" or "default") and whether it has a value. Never the values.
-
-    Shows that ./run.sh (1Password) and a plain .env give the app the same settings: scripts/check_settings.py prints it.
-    Stripe's per-account keys are listed too, since they aren't fields.
-    """
-    dotenv = {k: v for k, v in dotenv_values(ENV_FILE).items() if v}
-    values = {field.upper(): getattr(current, field) for field in type(current).model_fields}
-    values |= {stripe_key_name(account): current.stripe_api_key(account) for account in current.stripe_accounts}
-    out = {}
-    for name, value in values.items():
-        source = "environment" if name in os.environ else ".env" if name in dotenv else "default"
-        out[name] = (source, value not in ("", None, {}, []))
-    return out
-
-
 settings = Settings()

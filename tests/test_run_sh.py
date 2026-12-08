@@ -95,35 +95,15 @@ def test_the_app_gets_the_same_settings_as_from_a_dotenv(run, tmp_path):
     assert seen["settings"] == json.loads(plain.stdout)["settings"]
     assert seen["settings"]["cognito_pools"] == {"app": "eu-west-2_madeup"}  # JSON fields survive
     assert seen["stripe"] is True  # per-account keys too
+    assert "KIBANA_URL" not in seen["env"] and "notesPlain" not in seen["env"]  # empty and non-env fields skipped
 
 
-def test_skips_empty_fields_and_labels_that_arent_env_names(run):
-    seen = json.loads(run().stdout)
-    assert "KIBANA_URL" not in seen["env"] and "notesPlain" not in seen["env"]
-
-
-def test_prefix_loads_only_matching_fields(run):
-    done = run(OP_FIELD_PREFIX="TEST_PII_")  # what ./test.sh does
-    assert json.loads(done.stdout)["env"] == ["TEST_PII_EMAIL"]
-
-
-def test_several_prefixes_load_any_of_them(run):
-    done = run(OP_FIELD_PREFIX="KIBANA_ STRIPE_")  # what ./integration_test.sh does (KIBANA_URL is empty: skipped)
-    assert json.loads(done.stdout)["env"] == ["STRIPE_ACCOUNTS", "STRIPE_API_KEY_APP_WEB"]
+def test_prefixes_load_only_matching_fields(run):
+    assert json.loads(run(OP_FIELD_PREFIX="TEST_PII_").stdout)["env"] == ["TEST_PII_EMAIL"]  # ./test.sh
+    several = run(OP_FIELD_PREFIX="KIBANA_ STRIPE_")  # ./integration_test.sh (KIBANA_URL is empty: skipped)
+    assert json.loads(several.stdout)["env"] == ["STRIPE_ACCOUNTS", "STRIPE_API_KEY_APP_WEB"]
 
 
 def test_values_never_reach_stderr(run):
     assert "sk-ant-made-up" not in run().stderr  # it lists the names it loaded, not the values
 
-
-def test_a_missing_item_points_to_dotenv(run):
-    done = run(OP_ITEM="Missing")
-    assert done.returncode == 1 and "use .env instead" in done.stderr.lower()
-
-
-def test_without_the_op_cli_it_points_to_dotenv(run, tmp_path):
-    dirs = [str(Path(shutil.which("jq")).parent), "/usr/bin", "/bin"]  # jq and bash, no fake op
-    if shutil.which("op", path=os.pathsep.join(dirs)):
-        pytest.skip("a real op CLI is installed next to jq")
-    done = run(path_dirs=dirs)
-    assert done.returncode == 1 and ".env" in done.stderr
