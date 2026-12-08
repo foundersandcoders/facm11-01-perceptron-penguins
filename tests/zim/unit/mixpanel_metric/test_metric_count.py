@@ -15,8 +15,8 @@ def test_sums_every_app_with_a_link_each(mixpanel_setup, metric_catalogue, logge
     calls = mixpanel_setup({"/api/query/segmentation": _by_project({111: 18, 222: 3})})
     r = metric_count("plans_purchased", "yesterday")
     assert r["total"] == 21 and r["name"] == "Plans purchased" and r["also"] == "Add new Stripe subscriptions."
-    assert [(x["app"], x["count"]) for x in r["parts"]] == [("ZIM App", 18), ("ZIM Business dashboard", 3)]
-    assert r["how"] == "ZIM App Purchase Completed 18 + ZIM Business dashboard Purchase Completed 3 = 21"
+    assert [(x["app"], x["count"]) for x in r["parts"]] == [("App One", 18), ("App Four", 3)]
+    assert r["how"] == "App One Purchase Completed 18 + App Four Purchase Completed 3 = 21"
     assert all(x["link"].endswith("/app/insights") for x in r["parts"])
     assert r["parts"][0]["what_it_means"] == "A plan was purchased in the app."
     assert all('properties["' in c[2]["where"] for c in calls)  # production filter on every count
@@ -45,9 +45,9 @@ def test_property_filter_is_added_to_the_production_filter(mixpanel_setup, metri
 
 def test_an_app_that_fails_is_left_out_and_lowers_confidence(mixpanel_setup, metric_catalogue, logged):
     mixpanel_setup({"/api/query/events/names": [], "/api/query/segmentation": lambda params: body({})})
-    r = metric_count("discounts_used", "yesterday")  # sbb_app isn't a configured project here
-    assert r["not_counted"][0]["app"] == "SBB App" and "unknown project" in r["not_counted"][0]["why"]
-    assert r["confidence"]["level"] == "medium" and any("SBB App" in why for why in r["confidence"]["reasons"])
+    r = metric_count("discounts_used", "yesterday")  # app_two isn't a configured project here
+    assert r["not_counted"][0]["app"] == "App Two" and "unknown project" in r["not_counted"][0]["why"]
+    assert r["confidence"]["level"] == "medium" and any("App Two" in why for why in r["confidence"]["reasons"])
 
 
 def test_confidence_is_logged(mixpanel_setup, metric_catalogue, logged):

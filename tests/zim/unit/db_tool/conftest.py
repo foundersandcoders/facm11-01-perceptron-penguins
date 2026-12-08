@@ -32,7 +32,7 @@ class FakeCursor:
             raise self.conn.error
         if "FROM pg_roles" in sql:
             self._rows, self.description = ([(1,)] if self.conn.role_exists else []), [SimpleNamespace(name="?")]
-        elif 'max("createdAt")' in sql:
+        elif 'max("created")' in sql:  # the test config's as_of_sql
             self._rows, self.description = [(AS_OF,)], [SimpleNamespace(name="max")]
         elif sql == self.conn.user_sql:
             self.description = [SimpleNamespace(name=c) for c in self.conn.columns] if self.conn.columns else None
@@ -110,7 +110,7 @@ CATALOGUE = {
     "rules": ["Names are double-quoted."],
     "tables": [
         {"table": "Orders", "meaning": "one plan purchase", "columns": {"status": "FULFILLED sale"}, "tags": "sales plans sold"},
-        {"table": "Users", "meaning": "one person who logged in", "columns": {"createdAt": "sign-up date"}, "tags": "sign-ups"},
+        {"table": "Users", "meaning": "one person who logged in", "columns": {"created": "sign-up date"}, "tags": "sign-ups"},
         {"table": "Weather", "meaning": "rain sunshine clouds"},
     ],
     "metrics": [

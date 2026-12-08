@@ -5,7 +5,7 @@ from app.core.langgraph.tools.mixpanel_tool import mixpanel_user_activity
 from app.core.langgraph.tools.mixpanel_tool.mixpanel_user_activity import user_activity
 from tests.zim.unit.mixpanel_fakes import DISTINCT_ID, EMAIL, body, series
 
-APP = {"zim_app": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"}}
+APP = {"app_one": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"}}
 EVENTS = [
     {"event": "Plan Selected", "properties": {"time": 1764500000, "App Version": "4.3.1", "Platform": "iOS",
                                               "$email": EMAIL, "$city": "Leeds", "$distinct_id": DISTINCT_ID}},
@@ -37,7 +37,7 @@ def test_timeline_newest_first_with_identity(mixpanel_setup):
                     "/api/query/stream/query": {"status": "ok", "results": {"events": EVENTS}}}, projects=APP)
     result = user_activity(EMAIL, days=30)
     profile = result["profiles"][0]
-    assert result["profiles_found"] == 1 and profile["project"] == "zim_app"
+    assert result["profiles_found"] == 1 and profile["project"] == "app_one"
     assert [e["event"] for e in profile["timeline"]] == ["Purchase Failed", "Plan Selected", "DISCOUNT_PURCHASE_ALICE"]
     assert profile["timeline"][0] == {"time": "2025-11-30 10:55:00", "event": "Purchase Failed", "failure": True,
                                       "App Version": "4.3.1", "provider": "bondio", "payment_method": "card"}
@@ -77,10 +77,10 @@ def test_one_project_only_and_errors_per_project(mixpanel_setup):
         return ["Login"]
     calls = mixpanel_setup({"/api/query/events/names": names, "/api/query/segmentation": body({})})
     result = user_activity(EMAIL)
-    assert result["errors"] == [{"project": "zim_b2b", "error": "Mixpanel rate limit hit (429)"}]
+    assert result["errors"] == [{"project": "app_four", "error": "Mixpanel rate limit hit (429)"}]
     calls.clear()
     mp._cache.clear()
-    user_activity(EMAIL, project="softbank_webapp")
+    user_activity(EMAIL, project="app_five")
     assert {c[2]["project_id"] for c in calls} == {333}
 
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.services.mixpanel_semantic import EmbeddingsUnavailableError, _encode  # noqa: F401 (re-exported for the tool)
 from app.services.pii_vault import EMAIL_RE, PHONE_RE
-from app.services.zim_db import ID_VALUE_RE
+from app.services.zim_db import id_value_re
 
 CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "data" / "zim-db-semantic.json"
 MIN_SCORE = 0.15
@@ -36,7 +36,7 @@ def load_catalogue(path: Path | None = None) -> dict:
     except (OSError, ValueError) as e:
         raise CatalogueError(f"can't read {path.name}: {e}") from None
     text = json.dumps(catalogue)
-    if m := (EMAIL_RE.search(text) or ID_VALUE_RE.search(text) or PHONE_RE.search(text)):
+    if m := (EMAIL_RE.search(text) or id_value_re().search(text) or PHONE_RE.search(text)):
         raise CatalogueError(f"{path.name} contains a personal value or id at character {m.start()}: the catalogue holds "
                              "meanings only, never data")
     tables, metrics = catalogue.get("tables"), catalogue.get("metrics", [])

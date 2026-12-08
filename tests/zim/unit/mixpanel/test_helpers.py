@@ -56,7 +56,7 @@ def test_safe_props_keep_only_the_allow_list():
 
 def test_links(mixpanel_setup):
     mixpanel_setup({})
-    p = mp.project("zim_app")
+    p = mp.project("app_one")
     assert mp.lexicon_link(p) == "https://mixpanel.test/project/111/view/11/app/lexicon"
     assert mp.profile_link(p, DISTINCT_ID) == f"https://mixpanel.test/project/111/view/11/app/profile#distinct_id={DISTINCT_ID}"
-    assert mp.lexicon_link(mp.project("softbank_webapp")) == "https://mixpanel.test/project/333/app/lexicon"
+    assert mp.lexicon_link(mp.project("app_five")) == "https://mixpanel.test/project/333/app/lexicon"

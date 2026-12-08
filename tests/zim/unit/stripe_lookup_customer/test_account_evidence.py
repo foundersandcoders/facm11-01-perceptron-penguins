@@ -67,9 +67,9 @@ def test_no_customer_gives_empty_list(mod, stripe_setup):
 
 
 def test_missing_key_says_which_field_to_add(mod, stripe_setup):
-    stripe_setup({"zim-website": ("acct_W", None, {})})
-    out = mod._account_evidence("zim-website", "acct_W", "a@b.com")
-    assert out["error"] == "not configured: add STRIPE_API_KEY_ZIM_WEBSITE to the 1Password item"
+    stripe_setup({"app-web": ("acct_W", None, {})})
+    out = mod._account_evidence("app-web", "acct_W", "a@b.com")
+    assert out["error"] == "not configured: add STRIPE_API_KEY_APP_WEB to the 1Password item"
 
 
 def test_revoked_key(mod, stripe_setup):

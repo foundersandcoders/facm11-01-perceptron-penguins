@@ -61,14 +61,14 @@ def test_blank_profile_means_default_chain(mod, cognito_setup):
 
 
 def test_other_pool_by_name(mod, cognito_setup):
-    aws = cognito_setup({"list_users": []}, pools={"zim": POOL_ID, "sbb": "eu-central-1_SBB"})
-    mod.find_users(EMAIL, "sbb")
-    assert aws["region"] == "eu-central-1" and aws["client"].calls[0][1]["UserPoolId"] == "eu-central-1_SBB"
+    aws = cognito_setup({"list_users": []}, pools={"zim": POOL_ID, "two": "eu-central-1_TWO"})
+    mod.find_users(EMAIL, "two")
+    assert aws["region"] == "eu-central-1" and aws["client"].calls[0][1]["UserPoolId"] == "eu-central-1_TWO"
 
 
 def test_unknown_pool_raises_with_configured_list(mod, cognito_setup):
-    cognito_setup({}, pools={"zim": POOL_ID, "sbb": "eu-central-1_SBB"})
-    with pytest.raises(mod.UnknownPoolError, match="unknown pool 'nope'. Configured: zim, sbb"):
+    cognito_setup({}, pools={"zim": POOL_ID, "two": "eu-central-1_TWO"})
+    with pytest.raises(mod.UnknownPoolError, match="unknown pool 'nope'. Configured: zim, two"):
         mod.find_users(EMAIL, "nope")
 
 

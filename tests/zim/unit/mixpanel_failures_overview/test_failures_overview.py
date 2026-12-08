@@ -19,8 +19,8 @@ def test_spike_flagged_and_sorted_first(mixpanel_setup):
     calls = mixpanel_setup({"/api/query/events/names": ["Login", "Purchase Failed", "User Verification Failed",
                                                         "Purchase CompletedFailed / Cancelled"],
                             "/api/query/events": lambda params: body(answer)},
-                           projects={"zim_app": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"}})
-    start, today, prev = _days("zim_app", 7)
+                           projects={"app_one": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"}})
+    start, today, prev = _days("app_one", 7)
     answer = {"Purchase Failed": {prev: 3, start: 10, today: 12},
               "User Verification Failed": {prev: 30, today: 40},
               "Purchase CompletedFailed / Cancelled": {}}
@@ -36,8 +36,8 @@ def test_spike_flagged_and_sorted_first(mixpanel_setup):
 
 def test_small_numbers_are_not_spikes(mixpanel_setup):
     mixpanel_setup({"/api/query/events/names": ["Purchase Failed"], "/api/query/events": lambda params: body(answer)},
-                   projects={"zim_app": {"id": 111, "tz": "Europe/London", "env": None}})
-    start, today, prev = _days("zim_app", 7)
+                   projects={"app_one": {"id": 111, "tz": "Europe/London", "env": None}})
+    start, today, prev = _days("app_one", 7)
     answer = {"Purchase Failed": {today: 4}}
     row = failures_overview(7)["projects"][0]["failures"][0]
     assert (row["change"], row["spike"]) == ("new", False)
@@ -50,9 +50,9 @@ def test_projects_without_failures_or_with_errors(mixpanel_setup):
         return ["Login"]
     mixpanel_setup({"/api/query/events/names": names})
     projects = {p["project"]: p for p in failures_overview()["projects"]}
-    assert projects["zim_app"]["failures"] == "no failure events tracked"
-    assert projects["zim_b2b"]["error"].startswith("Mixpanel refused (403")
-    assert projects["zim_b2b"]["time_zone"] == "US/Pacific"
+    assert projects["app_one"]["failures"] == "no failure events tracked"
+    assert projects["app_four"]["error"].startswith("Mixpanel refused (403")
+    assert projects["app_four"]["time_zone"] == "US/Pacific"
 
 
 def test_tool_not_configured(mixpanel_setup):

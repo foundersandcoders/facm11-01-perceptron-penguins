@@ -6,21 +6,21 @@ from app.services import mixpanel as mp
 
 def test_project_by_name_any_spelling(mixpanel_setup):
     mixpanel_setup({})
-    assert mp.project("zim_app")["id"] == 111
-    assert mp.project("ZIM App")["name"] == "zim_app"
-    assert mp.project("zim-b2b")["tz"] == "US/Pacific"
+    assert mp.project("app_one")["id"] == 111
+    assert mp.project("App One")["name"] == "app_one"
+    assert mp.project("app-four")["tz"] == "US/Pacific"
 
 
 def test_unknown_project_lists_the_names(mixpanel_setup):
     mixpanel_setup({})
-    with pytest.raises(mp.MixpanelError, match="zim_app, zim_b2b, softbank_webapp"):
+    with pytest.raises(mp.MixpanelError, match="app_one, app_four, app_five"):
         mp.project("nope")
 
 
 def test_not_configured_without_secret(mixpanel_setup):
     mixpanel_setup({}, secret="")
     with pytest.raises(mp.MixpanelNotConfiguredError):
-        mp.project("zim_app")
+        mp.project("app_one")
 
 
 def test_not_configured_without_projects(mixpanel_setup):

@@ -14,25 +14,25 @@ def test_only_get_paths_are_allow_listed():
 
 def test_call_adds_project_id_and_encodes_lists(mixpanel_setup):
     calls = mixpanel_setup({"/api/query/events": {"data": {}}})
-    mp.call("events", mp.project("zim_app"), {"event": ["A", "B"], "unit": "day", "where": None})
+    mp.call("events", mp.project("app_one"), {"event": ["A", "B"], "unit": "day", "where": None})
     method, path, params = calls[0]
     assert method == "GET" and params == {"event": '["A", "B"]', "unit": "day", "project_id": 111}  # None dropped
 
 
 def test_same_query_is_cached(mixpanel_setup):
     calls = mixpanel_setup({"/api/query/events/names": ["Login"]})
-    p = mp.project("zim_app")
+    p = mp.project("app_one")
     assert mp.call("events_names", p, {"limit": 1}) == ["Login"]
     assert mp.call("events_names", p, {"limit": 1}) == ["Login"]
     assert len(calls) == 1
-    mp.call("events_names", mp.project("zim_b2b"), {"limit": 1})  # another project is another query
+    mp.call("events_names", mp.project("app_four"), {"limit": 1})  # another project is another query
     assert len(calls) == 2
 
 
 def test_budget_stops_before_mixpanels_limit(mixpanel_setup, monkeypatch):
     mixpanel_setup({"/api/query/events/names": lambda params: []})
     monkeypatch.setattr(mp, "BUDGET", 2)
-    p = mp.project("zim_app")
+    p = mp.project("app_one")
     mp.call("events_names", p, {"limit": 1})
     mp.call("events_names", p, {"limit": 2})
     with pytest.raises(mp.MixpanelError, match="budget"):
@@ -42,22 +42,22 @@ def test_budget_stops_before_mixpanels_limit(mixpanel_setup, monkeypatch):
 def test_budget_is_per_project(mixpanel_setup, monkeypatch):
     mixpanel_setup({"/api/query/events/names": lambda params: []})
     monkeypatch.setattr(mp, "BUDGET", 1)
-    mp.call("events_names", mp.project("zim_app"), {"limit": 1})
-    mp.call("events_names", mp.project("zim_b2b"), {"limit": 1})  # Mixpanel's 60/hour is per project
+    mp.call("events_names", mp.project("app_one"), {"limit": 1})
+    mp.call("events_names", mp.project("app_four"), {"limit": 1})  # Mixpanel's 60/hour is per project
     with pytest.raises(mp.MixpanelError, match="budget"):
-        mp.call("events_names", mp.project("zim_app"), {"limit": 2})
+        mp.call("events_names", mp.project("app_one"), {"limit": 2})
 
 
 def test_unknown_path_name_is_a_bug(mixpanel_setup):
     calls = mixpanel_setup({})
     with pytest.raises(KeyError):
-        mp.call("engage", mp.project("zim_app"), {})  # no Engage: the read-only role can't use it
+        mp.call("engage", mp.project("app_one"), {})  # no Engage: the read-only role can't use it
     assert calls == []
 
 
 def test_network_errors_become_safe_messages(mixpanel_setup):
     mixpanel_setup({"/api/query/events": httpx.ConnectTimeout("x"), "/api/query/stream/query": httpx.ConnectError("x")})
-    p = mp.project("zim_app")
+    p = mp.project("app_one")
     with pytest.raises(mp.MixpanelError, match="timed out"):
         mp.call("events", p, {})
     with pytest.raises(mp.MixpanelError, match="couldn't reach Mixpanel"):

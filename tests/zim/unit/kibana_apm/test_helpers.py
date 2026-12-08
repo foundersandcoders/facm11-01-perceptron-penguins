@@ -180,7 +180,7 @@ def test_links_strip_trailing_slash_and_encode(kibana_setup):
 def test_transaction_link_refuses_personal_data(kibana_setup):
     kibana_setup({})
     start, end = apm.window(15, "2026-11-28T14:30:00Z")
-    assert apm.transaction_link("zim-api", "GET /m2m/subscriptions/89852350426079149010", "request", start, end) is None
+    assert apm.transaction_link("zim-api", "GET /m2m/subscriptions/89000000000000009010", "request", start, end) is None
 
 
 def test_ms_to_iso():

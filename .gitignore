@@ -42,6 +42,9 @@ doc_intel_inbox/*
 data/*
 !data/.gitkeep
 
+# ZIM integration tests (real tables, SQL, apps and accounts): local only, run with ./integration_test.sh
+tests/zim/integration/
+
 # Editor / OS
 .DS_Store
 .idea/

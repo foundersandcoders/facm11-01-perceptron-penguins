@@ -37,8 +37,8 @@ def test_refuses_to_run_without_the_analyst_role(fake_db):
 
 
 def test_secret_columns_from_select_star_are_refused(fake_db):
-    with pytest.raises(zim_db.ZimDbError, match="iccid"):
-        run(fake_db, 'SELECT * FROM "Esims"', columns=["id", "iccid"], rows=[(1, "x")])
+    with pytest.raises(zim_db.ZimDbError, match="secretToken"):
+        run(fake_db, 'SELECT * FROM "Keys"', columns=["id", "secretToken"], rows=[(1, "x")])
 
 
 def test_rows_are_capped(fake_db):
@@ -52,9 +52,9 @@ def test_statements_without_rows_say_so(fake_db):
 
 
 def test_user_apps_csv_is_loaded_into_the_session(fake_db):
-    zim_db.USER_APPS_PATH.write_text("uuid,app\nabc,zim\ndef,sbb\n")
+    zim_db.USER_APPS_PATH.write_text("uuid,app\nabc,zim\ndef,two\n")
     run(fake_db, "SELECT 1")
-    assert fake_db.copied == [("abc", "zim"), ("def", "sbb")]
+    assert fake_db.copied == [("abc", "zim"), ("def", "two")]
     assert any("CREATE TEMP TABLE user_apps" in x for x in fake_db.statements)
 
 

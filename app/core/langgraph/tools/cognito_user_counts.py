@@ -6,9 +6,9 @@ import boto3
 from langchain_core.tools import tool
 
 from app.core.config import settings
+from app.services import local_config
 from app.services.confidence import Confidence
 
-APP_NAMES = {"zim": "ZIM", "sbb": "SBB", "akw": "AkwaabaSim"}  # pool name -> app name readers know; others as they are
 SKIP_SUFFIXES = ("_dev", "_old")  # dev and retired pools aren't real customers
 
 
@@ -30,9 +30,9 @@ def user_counts() -> dict:
         except Exception as e:
             last_error = e
             conf.lower(0.2, f"{pool}: {type(e).__name__}")
-            not_counted.append({"app": APP_NAMES.get(pool, pool), "why": type(e).__name__})
+            not_counted.append({"app": local_config.app_name("cognito_apps", pool), "why": type(e).__name__})
             continue
-        apps.append({"app": APP_NAMES.get(pool, pool), "pool": pool, "users": info.get("EstimatedNumberOfUsers", 0),
+        apps.append({"app": local_config.app_name("cognito_apps", pool), "pool": pool, "users": info.get("EstimatedNumberOfUsers", 0),
                      "link": _console_url(region, pool_id)})
     if not apps:  # nothing counted (e.g. an expired AWS login): an error, never "0 users"
         conf.lower(1.0, "no Cognito pool answered")
@@ -49,8 +49,7 @@ def user_counts() -> dict:
 @tool
 def cognito_user_counts() -> str:
     """How many people have signed up to each ZIM app, live from Cognito (read-only, no user data). This is the number
-    for "how many users / sign-ups / accounts do we have" and "what apps do we have": one entry per app (ZIM, SBB,
-    AkwaabaSim, ...) with users and a console link. ZIM Business users sign in through the ZIM app, so they are inside
+    for "how many users / sign-ups / accounts do we have" and "what apps do we have": one entry per app with users and a console link. ZIM Business users sign in through the ZIM app, so they are inside
     ZIM's count. Totals only, now; for sign-ups in a period use the database. Returns JSON; `confidence` is for you only."""
     try:
         return json.dumps(user_counts(), indent=1)

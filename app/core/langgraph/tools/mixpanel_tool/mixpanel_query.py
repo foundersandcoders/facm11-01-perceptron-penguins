@@ -7,7 +7,7 @@ from langchain_core.tools import tool
 
 from app.services import mixpanel as mp
 
-from .mixpanel_metric import APP_NAMES
+from .mixpanel_metric import app_name
 
 MAX_CHARS = 30_000  # keep one answer readable for Claude
 FILTERED = ("segmentation", "segmentation_sum", "segmentation_average", "events_properties", "retention")
@@ -27,7 +27,7 @@ def run_query(project: str, report: str, params: dict | None = None, period: str
         params["where"] = " and ".join(f"({w})" for w in (mp.prod_where(p), params.get("where")) if w)
     body = mp.call(report, p, params)
     text = json.dumps(body)
-    result = {"app": APP_NAMES.get(p["name"], p["name"]), "project": p["name"], "report": report,
+    result = {"app": app_name(p["name"]), "project": p["name"], "report": report,
               "params": {k: v for k, v in params.items() if k != "where"}, "time_zone": p["tz"],
               "link": mp.segmentation_link(p), "result": body}
     if len(text) > MAX_CHARS:

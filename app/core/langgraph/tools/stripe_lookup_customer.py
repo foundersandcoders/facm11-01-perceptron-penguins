@@ -1,4 +1,4 @@
-# Tool: read-only Stripe evidence for an email across every configured Stripe account (one key each); list calls only, customer email/name/phone (tokenised by the PII vault), no cards, dashboard links.
+# Tool: read-only Stripe evidence for an email, a customer id (cus_) or a payment id (pi_/ch_) across every configured Stripe account (one key each); list calls only, customer email/name/phone (tokenised by the PII vault), no cards, dashboard links.
 # If you change this file, update tests/zim/unit/stripe_lookup_customer/.
 import json
 from datetime import datetime, timezone
@@ -58,6 +58,40 @@ def _find_customers(client, email: str) -> list[dict]:
     except stripe.InvalidRequestError:
         pass  # search unavailable for this account: the exact-case list result still stands
     return list(found.values())[:MAX_CUSTOMERS]
+
+
+def _retrieve(resource, obj_id: str) -> dict | None:
+    """One object by id as a plain dict, or None if it isn't in this account (ids are per account, so that's normal)."""
+    try:
+        return resource.retrieve(obj_id).to_dict()
+    except stripe.InvalidRequestError as e:
+        if e.code == "resource_missing":
+            return None
+        raise
+
+
+def _find_by_id(client, acct: str, warnings: list[str], stripe_id: str, out: dict) -> list[dict]:
+    """Customers for a cus_ id, or for the customer behind a pi_/ch_ payment. A payment id also puts that payment itself
+    in out["payment"], so it's reported even if the customer has more than the 10 most recent charges listed."""
+    if stripe_id.startswith("cus_"):
+        cu = _retrieve(client.v1.customers, stripe_id)
+        return [cu] if cu and not cu.get("deleted") else []
+    if stripe_id.startswith("ch_"):
+        charge = _retrieve(client.v1.charges, stripe_id)
+    elif stripe_id.startswith("pi_"):
+        pi = _retrieve(client.v1.payment_intents, stripe_id)
+        if pi is None:
+            return []
+        charge = _retrieve(client.v1.charges, _id(pi.get("latest_charge"))) if pi.get("latest_charge") else None
+        out["payment"] = {"payment_intent": pi["id"], "status": pi["status"], "amount": pi["amount"], "currency": pi["currency"],
+                          "created": _when(pi.get("created")), "link": _link(acct, pi, f"payments/{pi['id']}")}
+    else:
+        raise ValueError("stripe_id must be a Stripe customer (cus_...), payment (pi_...) or charge (ch_...) id")
+    if charge is None:
+        return []
+    out["payment"] = {**out.get("payment", {}), "charge": _charge(client, acct, warnings, charge)}
+    cu = _retrieve(client.v1.customers, _id(charge.get("customer"))) if charge.get("customer") else None
+    return [cu] if cu and not cu.get("deleted") else []
 
 
 def _id(value) -> str | None:
@@ -160,7 +194,7 @@ def _invoice(acct: str, i) -> dict:
     }
 
 
-def _account_evidence(name: str, acct: str, email: str) -> dict:
+def _account_evidence(name: str, acct: str, email: str, stripe_id: str = "") -> dict:
     """One account's evidence. Errors are reported in the result, so one bad account doesn't hide the others."""
     out = {"account": name, "account_id": acct}
     key = settings.stripe_api_key(name)
@@ -170,7 +204,7 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
     client = stripe.StripeClient(key, max_network_retries=2)
     warnings: list[str] = []
     try:
-        customers = _find_customers(client, email)
+        customers = _find_customers(client, email) if email else _find_by_id(client, acct, warnings, stripe_id, out)
         found = out["customers"] = []  # set first, so an error part-way keeps the customers already gathered
         for cu in customers:
             cid = cu["id"]
@@ -211,8 +245,9 @@ def _account_evidence(name: str, acct: str, email: str) -> dict:
     return out
 
 
-def find_stripe_evidence(email: str, account: str | None = None) -> list[dict]:
-    """Evidence for this email from one Stripe account, or every configured one (account=None); one dict per account.
+def find_stripe_evidence(email: str = "", account: str | None = None, stripe_id: str = "") -> list[dict]:
+    """Evidence for this email (or Stripe customer/payment id) from one Stripe account, or every configured one
+    (account=None); one dict per account.
     Raises if no accounts are configured or the account name is unknown."""
     accounts = settings.stripe_accounts
     if not accounts:
@@ -221,23 +256,28 @@ def find_stripe_evidence(email: str, account: str | None = None) -> list[dict]:
         if account not in accounts:
             raise UnknownStripeAccountError(f"unknown Stripe account '{account}'. Configured: {', '.join(accounts)}")
         accounts = {account: accounts[account]}
-    email = email.strip()
-    if not email:
-        raise ValueError("email is required")
-    return [_account_evidence(name, acct, email) for name, acct in accounts.items()]
+    email, stripe_id = (email or "").strip(), (stripe_id or "").strip()
+    if not email and not stripe_id:
+        raise ValueError("email or stripe_id is required")
+    if not email and not stripe_id.startswith(("cus_", "pi_", "ch_")):
+        raise ValueError("stripe_id must be a Stripe customer (cus_...), payment (pi_...) or charge (ch_...) id")
+    return [_account_evidence(name, acct, email, stripe_id) for name, acct in accounts.items()]
 
 
 @tool
-def stripe_lookup_customer(email: str, account: str | None = None) -> str:
-    """Look up a customer by email in ZIM's Stripe accounts (read-only). Each ZIM app has its own Stripe account; leave
-    account empty to search them all. Returns, per account, the customer's recent subscriptions, payments (charges, with
-    any refunds and disputes) and invoices as JSON, each with a Stripe dashboard link. Amounts are in the smallest currency
-    unit (e.g. pence). Includes the customer's email, name and phone; no card or address details."""
+def stripe_lookup_customer(email: str = "", account: str | None = None, stripe_id: str = "") -> str:
+    """Look up a customer in ZIM's Stripe accounts (read-only) by email, or by stripe_id when you have no email: a
+    customer id (cus_..., the user's Stripe id in the database) or a payment id (pi_..., a payment's Stripe id there;
+    or ch_...). A payment id also returns that payment itself under "payment" (status, amount, refunded, refunds), so use
+    it to check whether a particular payment was refunded. Each ZIM app has its own Stripe account; leave account empty
+    to search them all. Returns, per account, the customer's recent subscriptions, payments (charges, with any refunds and
+    disputes) and invoices as JSON, each with a Stripe dashboard link. Amounts are in the smallest currency unit (e.g.
+    pence). Includes the customer's email, name and phone; no card or address details."""
     try:
-        results = find_stripe_evidence(email, account)
-        if all(r.get("customers") == [] and "warnings" not in r and "error" not in r for r in results):
+        results = find_stripe_evidence(email, account, stripe_id)
+        if all(r.get("customers") == [] and not {"warnings", "error", "payment"} & set(r) for r in results):
             names = ", ".join(r["account"] for r in results)
-            return f"No Stripe customer for {email.strip()} in account(s): {names}"
+            return f"No Stripe customer for {(email or stripe_id).strip()} in account(s): {names}"
         return json.dumps(results, indent=1, default=str)
     except (StripeNotConfiguredError, UnknownStripeAccountError, ValueError) as e:
         return f"Error: {e}"

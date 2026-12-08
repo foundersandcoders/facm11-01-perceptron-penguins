@@ -123,6 +123,22 @@ def window(minutes: int, end: str | None = None) -> tuple[datetime, datetime]:
     return stop - timedelta(minutes=minutes), stop
 
 
+# Kibana keeps APM request and error events (what per-user lookups, error groups and endpoints read) for about 5 weeks:
+# on 4 Dec 2026 the oldest were from 28 Oct. Service summaries last longer. Before this, an empty result means "deleted".
+RAW_RETENTION_DAYS = 35
+
+
+def retention_note(start: datetime) -> str | None:
+    """A plain warning when the window starts before APM's request/error retention, so an empty result isn't read as
+    "no activity" or "a data gap". None when the whole window is still kept."""
+    oldest = datetime.now(timezone.utc) - timedelta(days=RAW_RETENTION_DAYS)
+    if start >= oldest:
+        return None
+    return (f"APM only keeps request and error events for about {RAW_RETENTION_DAYS} days (back to about "
+            f"{oldest:%d %b %Y}). Anything before that has been deleted, so missing requests or errors there are not "
+            f"evidence of anything: say \"APM no longer holds data before {oldest:%d %b %Y}\" under Couldn't check.")
+
+
 def iso(when: datetime) -> str:
     return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 

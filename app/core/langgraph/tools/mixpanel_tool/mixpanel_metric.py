@@ -8,19 +8,22 @@ from langchain_core.tools import tool
 from app.services import mixpanel as mp
 from app.services import mixpanel_semantic as ms
 from app.services import periods
+from app.services import local_config
 from app.services.confidence import Confidence
 
 from ._common import event_names, event_totals
 
-# How each project is named to non-technical readers.
-APP_NAMES = {"zim_app": "ZIM App", "sbb_app": "SBB App", "akwaabasim": "AkwaabaSim", "zim_b2b": "ZIM Business dashboard",
-             "softbank_webapp": "SoftBank web app"}
+
+
+def app_name(project: str) -> str:
+    """How a project is named to non-technical readers ("mixpanel_apps" in data/zim-config.json, local only)."""
+    return local_config.app_name("mixpanel_apps", project)
 
 
 def _part(spec: dict, period: str, conf: Confidence) -> dict:
     """Count one {project, event | event_prefix, where?} entry of a metric."""
     name = spec["project"]
-    app = APP_NAMES.get(name, name)
+    app = app_name(name)
     try:
         p = mp.project(name)
         start, stop = mp.period_dates(p, period)

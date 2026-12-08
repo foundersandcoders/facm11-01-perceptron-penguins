@@ -3,6 +3,7 @@ import os
 import sys
 
 import pytest
+import stripe
 from stripe import StripeObject
 
 import app.core.langgraph.tools  # noqa: F401  (loads the tool module)
@@ -17,7 +18,7 @@ def obj(data: dict) -> StripeObject:
 
 
 class FakeResource:
-    """Stands in for client.v1.<resource>. Only has list() and search(), so any write call fails the test with AttributeError."""
+    """Stands in for client.v1.<resource>. Only has list(), retrieve() and search(), so any write call fails the test with AttributeError."""
 
     def __init__(self, client: "FakeClient", name: str):
         self.client, self.name = client, name
@@ -30,6 +31,16 @@ class FakeResource:
         if callable(result):  # per-call answer, e.g. refunds for one charge
             result = result(params or {})
         return type("Page", (), {"data": [obj(d) for d in result]})()
+
+    def retrieve(self, obj_id, params=None):
+        """Answers from responses["<resource>.retrieve"]: {id: dict}; a missing id raises resource_missing like Stripe."""
+        self.client.calls.append((f"{self.name}.retrieve", {"id": obj_id}))
+        found = self.client.responses.get(f"{self.name}.retrieve", {})
+        if isinstance(found, Exception):
+            raise found
+        if obj_id not in found:
+            raise stripe.InvalidRequestError(f"No such object: '{obj_id}'", "id", code="resource_missing")
+        return obj(found[obj_id])
 
     def search(self, params=None):
         """Answers from responses["<resource>.search"] (default: no hits)."""

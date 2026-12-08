@@ -85,9 +85,9 @@ def test_user_sub_only_for_zim_api(kibana_setup):
 
 
 def test_route_with_iccid_is_masked_and_unlinked(kibana_setup):
-    kibana_setup({PATH: {"transactionGroups": [{"name": "GET /m2m/subscriptions/89852350426079149010", "latency": 1}]}})
+    kibana_setup({PATH: {"transactionGroups": [{"name": "GET /m2m/subscriptions/89000000000000009010", "latency": 1}]}})
     out = MODULE.find_endpoints("zim-api", 60, end=END)
-    assert out["endpoints"][0]["link"] is None and "89852350426079149010" not in json.dumps(out)
+    assert out["endpoints"][0]["link"] is None and "89000000000000009010" not in json.dumps(out)
 
 
 def test_unconfigured(kibana_setup):

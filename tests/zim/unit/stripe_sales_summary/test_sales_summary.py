@@ -38,11 +38,11 @@ def test_no_customer_data_in_the_output(stripe_setup, logged):
 
 def test_a_broken_account_does_not_hide_the_others(stripe_setup, logged):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"subscriptions": SUBS, "charges": []}),
-                  "akw": ("acct_A", "rk_test_a", {"subscriptions": stripe.PermissionError("no"), "charges": []}),
+                  "three": ("acct_A", "rk_test_a", {"subscriptions": stripe.PermissionError("no"), "charges": []}),
                   "web": ("acct_W", None, {})})
     r = sales_summary("last_7_days")
     assert [a["account"] for a in r["accounts"]] == ["zim"]
-    assert {x["account"] for x in r["not_counted"]} == {"akw", "web"}
+    assert {x["account"] for x in r["not_counted"]} == {"three", "web"}
     assert r["confidence"]["level"] == "medium"
     assert logged[0][0].startswith("stripe_sales_summary last_7_days: 2 new subscriptions, 0 payments, confidence")
 

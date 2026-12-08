@@ -12,9 +12,8 @@ import stripe
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # run from anywhere: app.* imports
 
 from app.core.config import settings  # noqa: E402
-from app.services import zim_db  # noqa: E402
+from app.services import local_config, zim_db  # noqa: E402
 
-APP_NAMES = {"akw": "akwaabasim"}  # Cognito pool name -> app name when they differ
 SKIP_SUFFIXES = ("_dev", "_old")  # dev pools aren't in the prod copy
 
 
@@ -26,7 +25,7 @@ def cognito_subs() -> dict[str, str]:
         if pool.endswith(SKIP_SUFFIXES):
             continue
         client = session.client("cognito-idp", region_name=pool_id.split("_", 1)[0])
-        app, n = APP_NAMES.get(pool, pool), 0
+        app, n = local_config.app_name("user_app_names", pool), 0
         for page in client.get_paginator("list_users").paginate(UserPoolId=pool_id, AttributesToGet=["sub"]):
             for user in page["Users"]:
                 sub = next((a["Value"] for a in user.get("Attributes", []) if a["Name"] == "sub"), None)

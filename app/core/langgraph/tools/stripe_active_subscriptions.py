@@ -103,7 +103,7 @@ def stripe_active_subscriptions(account: str | None = None) -> str:
     (people paying monthly for a plan, e.g. the UK domestic plans; includes trialing), cancelling_at_period_end (still
     active, won't renew), active_usage_billing (ZIM Business platform bills for usage, not plans), not_paying (past_due,
     unpaid, paused: not counted as active), by_product and a dashboard link. Leave account empty for every account.
-    zimconnections is both the ZIM and SBB apps. Returns JSON; `confidence` is for you only (it's logged)."""
+    Returns JSON; `confidence` is for you only (it's logged)."""
     try:
         return json.dumps(active_subscriptions(account), indent=1)
     except (StripeNotConfiguredError, UnknownStripeAccountError) as e:

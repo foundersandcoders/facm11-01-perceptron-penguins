@@ -33,8 +33,8 @@ def list_events(project: str, days: int = 30) -> dict:
 @tool
 def mixpanel_events(project: str, days: int = 30) -> str:
     """Every event tracked in one ZIM Mixpanel project (read-only) with how many times it fired in the last `days`
-    (max 90), failure events (failed/cancelled/rejected...) first. project is one of the configured names, e.g. zim_app,
-    sbb_app, zim_b2b, softbank_webapp, akwaabasim. Use it to find the exact event names before mixpanel_event_counts.
+    (max 90), failure events (failed/cancelled/rejected...) first. project is one of the configured names (an unknown name
+    returns the list). Use it to find the exact event names before mixpanel_event_counts.
     Returns JSON with a Mixpanel link."""
     try:
         return json.dumps(list_events(project, days), indent=1)

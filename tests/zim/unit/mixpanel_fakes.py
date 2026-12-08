@@ -5,11 +5,11 @@ from app.services import mixpanel
 
 HOST = "https://mixpanel.test"
 PROJECTS = {
-    "zim_app": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"},
-    "zim_b2b": {"id": 222, "workspace": 22, "tz": "US/Pacific", "env": "environment"},
-    "softbank_webapp": {"id": 333, "workspace": None, "tz": "Europe/London", "env": None},
+    "app_one": {"id": 111, "workspace": 11, "tz": "Europe/London", "env": "Environment"},
+    "app_four": {"id": 222, "workspace": 22, "tz": "US/Pacific", "env": "environment"},
+    "app_five": {"id": 333, "workspace": None, "tz": "Europe/London", "env": None},
 }
-DISTINCT_ID = "user_AbCdEfGhIjKlMnOpQrStU"  # shaped like a zim-api user nanoID (made up)
+DISTINCT_ID = "user_AbCdEfGhIjKlMnOpQrStU"  # shaped like a public user id (made up)
 EMAIL = "a@b.com"
 
 

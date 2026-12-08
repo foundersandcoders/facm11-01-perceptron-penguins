@@ -1,5 +1,5 @@
 # Runs Claude's SQL on the local prod-testing Postgres (a weekly prod copy in Docker on this machine) with full freedom but
-# clean data: any statement is allowed, every call runs as the non-superuser `analyst` role and is always rolled back, so
+# clean data: any statement is allowed, every call runs as a non-superuser read-only role and is always rolled back, so
 # nothing is ever committed. Connects to loopback only. Every result is tokenised here, before it leaves this module:
 # identifying columns (by their source table, so aliases don't help) and id-shaped values anywhere become PII-vault
 # tokens, and it refuses to run without a vault. Used by the db_tool tools. Unit tests: tests/zim/unit/db_tool/.
@@ -8,45 +8,74 @@ import json
 import re
 from datetime import date, datetime
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
 
 import psycopg
 
 from app.core.config import settings
+from app.services import local_config
 from app.services.pii_vault import current_vault
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 USER_APPS_PATH = DATA_DIR / "zim-db-user-apps.csv"  # built by scripts/build_user_apps.py after each refresh
 STRIPE_APPS_PATH = DATA_DIR / "zim-db-stripe-customers.csv"
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
-ROLE = "analyst"  # in the dump: SELECT on the tables + TEMP, no writes, not a superuser
 TIMEOUT_MS = 30_000
 MAX_ROWS = 500
 MAX_CHARS = 30_000
-# Never returned: activation credentials, secrets, hashes and free-text payloads that hold personal data.
-BLOCKED_COLUMNS = ("iccid", "msisdn", "matchingId", "smdpPlus", "qrCodeLink", "providerPayload", "cognitoClientID",
-                   "cognitoSecretIDFirst5", "cognitoAppClientIDs", "keyFingerprint", "awsSshKeyId", "userEmailHash",
-                   "notificationEndpoints", "payload", "stripePublishableKey", "stripeMerchantIdentifier", "rewardCode",
-                   "shareCode", "appLink")
-# Source columns whose values identify a person, an account or a purchase: always tokenised, whatever the query calls them.
-# (table, column) -> token kind; ("*", column) matches any table, including the user_apps / stripe_customers session tables.
-TOKENISED_COLUMNS = {
-    ("Accounts", "name"): "NAME",
-    ("*", "uuid"): "ID", ("*", "stripeID"): "ID", ("*", "stripe_id"): "ID", ("*", "nanoID"): "ID",
-    ("*", "stripeIntentID"): "ID", ("*", "invoiceID"): "ID", ("*", "meterEventID"): "ID",
-    ("*", "stripeSubscriptionID"): "ID", ("*", "stripeSubscriptionItemID"): "ID", ("*", "providerOrderId"): "ID",
-    ("*", "providerSubscriptionID"): "ID", ("*", "freeOrderNanoID"): "ID", ("*", "sourceSubscriptionOrderNanoId"): "ID",
-    ("*", "code"): "ID", ("*", "discountCode"): "ID",
-}
-READABLE_COLUMNS = {("Plans", "nanoID")}  # catalogue ids, not people: Claude can name the plan
-# Id-shaped values anywhere (free text such as failureReason, computed columns): UUIDs (Cognito subs), Stripe ids and
-# ZIM public ids of people, accounts and purchases. plan_ ids stay readable (they're catalogue, not people).
-ID_VALUE_RE = re.compile(r"\b(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|"
-                         r"(?:cus|pi|ch|py|in|il|sub|si|pm|re|cs|seti|src|card|acct|user|usrs|usrp|usrn|ordr|paym|subs|"
-                         r"esim|apikey|key|noti|camp)_(?=[a-z]*[0-9A-Z])[A-Za-z0-9]{10,})\b")  # lowercase prefix + a 10+ char random body
-# (with a digit or capital), so words like IN_BASKET or user_history aren't ids
-# Statements that would leave the analyst role or the rolled-back transaction, or reach outside the database (the
+UUID_RE = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+# The schema-specific rules (read-only role, columns never returned, columns always tokenised, id prefixes, the
+# data_as_of query, connection defaults) live in the "db" section of data/zim-config.json, local only, so the public
+# repo doesn't describe ZIM's database. No file, no queries: every call refuses (fails closed).
+
+
+def rules() -> dict:
+    try:
+        return local_config.section("db", required=True)
+    except local_config.LocalConfigError as e:
+        raise ZimDbNotConfiguredError(str(e)) from None
+
+
+def blocked_columns() -> list[str]:
+    """Never returned: activation credentials, secrets, hashes and free-text payloads that hold personal data."""
+    return list(rules().get("blocked_columns") or [])
+
+
+def tokenised_columns() -> dict[tuple[str, str], str]:
+    """(table, column) -> token kind for source columns that identify a person, account or purchase; table "*" = any
+    table, including the user_apps / stripe_customers session tables."""
+    return {(t, c): kind for t, c, kind in rules().get("tokenised_columns") or []}
+
+
+def readable_columns() -> set[tuple[str, str]]:
+    """Catalogue ids (not people) that stay readable."""
+    return {(t, c) for t, c in rules().get("readable_columns") or []}
+
+
+def id_value_re() -> re.Pattern:
+    """Id-shaped values anywhere (free text, computed columns): UUIDs and prefixed ids (lowercase prefix + _ + a 10+
+    character random body with a digit or capital, so words like IN_BASKET or user_history aren't ids)."""
+    prefixes = tuple(rules().get("id_prefixes") or [])
+    return _id_re(prefixes)
+
+
+@lru_cache
+def _id_re(prefixes: tuple[str, ...]) -> re.Pattern:
+    alts = UUID_RE + (rf"|(?:{'|'.join(map(re.escape, prefixes))})_(?=[a-z]*[0-9A-Z])[A-Za-z0-9]{{10,}}" if prefixes else "")
+    return re.compile(rf"\b(?:{alts})\b")
+
+
+def role() -> str:
+    """The read-only role every call runs as (no writes, not a superuser)."""
+    name = rules().get("role") or ""
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ZimDbNotConfiguredError("the db role in data/zim-config.json is missing or not a plain name")
+    return name
+
+
+# Statements that would leave the read-only role or the rolled-back transaction, or reach outside the database (the
 # connection's login is a superuser, so these are refused before anything runs; the rollback still covers the rest).
 STATEMENT_ESCAPES = re.compile(r"^\s*(?:commit|end|rollback|abort|savepoint|release|prepare|begin|start|do|reset|copy|"
                                r"alter\s+system|set\s+(?:local\s+|session\s+)?(?:role|session)|load|checkpoint|vacuum)\b", re.I)
@@ -83,7 +112,7 @@ def check_sql(sql: str) -> str:
     if m := ANYWHERE_ESCAPES.search(code):
         raise ZimDbError(f"{m.group(0)!r} isn't allowed: it would reach outside the database or change the role")
     lowered = code.lower()
-    for col in BLOCKED_COLUMNS:
+    for col in blocked_columns():
         if re.search(rf'"{col.lower()}"|\b{col.lower()}\b', lowered):
             raise ZimDbError(f"column {col!r} is never returned (secret, activation or personal data)")
     return sql
@@ -93,10 +122,12 @@ def _conninfo() -> dict:
     host = (settings.zim_db_host or "").strip()
     if host not in LOCAL_HOSTS:
         raise ZimDbNotConfiguredError(f"ZIM_DB_HOST must be this machine ({', '.join(LOCAL_HOSTS)}), not {host!r}")
-    if not settings.zim_db_name or not settings.zim_db_user:
-        raise ZimDbNotConfiguredError("ZIM_DB_NAME and ZIM_DB_USER aren't set: add them to the 1Password item")
-    info = {"host": host, "port": settings.zim_db_port, "dbname": settings.zim_db_name, "user": settings.zim_db_user,
+    local = rules().get("connection") or {}  # this machine's container: from data/zim-config.json unless 1Password sets it
+    info = {"host": host, "port": settings.zim_db_port or local.get("port") or 5432,
+            "dbname": settings.zim_db_name or local.get("dbname"), "user": settings.zim_db_user or local.get("user"),
             "connect_timeout": 5, "application_name": "incident-trawlers"}
+    if not info["dbname"] or not info["user"]:
+        raise ZimDbNotConfiguredError("the DB name and user aren't set (ZIM_DB_NAME / ZIM_DB_USER, or data/zim-config.json)")
     if settings.zim_db_password:
         info["password"] = settings.zim_db_password
     return info
@@ -156,14 +187,14 @@ def _column_kinds(cur, columns: list[str]) -> list[str | None]:
                     "JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.oid = ANY(%s)",
                     ([oid for oid, _ in sources.values()],))
         names = {(oid, num): (table, col) for oid, num, table, col in cur.fetchall()}
+    tokenised, readable = tokenised_columns(), readable_columns()
     kinds = []
     for i, label in enumerate(columns):
         table, col = names.get(sources.get(i, (0, 0)), ("", label))
-        if (table, col) in READABLE_COLUMNS:
+        if (table, col) in readable:
             kinds.append(None)
             continue
-        kinds.append(TOKENISED_COLUMNS.get((table, col)) or TOKENISED_COLUMNS.get(("*", col))
-                     or TOKENISED_COLUMNS.get(("*", label)))
+        kinds.append(tokenised.get((table, col)) or tokenised.get(("*", col)) or tokenised.get(("*", label)))
     return kinds
 
 
@@ -175,7 +206,7 @@ def _tokenise(vault, value, kind: str | None):
         value = json.dumps(value, default=str)
     if kind and value.strip():
         return vault.token_for(value.strip(), kind)
-    value = ID_VALUE_RE.sub(lambda m: vault.token_for(m.group(0), "ID"), value)
+    value = id_value_re().sub(lambda m: vault.token_for(m.group(0), "ID"), value)
     return vault.tokenise(value)
 
 
@@ -185,21 +216,24 @@ def run(sql: str) -> dict:
     vault = current_vault.get()
     if vault is None:
         raise ZimDbError("the database is only read inside a workflow that tokenises PII (Workflow(tokenise_pii=True))")
+    read_role, as_of_sql, blocked = role(), rules().get("as_of_sql"), {b.lower() for b in blocked_columns()}
     conn = _connect()
     try:
         try:
             with conn.cursor() as cur:
-                cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s AND NOT rolsuper", (ROLE,))
+                cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s AND NOT rolsuper", (read_role,))
                 if cur.fetchone() is None:
-                    raise ZimDbError(f"the {ROLE!r} role is missing from this DB (it comes with the prod dump): re-run "
+                    raise ZimDbError(f"the {read_role!r} role is missing from this DB (see data/zim-config.json): re-run "
                                      "the refresh, the tool never runs as a superuser")
                 _load_csv(cur, "user_apps", USER_APPS_PATH, ("uuid", "app"))
                 _load_csv(cur, "stripe_customers", STRIPE_APPS_PATH, ("stripe_id", "stripe_account"))
-                cur.execute(f"GRANT SELECT ON user_apps, stripe_customers TO {ROLE}")
-                cur.execute(f"SET LOCAL ROLE {ROLE}")
+                cur.execute(f"GRANT SELECT ON user_apps, stripe_customers TO {read_role}")
+                cur.execute(f"SET LOCAL ROLE {read_role}")
                 cur.execute(f"SET LOCAL statement_timeout = {TIMEOUT_MS}")
-                cur.execute("SELECT max(\"createdAt\") FROM \"Orders\"")
-                as_of = cur.fetchone()[0]
+                as_of = None
+                if as_of_sql:  # the newest row in the copy, so answers can say "as of"
+                    cur.execute(as_of_sql)
+                    as_of = cur.fetchone()[0]
                 try:
                     cur.execute(sql)
                 except psycopg.Error as e:
@@ -211,9 +245,9 @@ def run(sql: str) -> dict:
                     return {"columns": [], "rows": [], "row_count": cur.rowcount, "truncated": None,
                             "data_as_of": _jsonable(as_of), "note": "the last statement returned no rows (rolled back)"}
                 columns = [d.name for d in cur.description]
-                blocked = [c for c in columns if c.lower() in {b.lower() for b in BLOCKED_COLUMNS}]
-                if blocked:
-                    raise ZimDbError(f"column {blocked[0]!r} is never returned (secret, activation or personal data)")
+                refused = [c for c in columns if c.lower() in blocked]
+                if refused:
+                    raise ZimDbError(f"column {refused[0]!r} is never returned (secret, activation or personal data)")
                 rows = cur.fetchmany(MAX_ROWS + 1)
                 kinds = _column_kinds(cur, columns)
         finally:

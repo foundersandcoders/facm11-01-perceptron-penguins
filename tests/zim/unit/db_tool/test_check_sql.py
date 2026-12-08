@@ -9,16 +9,16 @@ ALLOWED = [
     'WITH x AS (SELECT status FROM "Orders") SELECT status, count(*) FROM x GROUP BY 1',
     'CREATE TEMP TABLE t AS SELECT 1 AS n; SELECT n FROM t',
     'SELECT CASE WHEN 1 = 1 THEN 2 END AS x',  # END inside CASE is fine
-    'SELECT o.status FROM "Orders" o WHERE o."failureReason" ILIKE \'%iccid%\'',  # a literal, not the column
+    'SELECT o.status FROM "Orders" o WHERE o."note" ILIKE \'%secretToken%\'',  # a literal, not the column
     'SELECT o."commitDate" FROM "Orders" o',  # names that merely start with a keyword
     'UPDATE "Orders" SET status = status WHERE false',  # allowed through: the role can't write, the call rolls back
 ]
 REFUSED = [
     ("RESET ROLE; SELECT 1", "RESET"),
-    ("SET ROLE \"zim-user\"; SELECT 1", "SET ROLE"),
+    ("SET ROLE \"other-user\"; SELECT 1", "SET ROLE"),
     ("set local role postgres", "SET LOCAL ROLE"),
     ("SET SESSION AUTHORIZATION postgres", "SET SESSION"),
-    ("SELECT set_config('role', 'zim-user', false)", "set_config"),
+    ("SELECT set_config('role', 'other-user', false)", "set_config"),
     ("SELECT 1; COMMIT", "COMMIT"),
     ("END; SELECT 1", "END"),
     ("DO $$ BEGIN PERFORM 1; END $$", "DO"),
@@ -41,8 +41,8 @@ def test_escapes_are_refused(sql, word):
     assert word.lower() in str(e.value).lower()
 
 
-@pytest.mark.parametrize("sql", ['SELECT iccid FROM "Esims"', 'SELECT e."qrCodeLink" FROM "Esims" e',
-                                 'SELECT "providerPayload" AS x FROM "Orders"', 'SELECT "shareCode" FROM "Invites"'])
+@pytest.mark.parametrize("sql", ['SELECT secretToken FROM "Keys"', 'SELECT k."activationCode" FROM "Keys" k',
+                                 'SELECT "payload" AS x FROM "Orders"', 'SELECT "inviteCode" FROM "Invites"'])
 def test_secret_columns_are_refused(sql):
     with pytest.raises(ZimDbError, match="never returned"):
         check_sql(sql)
@@ -51,3 +51,11 @@ def test_secret_columns_are_refused(sql):
 def test_empty_sql_is_refused():
     with pytest.raises(ZimDbError, match="required"):
         check_sql("  ")
+
+
+def test_without_the_local_rules_nothing_runs(monkeypatch, tmp_path):
+    from app.services import local_config
+    from app.services.zim_db import ZimDbNotConfiguredError
+    monkeypatch.setattr(local_config, "PATH", tmp_path / "none" / "zim-config.json")  # not created
+    with pytest.raises(ZimDbNotConfiguredError, match="zim-config.json"):
+        check_sql('SELECT count(*) FROM "Orders"')

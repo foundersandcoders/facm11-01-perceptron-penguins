@@ -27,7 +27,7 @@ PII_FIELDS = {
     "$device_id": "ID",
     "$user_id": "ID",
     "$city": "ADDRESS",
-    "uuid": "ID",  # zim-api DB: Users.uuid (Cognito sub) and Stripe customer ids
+    "uuid": "ID",  # Cognito subs (in the DB too) and Stripe customer ids
     "stripeid": "ID",
     "stripe_id": "ID",
 }

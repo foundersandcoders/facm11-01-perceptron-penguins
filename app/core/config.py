@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def stripe_key_name(account: str) -> str:
-    """Env var / 1Password field holding an account's key: "zim-website" -> STRIPE_API_KEY_ZIM_WEBSITE."""
+    """Env var / 1Password field holding an account's key: "app-web" -> STRIPE_API_KEY_APP_WEB."""
     return "STRIPE_API_KEY_" + re.sub(r"[^A-Z0-9]", "_", account.upper())
 
 
@@ -33,8 +33,8 @@ class Settings(BaseSettings):
         "incident-trawlers"  # prefix: each workflow traces to <prefix>-<workflow>
     )
     aws_profile: str = ""  # ~/.aws profile for boto3; blank = default credential chain
-    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"zim": "eu-west-2_XXXX"} (JSON)
-    stripe_accounts: dict[str, str] = {}  # Stripe account name -> acct_ ID, e.g. {"zimconnections": "acct_..."} (JSON)
+    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"app": "eu-west-2_XXXX"} (JSON)
+    stripe_accounts: dict[str, str] = {}  # Stripe account name -> acct_ ID, e.g. {"app-one": "acct_..."} (JSON)
     kibana_url: str = ""  # e.g. https://<kibana-host>; internal, so it lives in 1Password, not here
     kibana_api_key: str = ""  # read-only Elastic API key (feature_apm.read + read on the apm indices)
     kibana_basic_user: str = ""  # nginx/Kibana basic-auth login, used instead of the key when set (same header)
@@ -44,13 +44,13 @@ class Settings(BaseSettings):
     mixpanel_service_account_username: str = ""  # Consumer (read-only) service account on every project below
     mixpanel_service_account_secret: str = ""
     mixpanel_api_host: str = "https://eu.mixpanel.com"  # ZIM's projects are EU data residency
-    # project name -> {"id", "workspace", "tz", "env" (environment property or null)}, e.g. {"zim_app": {"id": 1, ...}} (JSON)
+    # project name -> {"id", "workspace", "tz", "env" (environment property or null)}, e.g. {"app_one": {"id": 1, ...}} (JSON)
     mixpanel_projects: dict[str, dict] = {}
     # The local prod-testing Postgres (Docker, a weekly prod copy): loopback only, enforced in app/services/zim_db.py
     zim_db_host: str = "127.0.0.1"
-    zim_db_port: int = 5434
-    zim_db_name: str = "prod_testing"
-    zim_db_user: str = "zim-user"
+    zim_db_port: int = 0  # 0 / blank: the "db" section of data/zim-config.json (local only) supplies them
+    zim_db_name: str = ""
+    zim_db_user: str = ""
     zim_db_password: str = ""  # blank = libpq's own PGPASSWORD / ~/.pgpass
 
     def stripe_api_key(self, account: str) -> str:

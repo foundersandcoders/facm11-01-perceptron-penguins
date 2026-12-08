@@ -9,8 +9,8 @@ import pytest
 import app.core.langgraph.tools  # noqa: F401  (loads the tool module)
 
 MODULE = sys.modules["app.core.langgraph.tools.cognito_user_counts"]
-POOLS = {"zim": "eu-west-2_ZIM", "zim_dev": "eu-west-2_ZIMDEV", "sbb": "eu-west-2_SBB", "akw": "eu-west-2_AKW",
-         "sbb_dev_old": "eu-west-2_OLD"}
+POOLS = {"zim": "eu-west-2_ZIM", "zim_dev": "eu-west-2_ZIMDEV", "two": "eu-west-2_TWO", "three": "eu-west-2_THREE",
+         "two_dev_old": "eu-west-2_OLD"}
 
 
 @pytest.fixture
@@ -48,19 +48,19 @@ def cognito(monkeypatch):
 
 
 def test_counts_every_prod_pool_by_app_name(cognito):
-    calls = cognito({"eu-west-2_ZIM": 300, "eu-west-2_SBB": 500, "eu-west-2_AKW": 4})
+    calls = cognito({"eu-west-2_ZIM": 300, "eu-west-2_TWO": 500, "eu-west-2_THREE": 4})
     r = MODULE.user_counts()
-    assert sorted(calls) == ["eu-west-2_AKW", "eu-west-2_SBB", "eu-west-2_ZIM"]  # no dev / old pools
-    assert [(a["app"], a["users"]) for a in r["apps"]] == [("SBB", 500), ("ZIM", 300), ("AkwaabaSim", 4)]
+    assert sorted(calls) == ["eu-west-2_THREE", "eu-west-2_TWO", "eu-west-2_ZIM"]  # no dev / old pools
+    assert [(a["app"], a["users"]) for a in r["apps"]] == [("Two", 500), ("ZIM", 300), ("App Three", 4)]
     assert r["total_users"] == 804 and not r["not_counted"]
-    assert r["apps"][0]["link"].startswith("https://eu-west-2.console.aws.amazon.com/cognito/v2/idp/user-pools/eu-west-2_SBB/")
+    assert r["apps"][0]["link"].startswith("https://eu-west-2.console.aws.amazon.com/cognito/v2/idp/user-pools/eu-west-2_TWO/")
     assert r["confidence"]["level"] == "high"
 
 
 def test_a_failing_pool_is_left_out_and_lowers_confidence(cognito):
-    cognito({"eu-west-2_ZIM": 300, "eu-west-2_SBB": RuntimeError("boom"), "eu-west-2_AKW": 4})
+    cognito({"eu-west-2_ZIM": 300, "eu-west-2_TWO": RuntimeError("boom"), "eu-west-2_THREE": 4})
     r = MODULE.user_counts()
-    assert r["total_users"] == 304 and r["not_counted"] == [{"app": "SBB", "why": "RuntimeError"}]
+    assert r["total_users"] == 304 and r["not_counted"] == [{"app": "Two", "why": "RuntimeError"}]
     assert r["confidence"]["score"] < 0.8
 
 

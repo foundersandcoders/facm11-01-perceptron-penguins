@@ -9,12 +9,11 @@ from langchain_core.tools import tool
 
 from app.services import mixpanel as mp
 from app.services import periods
+from app.services import local_config
 from app.services.confidence import Confidence
 
-from .mixpanel_metric import APP_NAMES
+from .mixpanel_metric import app_name
 
-JOIN_PROJECTS = ("zim_app", "sbb_app", "akwaabasim")  # apps whose new customers redeem invites
-INVITE_PROJECT = "zim_app"  # only the ZIM app has Invite a Friend (Referral Invite Sent)
 INVITE_LOOKBACK_DAYS = 365  # an invite link can be shared long before a friend uses it
 MAX_LIMIT = 10
 EMPTY = ("", "undefined", "null", "None")
@@ -48,27 +47,31 @@ def top_inviters(period: str = "last_30_days", limit: int = 5) -> dict:
         periods.period_dates(period)  # any range; fails early on one it can't read
     except periods.PeriodError as e:
         raise mp.MixpanelError(str(e)) from None
+    referrals = local_config.section("mixpanel_referrals")  # local only: which apps redeem invites, which one sends them
+    join_projects, invite_project = referrals.get("join_projects") or [], referrals.get("invite_project")
+    if not join_projects or not invite_project:
+        raise mp.MixpanelNotConfiguredError("the mixpanel_referrals section of data/zim-config.json is missing")
     conf = Confidence()
     per_code: dict[str, int] = {}
     sources, not_counted = [], []
-    for name in JOIN_PROJECTS:
+    for name in join_projects:
         try:
             p = mp.project(name)
             start, stop = mp.period_dates(p, period)
             counts = _by(p, "Referral Redeemed", start, stop, 'properties["shareCode"]')
             for code, n in counts.items():
                 per_code[code] = per_code.get(code, 0) + n
-            sources.append({"app": APP_NAMES[name], "counted": "Referral Redeemed", "count": sum(counts.values()),
+            sources.append({"app": app_name(name), "counted": "Referral Redeemed", "count": sum(counts.values()),
                             "from": start.isoformat(), "to": stop.isoformat(), "link": mp.segmentation_link(p)})
         except (mp.MixpanelNotConfiguredError, mp.MixpanelError) as e:
-            conf.lower(0.2, f"{APP_NAMES[name]}: {e}")
-            not_counted.append({"app": APP_NAMES[name], "why": str(e)})
+            conf.lower(0.2, f"{app_name(name)}: {e}")
+            not_counted.append({"app": app_name(name), "why": str(e)})
     if not sources:
         conf.lower(1.0, "no app answered")
     ranked = sorted(per_code.items(), key=lambda kv: -kv[1])[:limit]
     inviters = []
     if ranked:
-        p = mp.project(INVITE_PROJECT)
+        p = mp.project(invite_project)
         _, stop = mp.period_dates(p, period)
         for rank, (code, joined) in enumerate(ranked, 1):
             try:

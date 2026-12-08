@@ -46,11 +46,11 @@ def test_no_customer_data_in_the_output(stripe_setup, logged):
 
 def test_a_broken_account_does_not_hide_the_others(stripe_setup, logged):
     stripe_setup({"zim": ("acct_Z", "rk_test_z", {"subscriptions": by_status({"active": [PLAN]}), "products": PRODUCTS}),
-                  "akw": ("acct_A", "rk_test_a", {"subscriptions": stripe.PermissionError("no")}),
+                  "three": ("acct_A", "rk_test_a", {"subscriptions": stripe.PermissionError("no")}),
                   "web": ("acct_W", None, {})})
     r = active_subscriptions()
     assert [a["account"] for a in r["accounts"]] == ["zim"] and r["total_active_plan_subscriptions"] == 1
-    assert {x["account"] for x in r["not_counted"]} == {"akw", "web"}
+    assert {x["account"] for x in r["not_counted"]} == {"three", "web"}
 
 
 def test_errors_are_text(stripe_setup, logged):

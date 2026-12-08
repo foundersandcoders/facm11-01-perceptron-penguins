@@ -13,21 +13,21 @@ def test_returns_json_per_account(mod, stripe_setup):
 
 
 def test_no_customer_anywhere_is_plain_text(mod, stripe_setup):
-    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "app-two": ("acct_A", "rk_test_a", {"customers": []})})
     out = mod.stripe_lookup_customer.invoke({"email": EMAIL})
-    assert out == f"No Stripe customer for {EMAIL} in account(s): zim, akwaaba"
+    assert out == f"No Stripe customer for {EMAIL} in account(s): zim, app-two"
 
 
 def test_errors_are_shown_as_json_not_hidden_as_not_found(mod, stripe_setup):
-    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", None, {})})
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "app-two": ("acct_A", None, {})})
     out = json.loads(mod.stripe_lookup_customer.invoke({"email": "a@b.com"}))
     assert out[1]["error"].startswith("not configured")
 
 
 def test_account_argument(mod, stripe_setup):
-    stripe_setup({"zim": ("acct_Z", "rk_test_z", full_account()), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
-    out = mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": "akwaaba"})
-    assert out == "No Stripe customer for a@b.com in account(s): akwaaba"
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", full_account()), "app-two": ("acct_A", "rk_test_a", {"customers": []})})
+    out = mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": "app-two"})
+    assert out == "No Stripe customer for a@b.com in account(s): app-two"
 
 
 def test_not_configured_is_an_error_string(mod, stripe_setup):
@@ -54,14 +54,14 @@ def test_api_connection_error_is_reported(mod, stripe_setup):
 
 
 def test_empty_account_searches_all(mod, stripe_setup):
-    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "akwaaba": ("acct_A", "rk_test_a", {"customers": []})})
+    stripe_setup({"zim": ("acct_Z", "rk_test_z", {"customers": []}), "app-two": ("acct_A", "rk_test_a", {"customers": []})})
     assert mod.stripe_lookup_customer.invoke({"email": "a@b.com", "account": ""}) == \
-        "No Stripe customer for a@b.com in account(s): zim, akwaaba"
+        "No Stripe customer for a@b.com in account(s): zim, app-two"
 
 
 def test_blank_email_is_an_error_without_calling_stripe(mod, stripe_setup):
     clients = stripe_setup({"zim": ("acct_Z", "rk_test_z", {})})
-    assert mod.stripe_lookup_customer.invoke({"email": "   "}) == "Error: email is required"
+    assert mod.stripe_lookup_customer.invoke({"email": "   "}) == "Error: email or stripe_id is required"
     assert clients == {}
 
 
@@ -76,5 +76,5 @@ def test_output_has_no_card_address_or_public_link(mod, stripe_setup):
 
 def test_tool_schema_for_claude(mod):
     args = mod.stripe_lookup_customer.args
-    assert set(args) == {"email", "account"}
+    assert set(args) == {"email", "account", "stripe_id"}
     assert "read-only" in mod.stripe_lookup_customer.description

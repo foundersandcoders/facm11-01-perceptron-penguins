@@ -148,9 +148,9 @@ def test_null_nested_transaction(kibana_setup):
 
 def test_transaction_name_is_masked(kibana_setup):
     doc = error_doc()
-    doc["error"]["transaction"]["name"] = "GET /m2m/subscriptions/89852350426079149010"
+    doc["error"]["transaction"]["name"] = "GET /m2m/subscriptions/89000000000000009010"
     out, _ = _detail(kibana_setup, doc)
-    assert "89852350426079149010" not in json.dumps(out)
+    assert "89000000000000009010" not in json.dumps(out)
 
 
 def test_window_params_sent(kibana_setup):

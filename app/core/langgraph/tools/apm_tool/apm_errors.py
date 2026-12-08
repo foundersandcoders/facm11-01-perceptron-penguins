@@ -14,7 +14,7 @@ CODE = "http.response.status_code"
 # there is zim-api's guard refusing the account, not an expired session.
 STATUSES = (
     ("5xx", f"{CODE} >= 500", "server error: a bug or outage hit this user; open it with apm_error_detail"),
-    ("401", f"{CODE} : 401", "refused by zim-api despite a valid login token: the account is blocked (e.g. FRAUDULENT, "
+    ("401", f"{CODE} : 401", "refused by zim-api despite a valid login token: the account is blocked (e.g. marked fraudulent, "
                              "possibly after a card decline) or missing from zim-api's database; check Stripe declines"),
     ("403", f"{CODE} : 403", "forbidden: the user has no role for this route (check their Cognito groups / account role)"),
     ("other 4xx", f"{CODE} >= 400 and {CODE} < 500 and not {CODE} : (401 or 403 or 404)",
@@ -83,7 +83,8 @@ def find_errors(service: str | None = None, minutes: int = 60, user_sub: str | N
                 "note": "activity = all of this user's API requests in the window (0 = they didn't use the app). "
                         "failed_requests = their failed requests per route and status; counts are estimates from Kibana's "
                         "per-minute rates. For the cause of a 5xx, find the matching group in apm_errors without user_sub "
-                        "and open it with apm_error_detail."}
+                        "and open it with apm_error_detail.",
+                **({"retention": note} if (note := apm.retention_note(start)) else {})}
     services = [apm.check_service(service)] if service else list(settings.kibana_apm_services)
     results = []
     for name in services:
@@ -112,7 +113,7 @@ def find_errors(service: str | None = None, minutes: int = 60, user_sub: str | N
             "link": apm.errors_link(name, start, stop),
         })
     return {"environment": settings.kibana_apm_environment, "from": apm.iso(start), "to": apm.iso(stop),
-            "services": results}
+            **({"retention": note} if (note := apm.retention_note(start)) else {}), "services": results}
 
 
 @tool
@@ -122,7 +123,8 @@ def apm_errors(service: str | None = None, minutes: int = 60, user_sub: str | No
     = all). Window: the last `minutes` before `end` (ISO 8601 UTC, default now). With user_sub (a Cognito sub from
     cognito_lookup_user) it instead returns that user's zim-api activity (total requests) and failed requests per route
     and status (5xx, 401 = account blocked, 403 = no role, other 4xx, 404 = usually harmless), since errors themselves
-    don't record the user. Use apm_error_detail with a group_id for the stack trace."""
+    don't record the user. Use apm_error_detail with a group_id for the stack trace. APM keeps these events for about 5
+    weeks: a `retention` field means the window reaches past that, so empty results there mean deleted, not quiet."""
     try:
         return json.dumps(find_errors(service, minutes, user_sub, end), indent=1)
     except (apm.KibanaNotConfiguredError, apm.KibanaError) as e:

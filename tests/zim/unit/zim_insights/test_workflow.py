@@ -53,7 +53,7 @@ def test_switched_off_client_refuses_before_any_network_call(monkeypatch):
     from app.services import mixpanel
     monkeypatch.setattr(mixpanel, "_http", lambda *a: pytest.fail("network call while Mixpanel is off"))
     with pytest.raises(mixpanel.MixpanelError, match="switched off"):
-        mixpanel.call("events_names", {"id": 1, "name": "zim_app"}, {})
+        mixpanel.call("events_names", {"id": 1, "name": "app_one"}, {})
 
 
 def test_each_tool_has_a_purpose_and_users_come_from_cognito():

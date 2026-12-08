@@ -36,7 +36,7 @@ def test_keeps_uuid_paths_and_names():
 
 
 def test_masks_iccids_and_long_numeric_ids():
-    iccid = "89852350426079149010"
+    iccid = "89000000000000009010"
     out = mask_text(f"User is null for Subscription ID, {iccid} / path /m2m/subscriptions/{iccid}")
     assert iccid not in out and out.count("…9010") == 2
     assert mask_text("imsi 234150123456789") == "imsi …6789"
@@ -61,7 +61,7 @@ def test_masks_url_encoded_email():
 
 
 def test_masks_iccid_next_to_text():
-    assert mask_text("iccid=89852350426079149010abc") == "iccid=…9010abc"
+    assert mask_text("iccid=89000000000000009010abc") == "iccid=…9010abc"
 
 
 def test_masks_phone_numbers():

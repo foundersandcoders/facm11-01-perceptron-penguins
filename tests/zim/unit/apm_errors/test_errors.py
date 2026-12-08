@@ -131,9 +131,9 @@ def test_user_sub_explicit_zim_api_and_lowercased(kibana_setup):
 
 
 def test_user_sub_route_with_iccid_is_masked_and_unlinked(kibana_setup):
-    kibana_setup({TX: user_body(s5xx=[{"name": "GET /m2m/subscriptions/89852350426079149010", "throughput": 1}])})
+    kibana_setup({TX: user_body(s5xx=[{"name": "GET /m2m/subscriptions/89000000000000009010", "throughput": 1}])})
     out = MODULE.find_errors(None, 60, SUB, END)
-    assert "89852350426079149010" not in json.dumps(out)
+    assert "89000000000000009010" not in json.dumps(out)
     assert out["failed_requests"][0]["link"] is None
 
 
@@ -158,3 +158,24 @@ def test_sort_params_sent(kibana_setup):
 def test_unconfigured_all_services(kibana_setup):
     kibana_setup({}, url="")
     assert MODULE.apm_errors.invoke({}).startswith("Error: Kibana isn't configured")
+
+
+def _iso_days_ago(days: int) -> str:
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_old_user_window_warns_that_apm_deleted_it(kibana_setup):
+    kibana_setup({TX: user_body()})
+    out = MODULE.find_errors(None, 60, SUB, _iso_days_ago(60))
+    assert out["activity"] == {"requests": 0, "routes": 0} and "deleted" in out["retention"]
+
+
+def test_old_error_groups_window_warns_too(kibana_setup):
+    kibana_setup({errors_path(): groups()})
+    assert "retention" in MODULE.find_errors("zim-api", 60, None, _iso_days_ago(60))
+
+
+def test_recent_window_has_no_retention_warning(kibana_setup):
+    kibana_setup({TX: user_body()})
+    assert "retention" not in MODULE.find_errors(None, 60, SUB, _iso_days_ago(1))

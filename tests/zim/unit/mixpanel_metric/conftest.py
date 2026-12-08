@@ -9,22 +9,22 @@ from app.services import mixpanel_semantic as ms
 
 CATALOGUE = {
     "events": [
-        {"event": "Purchase Completed", "projects": ["zim_app"], "business": "A plan was purchased in the app.",
+        {"event": "Purchase Completed", "projects": ["app_one"], "business": "A plan was purchased in the app.",
          "meaning": "paid and validated", "caveats": "A PROCESSING order also counts."},
-        {"event": "Purchase Completed", "projects": ["zim_b2b"], "business": "A business customer's purchase was paid.",
+        {"event": "Purchase Completed", "projects": ["app_four"], "business": "A business customer's purchase was paid.",
          "meaning": "paid (server-side)"},
-        {"event": "DISCOUNT_PURCHASE_<code>", "projects": ["zim_app"], "business": "A plan was bought with a discount code.",
+        {"event": "DISCOUNT_PURCHASE_<code>", "projects": ["app_one"], "business": "A plan was bought with a discount code.",
          "meaning": "one event per code"},
     ],
     "metrics": [
         {"metric": "plans_purchased", "name": "Plans purchased", "meaning": "Each one is a plan bought.",
          "also": "Add new Stripe subscriptions.",
-         "counts": [{"project": "zim_app", "event": "Purchase Completed"},
-                    {"project": "zim_b2b", "event": "Purchase Completed"}]},
+         "counts": [{"project": "app_one", "event": "Purchase Completed"},
+                    {"project": "app_four", "event": "Purchase Completed"}]},
         {"metric": "discounts_used", "name": "Discounts used", "meaning": "Each one is a checkout with a discount.",
-         "counts": [{"project": "zim_app", "event_prefix": "DISCOUNT_PURCHASE_"},
-                    {"project": "zim_app", "event": "Purchase Completed", "where": {"property": "discounted", "equals": True}},
-                    {"project": "sbb_app", "event": "Purchase Completed"}]},
+         "counts": [{"project": "app_one", "event_prefix": "DISCOUNT_PURCHASE_"},
+                    {"project": "app_one", "event": "Purchase Completed", "where": {"property": "discounted", "equals": True}},
+                    {"project": "app_two", "event": "Purchase Completed"}]},
     ],
 }
 

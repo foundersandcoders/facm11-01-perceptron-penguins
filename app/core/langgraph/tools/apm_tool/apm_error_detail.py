@@ -56,7 +56,7 @@ def error_detail(service: str, group_id: str, minutes: int = 1440, end: str | No
     doc = body.get("error") or {}
     if not doc:
         return {"service": service, "group_id": group_id, "found": False,
-                "note": "no sample of this error group in the window; try a larger minutes or a different end",
+                "note": apm.retention_note(start) or "no sample of this error group in the window; try a larger minutes or a different end",
                 "link": apm.error_group_link(service, group_id, start, stop)}
     error = doc.get("error") or {}
     exception = (error.get("exception") or [{}])[0]

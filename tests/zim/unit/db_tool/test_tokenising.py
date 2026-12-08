@@ -22,7 +22,7 @@ def test_identifying_source_columns_are_tokens_even_when_aliased(fake_db):
 
 
 def test_ids_inside_free_text_are_tokens(fake_db):
-    rows = run(fake_db, "SELECT note", ["note"], [(f"buyer {SUB} paid cus_Ab12Cd34Ef56Gh order ordr_AbCdEf1234567890xyzAB",)])
+    rows = run(fake_db, "SELECT note", ["note"], [(f"buyer {SUB} paid cus_Ab12Cd34Ef56Gh order order_AbCdEf1234567890xyzAB",)])
     assert rows == [{"note": "buyer <ID_1> paid <ID_2> order <ID_3>"}]
 
 
@@ -32,9 +32,9 @@ def test_names_and_codes_are_tokens_by_column_name_too(fake_db):
 
 
 def test_catalogue_values_stay_readable(fake_db):
-    rows = run(fake_db, "SELECT ...", ["destination", "nanoID", "status"], [("France", "plan_AbCdEf1234567890xyz", "IN_BASKET")],
-               {0: ("Destinations", "name"), 1: ("Plans", "nanoID")})
-    assert rows == [{"destination": "France", "nanoID": "plan_AbCdEf1234567890xyz", "status": "IN_BASKET"}]
+    rows = run(fake_db, "SELECT ...", ["destination", "publicId", "status"], [("France", "plan_AbCdEf1234567890xyz", "IN_BASKET")],
+               {0: ("Destinations", "name"), 1: ("Plans", "publicId")})
+    assert rows == [{"destination": "France", "publicId": "plan_AbCdEf1234567890xyz", "status": "IN_BASKET"}]
 
 
 def test_emails_and_phones_in_text_are_tokens(fake_db):

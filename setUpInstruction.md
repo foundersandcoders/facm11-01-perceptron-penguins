@@ -106,7 +106,7 @@ The `cognito_lookup_user` tool reads users from Cognito. **It is read-only:** it
 | `STRIPE_ACCOUNTS` | `{"app-one":"acct_...","app-two":"acct_..."}`: name → account ID |
 | `STRIPE_API_KEY_APP_ONE` | that account's restricted key (one field per name: upper case, non-letters → `_`) |
 
-The `stripe_lookup_customer` tool searches every configured account (or one, with `account=`), finds a Stripe customer by email and returns their recent subscriptions, charges (with refunds and disputes) and invoices, each with a dashboard link. **It's read-only in two layers:** a restricted key that Stripe allows only to read, and code that only calls `list`. Output has the customer's email, name and phone (tokenised for Claude by the PII vault, real in the answer) but no addresses, card details or public invoice URLs.
+The `stripe_lookup_customer` tool searches every configured account (or one, with `account=`), finds a Stripe customer by email (or by `stripe_id`: a `cus_` customer or `pi_`/`ch_` payment id from the database) and returns their recent subscriptions, charges (with refunds and disputes) and invoices, each with a dashboard link. **It's read-only in two layers:** a restricted key that Stripe allows only to read, and code that only calls `list`, `search` and `retrieve`. Output has the customer's email, name and phone (tokenised for Claude by the PII vault, real in the answer) but no addresses, card details or public invoice URLs.
 
 **To add an account** (no code change):
 1. In **that** account, in **Live mode**: Developers → API keys → Create restricted key, named `incident-trawlers-readonly`.
@@ -203,24 +203,25 @@ Check: `./run.sh -- uv run python -c "from app.core.langgraph.tools import mixpa
 - **Docker:** the image leaves the `semantic` group out (torch is ~1 GB) and has no `data/`, so the tool returns an error there.
 - **Tests:**
   - Unit tests use a fake encoder (offline).
-  - `./integration_test.sh -k mixpanel_event_lookup` uses the real model, plus 1 Mixpanel query to check the catalogue against the live zim_app events.
+  - `./integration_test.sh -k mixpanel_event_lookup` uses the real model, plus 1 Mixpanel query to check the catalogue against the live events.
 
 ### ZIM database copy (for both ZIM workflows, ZIM staff only)
 
-`db_query` and `db_schema_lookup` read a **local** Postgres copy of production (`prod-testing`, Docker, refreshed by hand weekly). The tool only ever connects to this machine. Claude may run any SQL, but every call runs as the non-superuser `analyst` role and is rolled back, so the data never changes.
+`db_query` and `db_schema_lookup` read a **local** Postgres copy of production (`prod-testing`, Docker, refreshed by hand weekly). The tool only ever connects to this machine. Claude may run any SQL, but every call runs as a non-superuser read-only role and is rolled back, so the data never changes.
 
-1. Run the copy on `127.0.0.1:5434`, database `prod_testing`. Publish it on loopback only: `-p 127.0.0.1:5434:5432`, not `5434:5432` (that is reachable from your network).
-2. Add to the `Incident-Trawlers` 1Password item: `ZIM_DB_PASSWORD` (the container's `POSTGRES_PASSWORD`). Optional, with these defaults: `ZIM_DB_HOST` 127.0.0.1, `ZIM_DB_PORT` 5434, `ZIM_DB_NAME` prod_testing, `ZIM_DB_USER` zim-user.
-3. To refresh from a new dump (replaces the whole `prod_testing` database, then rebuilds the user -> app maps from Cognito + Stripe, read-only, a few minutes):
+1. Get `data/zim-config.json` from a ZIM teammate (local only, never committed: this repo is public). Its `db` section holds the schema rules (read-only role, blocked and tokenised columns, id prefixes, the `data_as_of` query) and the container's port, database and user; without it the DB tool refuses to run. It also holds the app display names.
+2. Run the copy on the port in that file. Publish it on loopback only: `-p 127.0.0.1:<port>:5432`, not `<port>:5432` (that is reachable from your network).
+3. Add to the `Incident-Trawlers` 1Password item: `ZIM_DB_PASSWORD` (the container's `POSTGRES_PASSWORD`). Optional overrides: `ZIM_DB_HOST` (default 127.0.0.1), `ZIM_DB_PORT`, `ZIM_DB_NAME`, `ZIM_DB_USER`.
+4. To refresh from a new dump (replaces the whole database, then rebuilds the user -> app maps from Cognito + Stripe, read-only, a few minutes):
    ```bash
-   scripts/refresh_prod_testing.sh ~/Documents/ProdDBDumps/<dump>.sql
+   scripts/refresh_local_db.sh ~/Documents/ProdDBDumps/<dump>.sql
    ```
    The maps go to `data/zim-db-user-apps.csv` and `data/zim-db-stripe-customers.csv` (local only). To rebuild only the maps: `./run.sh -- uv run python scripts/build_user_apps.py`.
-4. The catalogue `data/zim-db-semantic.json` (what each table and status means + verified SQL) is local only: ZIM staff keep their own copy. `MD DOCS/IncidentTrawlers/ZIM_DB.md` is the readable version.
+5. The catalogue `data/zim-db-semantic.json` (what each table and status means + verified SQL) is local only: ZIM staff keep their own copy. `MD DOCS/IncidentTrawlers/ZIM_DB.md` is the readable version.
 
 - **Nothing identifying leaves the tool:** user, account, order and payment ids, Stripe ids, Cognito subs, discount codes and account names come back as tokens (`<ID_1>`, `<NAME_1>`), even renamed or inside text. Claude, the trace files and test reports only see tokens; the person asking gets real values in the final answer. The tool won't run outside a tokenising workflow.
-- **If the refresh drops the `analyst` role**, the tool refuses to run ("never runs as a superuser"): restore the role with the dump.
-- **Tests:** `./test.sh` (fake connection); `./integration_test.sh -k db_tool` (the real local copy; checks an UPDATE leaves the data unchanged).
+- **If the refresh drops the read-only role**, the tool refuses to run ("never runs as a superuser"): restore the role with the dump.
+- **Tests:** `./test.sh` (fake connection, made-up test config); `./integration_test.sh -k db_tool` (the real local copy; checks an UPDATE leaves the data unchanged). ZIM integration tests in `tests/zim/integration/` are local only (gitignored): get them from a ZIM teammate.
 
 ### Business numbers: `zim_insights` (ZIM staff only)
 
@@ -232,7 +233,7 @@ curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Ty
 ```
 
 - **Needs:** the ZIM database copy (above) for counts (plans sold, domestic subscriptions, top-ups, sign-ups, referrals, discounts used), Stripe for money and active subscriptions (`stripe_sales_summary` and `stripe_active_subscriptions`, same keys as `stripe_lookup_customer`; read access to subscriptions, charges and products), and Cognito for users per app (`cognito_user_counts`) and to name people.
-- **Definitions** (plans sold = FULFILLED ONE_OFF orders, and so on) live in the DB catalogue's `metrics` (local only). Change what a number counts there.
+- **Definitions** (what counts as a plan sold, and so on) live in the DB catalogue's `metrics` (local only). Change what a number counts there.
 - **Confidence** of the Stripe numbers is in the logs, not the answer: `confidence 0.85 (high): ...` lines in the terminal, `tracelogs/zim_insights/` and LangSmith.
 - **Tests:** `./test.sh` (fakes); `./integration_test.sh -k "db_tool or sales_summary"`.
 
@@ -367,7 +368,7 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
   5. one customer
   6. user refused at login (APM → Cognito → Stripe, reporting whether a card decline explains it)
   7. hidden connector failures
-- **Real data changes,** so a failure can mean a bug was fixed, got worse, or aged out of APM's ~11-day retention. Read the message. The tests on the 19-26 Nov outage skip once it's gone.
+- **Real data changes,** so a failure can mean a bug was fixed, got worse, or aged out of APM's retention (request and error events are kept about 5 weeks). Read the message. The tests on the 19-26 Nov outage skip once it's gone.
 
 ### Test target for the default workflow
 

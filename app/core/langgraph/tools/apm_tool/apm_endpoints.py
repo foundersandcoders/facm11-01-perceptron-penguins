@@ -34,6 +34,7 @@ def find_endpoints(service: str, minutes: int = 60, sort: str = "latency", user_
         "environment": settings.kibana_apm_environment,
         "from": apm.iso(start), "to": apm.iso(stop),
         **({"user_sub": user_sub.lower()} if user_sub else {}),
+        **({"retention": note} if (note := apm.retention_note(start)) else {}),
         "sorted_by": sort,
         "endpoints": [{
             "name": apm.mask_text(g.get("name")),
