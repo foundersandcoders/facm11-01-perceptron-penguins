@@ -88,8 +88,8 @@ class ResultStore:
                     start = max(0, at - PREVIEW_LINE // 2)  # the part of a long line around the match
                     matches.append(f"line {number:,} (chunk {index}): {piece[start:start + PREVIEW_LINE]}")
         shown = f", first {len(matches)}" if count > len(matches) else ""
-        noun = "line" if count == 1 else "lines"
-        return f"[{count:,} {noun} in {result_id} contain {text!r}{shown}]\n" + "\n".join(matches)
+        lines = "1 line in {} contains" if count == 1 else f"{count:,} lines in {{}} contain"
+        return f"[{lines.format(result_id)} {text!r}{shown}]\n" + "\n".join(matches)
 
     def _get(self, result_id: str) -> StoredResult:
         if result_id not in self.results:
