@@ -21,3 +21,8 @@ def test_network_is_blocked():
 @pytest.mark.integration
 def test_marked_tests_skip_the_guard():
     assert socket.create_connection.__name__ == "create_connection"  # the real function, not the stand-in
+
+
+def test_settings_are_back_to_their_defaults():
+    # a developer's .env (a budget, a model, a Kibana URL) must not change what a test sees
+    assert settings.default_model == "claude-sonnet-5-5" and settings.kibana_url == "" and settings.cognito_pools == {}

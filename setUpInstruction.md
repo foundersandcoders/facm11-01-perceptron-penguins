@@ -10,39 +10,61 @@ Everything needed to get Incident-Trawlers running, from a fresh machine to a tr
 | git            | Repo is a submodule of `ML-Apprenticship`            | `git submodule update --init` from the parent repo |
 | Docker Desktop | Optional: run the API in a container                 | docker.com/products/docker-desktop                 |
 | Postman        | Optional: shared request collection                  | postman.com/downloads                              |
-| 1Password CLI  | **Required:** every setting is loaded from 1Password | `brew install 1password-cli jq`, then 1Password app → Settings → Developer → "Integrate with 1Password CLI" |
+| 1Password CLI  | Optional: load settings from 1Password, see step 2   | `brew install 1password-cli jq`                    |
 
 ```bash
-uv sync                      # creates .venv and installs everything in pyproject.toml
+uv sync                      # creates .venv and installs pyproject.toml's dependencies + the dev group
 ```
 
-## 2. Settings: 1Password (no `.env`)
+## 2. Settings: `.env`, or 1Password (opt-in)
 
-**There is no `.env` with values in this project.** The repo is shared with course teammates, so every setting lives as a field on one 1Password item, and `./run.sh` loads them at launch into the app's process only. Nothing is written to disk, and `op run` masks the values if anything prints them.
+Every setting is an environment variable named after a field on `Settings` in `app/core/config.py`, upper-cased. `.env.example` lists them all. Fill them in whichever way suits you; the app reads both.
 
-1. In 1Password, create an item (e.g. type *API Credential*) called **`Incident-Trawlers`** in your private **`Employee`** vault.
-2. Add one field per setting below. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting. The names are the fields on `Settings` in `app/core/config.py`, upper-cased.
-3. Run anything through `./run.sh` (Touch ID prompt):
+**A. `.env` (default, nothing to install)**
+
+```bash
+cp .env.example .env         # gitignored; set ANTHROPIC_API_KEY, leave the rest as they are
+uv run uvicorn app.main:app --reload
+```
+
+**B. 1Password (optional, no key on disk)**
+
+Keep the settings as fields on a 1Password item, and `./run.sh` loads them at launch into the app's process only. Nothing is written to disk, and `op run` masks the values if anything prints them.
+
+1. Install the CLI: `brew install 1password-cli jq`, then 1Password app → Settings → Developer → "Integrate with 1Password CLI".
+2. Create an item (e.g. type *API Credential*). `./run.sh` looks for **`Incident-Trawlers`** in vault **`Employee`**: the team defaults in `.env.example`. To use another item, set it in your gitignored `.env` (names only, no secrets; a value exported in your shell wins over both):
+   ```bash
+   OP_VAULT=<your vault>
+   OP_ITEM=<your item>
+   # OP_ACCOUNT=<account>.1password.com   only if you're signed in to several 1Password accounts
+   ```
+3. Add one field per setting. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting.
+4. Run anything through `./run.sh` (Touch ID prompt):
    ```bash
    ./run.sh                    # the API, with --reload (also rebuilds Zimmer if changed and restarts Claude Desktop; SKIP_ZIMMER=1 to skip)
    ./run.sh docker             # the API in Docker
    ./run.sh -- <command>       # any command with the settings loaded
    ```
-- **Your own item:** `OP_VAULT=<vault> OP_ITEM=<item> ./run.sh`. Course teammates can use this with their own keys, e.g. a Stripe **test-mode** key. Live ZIM data is for ZIM staff only.
 - **Add or change a setting:** edit the field in 1Password, then restart `./run.sh`.
 - **AWS login is automatic:** if `AWS_PROFILE` is set and its SSO login has expired, `./run.sh` runs `aws sso login --profile <AWS_PROFILE>` (a browser sign-in) before starting. It's skipped for `./run.sh docker` or with `SKIP_AWS_LOGIN=1`.
+- `./run.sh` also adds the opt-in `semantic` dependency group (torch, ~1 GB) for `mixpanel_event_lookup`. With A, add it yourself: `uv sync --group semantic`.
+
+**Using both.** `uv run uvicorn` never touches 1Password: it reads your shell, then `.env`, then the code defaults. `./run.sh` puts the item's fields on top, so a 1Password value wins over the same name in `.env`, and anything the item doesn't have still comes from `.env` or the defaults. With 1Password you only need a `.env` to point at your own item (`OP_VAULT` / `OP_ITEM`) or to keep some settings local.
+
+Where the ZIM sections below say "the 1Password item", a line in `.env` works the same.
 
 | Setting             | Required | Where to get it                           |
 | ------------------- | -------- | ----------------------------------------- |
 | `ANTHROPIC_API_KEY` | **Yes**  | console.anthropic.com → API Keys          |
 | `DEFAULT_MODEL`     | No       | Default `claude-sonnet-5-5`               |
 | `RECURSION_LIMIT`   | No       | Default `20` node visits per run          |
+| `MAX_COST_USD`      | No       | Budget per run in $; unset = none (a workflow's `max_cost_usd` wins) |
+| `PROMPT_CACHING`    | No       | Default `true`: cheaper multi-step runs   |
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
 | `LANGSMITH_*`       | No       | See step 3                                |
 | `AWS_PROFILE`       | For ZIM  | See "AWS / Cognito" below                 |
 | `COGNITO_POOLS`     | For ZIM  | See "AWS / Cognito" below                 |
-
 | `STRIPE_ACCOUNTS`   | For ZIM  | See "Stripe" below                        |
 | `STRIPE_API_KEY_<NAME>` | For ZIM | One per Stripe account; see "Stripe" below |
 | `KIBANA_URL`        | For ZIM  | See "Kibana APM" below                    |
@@ -54,7 +76,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `MIXPANEL_API_HOST` | No | Default `https://eu.mixpanel.com` (ZIM's projects are EU). Leave it out of 1Password: `op run` would conceal it in every link |
 | `MIXPANEL_PROJECTS` | For ZIM | See "Mixpanel" below |
 
-**Never create a `.env` with real values.** `.env` is gitignored as a backstop.
+**`.env` is gitignored, so its values never reach git.** Never put a key anywhere else in the project.
 
 ### AWS / Cognito (for `zim_incident`)
 
@@ -254,11 +276,12 @@ curl -s -X POST localhost:8000/api/v1/workflows/zim_insights/runs -H 'Content-Ty
 - Find a run by the `langsmith_run_id` in the API response or the trace file header.
 - **LangSmith is the only place with real personal data, so the workspace must be ZIM staff only** (never course teammates).
 - **Looking up a token** (e.g. `<EMAIL_1@gmail.com>` in an answer): open the run by its `langsmith_run_id`. The top run (`<workflow>`) shows the real prompt, the real answer and the `token_map`. Each `<tool> (real values)` step shows what the tool really sent and got. The `ChatAnthropic` steps show tokens, because that's all Claude saw.
+- Failed runs show as errors and carry a `failed:<kind>` tag (e.g. `failed:output`); filter the run list by tag to see one kind.
 
 ## 4. Run
 
 ```bash
-./run.sh                                          # http://localhost:8000/docs
+uv run uvicorn app.main:app --reload             # http://localhost:8000/docs (or ./run.sh with 1Password)
 ```
 
 ```bash
@@ -275,11 +298,12 @@ To survey documents: put files and folders in `doc_intel_inbox/`, then `POST /ap
 ### Or with Docker
 
 ```bash
-./run.sh docker                                  # same API on http://localhost:8000
+docker compose up --build                        # same API on http://localhost:8000 (or ./run.sh docker with 1Password)
 docker compose down
 ```
 
-- Settings are passed through from `./run.sh` (1Password) by name; see `environment:` in `docker-compose.yml`.
+- Settings come from `.env` (`env_file:` in `docker-compose.yml`). With `./run.sh docker`, the names under `environment:` are passed from 1Password instead and win.
+- Compose expands `$NAME` inside `.env` values. A value with a literal `$` (some passwords) needs single quotes, `KEY='pa$$word'`, or Docker gets a different value than `uv run` does.
 - Traces are written to `./tracelogs` on your machine via a volume.
 - **The agent's `run_shell` / `write_file` run inside the container**, so it can't touch your real files.
 - **Only this machine can reach it:** compose publishes `127.0.0.1:8000`, because the API has no login. Don't change it to `8000:8000`.
@@ -294,7 +318,7 @@ The separate `zimmer-mcp` project (`~/Documents/GitHub/zimmer-mcp`, see its READ
 1. Postman → Import → `postman/Incident-Trawlers.postman_collection.json`.
 2. Collection variables: `baseUrl` (default `http://localhost:8000`) and `workflow` (default `default`).
 3. Run any request. Run requests save `lastTraceFile` and `lastLangsmithRunId` to the collection variables.
-4. To read a run's answer formatted, open the response's **Visualize** tab (a collection script renders the Markdown; it loads `marked` from jsDelivr, so it needs internet).
+4. To read a run's status, typed output and answer at a glance, open the response's **Visualize** tab. It shows them as plain text, never rendered HTML, so an answer can't load images or run script.
 
 **Share with the team:** commit the JSON file, or in Postman use Share → Via JSON link / a team workspace. Add a request here whenever a route is added.
 
@@ -304,22 +328,22 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
 
 | Kind | Folder | Run | What it touches |
 |---|---|---|---|
-| **Unit** | `tests/zim/unit/<tool>/` | `./test.sh` | Nothing real: fake Cognito, Stripe and Kibana. Safe for anyone. |
+| **Unit** | `tests/zim/unit/<tool>/` | `uv run pytest` (or `./test.sh`) | Nothing real: fake Cognito, Stripe and Kibana. Safe for anyone. |
 | **Integration** | `tests/zim/integration/<tool>/` | `./integration_test.sh` | The real services (prod Cognito, every Stripe account, prod Kibana APM), read-only. ZIM staff only. |
 
 ### Unit tests
 
 ```bash
-./test.sh                     # every offline test: the harness (tests/) + every tool (tests/zim/unit/); prints ✅ / ❌ at the end
-./test.sh -k cognito          # only tests matching "cognito" (extra args go to pytest)
+uv run pytest                 # every offline test: the harness (tests/) + every tool (tests/zim/unit/); nothing to set up
+uv run pytest -k cognito      # only tests matching "cognito"
+./test.sh                     # opt-in: the same with your own TEST_PII_* from 1Password; prints ✅ / ❌ at the end
 ```
 
 - **Offline.** Fake Stripe, boto3 and Kibana clients, so no keys, AWS login or network are needed. Any real `STRIPE_*`/`AWS_*`/`KIBANA_*` variables are unset first.
-- **Test personal data comes from 1Password, not the repo.**
-  - `./test.sh` loads the item `Incident-Trawlers-TestData` (Employee vault) through `./run.sh`.
-  - That item holds only fake `TEST_PII_*` fields: `EMAIL`, `NAME`, `PHONE`, `ADDRESS`, `CARD_LAST4` and `URL_TOKEN`.
-  - Edit the values freely and the tests adapt. Never put real customer data there.
-- **Teammates without that vault:** create your own Secure Note with the same six `TEST_PII_*` fields (any fake values), then run `OP_VAULT=<vault> OP_TEST_ITEM=<item> ./test.sh`. Plain `uv run pytest` stops with "Test data missing".
+- **Test personal data is made up.** `tests/pii.py` defaults to placeholders on reserved domains and numbers (nobody real).
+  - To test other values, set the six `TEST_PII_*` variables: `EMAIL`, `NAME`, `PHONE`, `ADDRESS`, `CARD_LAST4` and `URL_TOKEN`.
+  - `./test.sh` loads them from the 1Password item `OP_TEST_ITEM` (default `Incident-Trawlers-TestData` in vault `OP_VAULT`; override either in `.env`). Never put real customer data there.
+- **Tests that need the `semantic` group** (embedding search) skip without it; `uv sync --group semantic` or `./test.sh` runs them.
 - **Layout:** one folder per tool, one `test_<operation>.py` per function, fakes in each folder's `conftest.py`.
   - `tests/zim/unit/stripe_lookup_customer/`
   - `tests/zim/unit/cognito_lookup_user/`
@@ -373,21 +397,25 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
 ### Test target for the default workflow
 
 ```bash
-cd sample_project && uv run pytest               # fails on purpose: calculator.divide is broken
+uv run pytest                                    # every offline test: fake Claude and fake services, no keys, no network
+uv run pytest -m live                            # one real run of the default workflow (needs ANTHROPIC_API_KEY, ~2 cents)
+cd sample_project && uv run pytest               # test target: fails on purpose, calculator.divide is broken
 ```
 
 ## Troubleshooting
 
 | Symptom                            | Fix                                                              |
 | ---------------------------------- | ---------------------------------------------------------------- |
-| `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` |
-| Settings empty / 401 on every run  | Started with `uv run uvicorn` instead of `./run.sh`              |
-| `Error: Stripe not configured`     | Add `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` to the 1Password item, restart `./run.sh` |
-| `Error: Kibana isn't configured`   | Add `KIBANA_URL` + `KIBANA_API_KEY` to the 1Password item, restart `./run.sh` |
+| `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` (and `OP_ACCOUNT`) in `.env` |
+| Settings empty / 401 on every run  | No `.env` (copy `.env.example`), or with 1Password: started with `uv run uvicorn` instead of `./run.sh` |
+| `Error: Stripe not configured`     | Add `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` to `.env` or the 1Password item, restart |
+| `Error: Kibana isn't configured`   | Add `KIBANA_URL` + `KIBANA_API_KEY` to `.env` or the 1Password item, restart |
 | `Kibana's internal APM API changed` | Kibana was upgraded: update `PATHS` in `app/services/kibana_apm.py` |
 | Postman: `ECONNREFUSED`            | Server not running, or `baseUrl` points at the wrong port        |
 | `uv: command not found`            | `brew install uv`, then open a new terminal                      |
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |
-| 502 with `AuthenticationError`     | `ANTHROPIC_API_KEY` missing or wrong in the 1Password item       |
-| 502 with `GraphRecursionError`     | Raise `RECURSION_LIMIT` or tighten the prompt                    |
+| `"status": "failed"`, `error.kind` `model`  | `ANTHROPIC_API_KEY` missing or wrong in `.env` / the 1Password item (see `error.message`) |
+| `"status": "failed"`, `error.kind` `limit`  | `error.message` says which: raise `RECURSION_LIMIT`, the workflow's `max_cost_usd` (or `MAX_COST_USD`), or tighten the prompt |
+| `"status": "failed"`, `error.kind` `output` | Claude's answer didn't fit the workflow's `output_schema`; read the trace's `respond` step |
+| 422 on a run                       | `input` doesn't match the workflow's `input_schema` (see `GET /api/v1/workflows`) |
 | Nothing in LangSmith               | `LANGSMITH_TRACING=true`, key set, EU endpoint, server restarted |

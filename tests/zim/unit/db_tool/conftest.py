@@ -6,7 +6,6 @@ import zlib
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
 
 from app.services import zim_db
@@ -121,6 +120,8 @@ CATALOGUE = {
 
 
 def fake_encode(texts: list[str]):
+    import numpy as np  # here, not at the top: only the catalogue tests need the opt-in "semantic" group
+
     rows = np.zeros((len(texts), 256), dtype=np.float32)
     for i, text in enumerate(texts):
         for word in re.findall(r"[a-z0-9]+", text.lower()):
@@ -131,6 +132,7 @@ def fake_encode(texts: list[str]):
 
 @pytest.fixture
 def catalogue(monkeypatch, tmp_path):
+    pytest.importorskip("numpy", reason="needs the opt-in semantic group: uv sync --group semantic")
     path = tmp_path / "zim-db-semantic.json"
     path.write_text(json.dumps(CATALOGUE))
     monkeypatch.setattr(sem, "CATALOGUE_PATH", path)

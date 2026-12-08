@@ -7,8 +7,9 @@ Folder layout follows [fastapi-langgraph-agent-production-ready-template](https:
 ## To run the app
 
 ```shell
-./run.sh                # settings from 1Password, then uvicorn --reload; docs at localhost:8000/docs
-./run.sh docker         # same API in a container, traces in ./tracelogs
+uv run uvicorn app.main:app --reload   # settings from .env; docs at localhost:8000/docs
+docker compose up --build              # same API in a container, traces in ./tracelogs
+./run.sh  /  ./run.sh docker           # the same two, with settings from 1Password (opt-in)
 ```
 
 Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_intel` prompts use paths relative to it.
@@ -18,11 +19,13 @@ Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_
 ```
 Incident-Trawlers/
   pyproject.toml · uv.lock · .python-version   # uv project, Python version
-  run.sh                    # loads every setting from 1Password (op run) and starts the API / Docker / any command
+  .env.example              # every setting; copy to .env (gitignored)
+  run.sh                    # opt-in: loads every setting from 1Password (op run) and starts the API / Docker / any command
+  .github/workflows/tests.yml   # CI: uv sync + uv run pytest on a fresh checkout, no secrets
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
-  test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
+  test.sh · tests/zim/unit/     # uv run pytest: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; made-up PII from tests/pii.py). ./test.sh: the same with TEST_PII_* from 1Password
   integration_test.sh · tests/zim/integration/  # ./integration_test.sh: one real-service issue test per tool + 7 cross-tool prod scenarios (read-only); report in tests/output/ (gitignored)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
@@ -32,7 +35,7 @@ Incident-Trawlers/
       runs.py               #   POST /api/v1/workflows/{name}/runs
       zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
     core/
-      config.py             #   Settings from env vars (set by run.sh from 1Password)
+      config.py             #   Settings from env vars or .env (run.sh can fill them from 1Password)
       logging.py            #   terminal logger ("trawlers")
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
@@ -43,12 +46,14 @@ Incident-Trawlers/
           db_tool/          #       db_query (any SQL on the local prod-testing copy, read-only role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
     schemas/
-      run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
+      run.py                #   API types: RunRequest, RunResult (+ RunError, Usage), WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus)
+      default.py            #   the default workflow's typed input and output
     services/
-      llm.py                #   make_model(tools)
+      llm.py                #   make_model(tools), with prompt caching
       trace_logger.py       #   TraceLogger + log() (writes tokens only)
+      pricing.py            #   $ per million tokens per model, for usage.cost_usd and budgets
       pii_vault.py          #   PiiVault: per-run PII tokens; Claude and logs see tokens, LangSmith and (reveal_pii_in_answer) the API answer see real values
       periods.py            #   any period in words ("Q1 2026", "last_month", "2026-01-01..2026-03-31") -> first and last day
       kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
@@ -60,7 +65,7 @@ Incident-Trawlers/
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
     workflows/              #   default.py, zim_incident.py, zim_insights.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
-  tests/                    # conftest.py keeps every test off real services and keys; zim/ = ZIM unit + integration tests
+  tests/                    # conftest.py keeps every test off real services and keys; harness tests use a fake Claude; zim/ = ZIM unit + integration tests
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
@@ -71,11 +76,12 @@ Incident-Trawlers/
 ## How a request flows
 
 ```
-POST /api/v1/workflows/{name}/runs  {"prompt": "..."}   (prompt optional: {} uses the workflow's default)
+POST /api/v1/workflows/{name}/runs  {"prompt": "...", "input": {...}}   (both optional: {} uses the workflow's defaults)
   │
   ▼
 api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.py
-                                                        │ await workflow.run(prompt)
+                                                        │ await workflow.execute(input, prompt)  (422 if input doesn't fit)
+                                                        │   └─ run(prompt + input as JSON)
                                                         ▼
                                     core/langgraph/workflow.py ──build_agent──▶ graph.py ──make_model──▶ services/llm.py ──▶ Claude
                                                         │
@@ -83,18 +89,20 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
               START → call_model ──tool calls?──yes──▶ run_tools ─┐
                           ▲            │ no                       │
                           │            ▼                          │
+                          │   respond (only with output_schema)   │
+                          │            ▼                          │
                           │           END                         │
                           └───────────────────────────────────────┘
                                                         │ every step ──▶ trace_logger ──▶ tracelogs/ + terminal
                                                         ▼
-       RunResponse {workflow, answer, message_count, trace_file, langsmith_run_id}
-       (any error → 502 {error, trace_file, langsmith_run_id})
+            RunResult {workflow, run_id, status, output, answer, error, usage, trace_file, langsmith_run_id}
 ```
 
 - `call_model` sends `state["messages"]` to Claude and appends the reply.
-- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `END`.
+- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
+- `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
-- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits.
+- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_cost_usd` caps cost; see "Cost controls" below.
 - **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
 - **`POST /api/v1/workflows/zim_incident/find-user {"email"}` skips the loop:** it calls `find_users` (from `cognito_lookup_user.py`) directly. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error, and writes no trace file. The email goes in the body, so it stays out of URLs and logs.
@@ -135,7 +143,11 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 
 ## Secrets
 
-**No settings live in the project.** The repo is shared with course teammates, so `run.sh` reads the fields of a 1Password item (default `Employee/Incident-Trawlers`; field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. Teammates who read the code or the repo find only names. `OP_VAULT`/`OP_ITEM` point at another item, e.g. one with test-mode keys. Docker gets the values through `environment:` pass-through names.
+**No settings live in git.** The repo is shared with course teammates. `Settings` reads environment variables, then the gitignored `.env`; the app doesn't know or care how they were filled.
+- **Default: `.env`**, copied from `.env.example`. Docker reads it through `env_file:`.
+- **Opt-in: 1Password.** `run.sh` reads the fields of a 1Password item (field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. Which item: `OP_VAULT`/`OP_ITEM`/`OP_TEST_ITEM` (and `OP_ACCOUNT`), team defaults in `.env.example`, overridden by your gitignored `.env`, then by the shell. Nothing is hardcoded in the scripts. Docker gets them through the `environment:` pass-through names, which win over `.env`.
+- Nothing shared may need 1Password: `uv run pytest` and the API run on a fresh clone with just a `.env`, and CI checks it on every PR.
+- **Both paths are tested:** `tests/test_settings.py` (`.env.example` lists every `Settings` field; a `.env` is read; the environment wins) and `tests/test_run_sh.py` (`run.sh` against a fake `op`: the app gets the same settings as from the equivalent `.env`, prefixes filter, values never printed). Real 1Password isn't in CI (it would need a service-account token); check it by hand by starting the API with `./run.sh`.
 - **The API has no login**, so Docker publishes it on `127.0.0.1:8000` only (inside the container uvicorn binds `0.0.0.0` for the port mapping).
 - `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
@@ -150,6 +162,49 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `workflows/`      | **New workflow = new config file**, instantly on the API        |
 | `tools/`          | **Pick-and-mix.** Claude only sees the tools its workflow chose |
 
+## RunResult, typed input and output
+
+**Every run returns a `RunResult`, succeeded or failed, so callers (Postman, evals, other workflows later) handle every workflow the same way.**
+
+| Field | What it is |
+| --- | --- |
+| `status` | `succeeded` or `failed`: did the run finish. **Not the verdict**: "no bug found" is a success, and the verdict goes in `output` |
+| `output` | The workflow's `output_schema` as JSON; `None` if it has none or the run failed |
+| `answer` | Claude's last text, for humans. Kept on failure, so a cut-off run still shows what it found |
+| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit, `max_tokens` or cost budget. `output`: result didn't fit `output_schema`. `internal`: harness bug |
+| `usage` | `steps`, `message_count`, tokens (including `respond`; `input_tokens` counts cached ones too), `cache_read_tokens`, `cache_write_tokens`, `cost_usd`, `tool_errors` (tool results starting `Error:`; not a run failure), `duration_ms` |
+| `run_id`, `trace_file`, `langsmith_run_id` | Where to look next |
+
+HTTP: **404** unknown workflow, **422** input that doesn't fit `input_schema` (checked before Claude is called), **200** for every run that started, failed or not.
+
+**Typed workflows** opt in with two Pydantic models; workflows without them work as before (`{"prompt": "..."}`, `output: null`):
+
+```python
+WORKFLOW = Workflow(
+    name="default", state_schema=AgentState, tools=TOOLS,
+    prompt="Inspect the project in the folder given as project_dir and run its test suite...",
+    input_schema=DefaultInput,   # body {"input": {...}}; {} = all defaults
+    output_schema=SuiteReport,   # RunResult.output
+)
+```
+
+- **Input** is validated, then appended to the prompt as a fenced JSON block. No `{placeholders}`: JSON keeps lists and dates intact and can't break on braces. `prompt` in the request replaces the instructions; the input is still appended, and the result must still fit `output_schema`, so a custom prompt should ask for the same kind of result.
+- **Output** comes from the `respond` node: after the loop, a Claude with no tools reads the conversation and fills `output_schema` (`with_structured_output`). One retry with the validation error; then `status: failed`, `error.kind: output`, `answer` kept. Its reply isn't added to `messages`, so `answer` stays the prose report.
+- `GET /api/v1/workflows` publishes each workflow's `input_schema` and `output_schema` as JSON Schema.
+- `Workflow.run()` still returns `(state, trace)` for code that wants the raw state; `execute()` wraps it.
+
+## Cost controls
+
+**Every run reports what it cost (`usage.cost_usd`); a budget is opt-in.**
+
+```python
+WORKFLOW = Workflow(..., max_cost_usd=0.10)   # or MAX_COST_USD in .env for every run
+```
+
+- **Cost** = tokens × the model's price in `app/services/pricing.py` (cache reads and writes priced separately). A model missing from that table has `cost_usd: null`, and a budget on it fails the run before Claude is called (`internal`), because it couldn't be checked.
+- **Budget:** checked after every graph step, so a run can go over by one step: one Claude call, or two when `respond` retries. Over it → `status: failed`, `error.kind: limit`, the answer so far kept.
+- **Prompt caching** (`PROMPT_CACHING`, on by default): each call in the loop caches its prompt, so the next call reads the repeated part at ~5% of the input price (the first write costs 1.25×). On `default` (3 Claude calls) it cut a run from $0.0204 to $0.0182; longer runs save more.
+
 ## State
 
 - A node returns only the fields it changes.
@@ -159,9 +214,9 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 
 ## Trace logs and `log()`
 
-**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. Two runs in the same second get `_2`, `_3`. The path comes back as `trace_file` (also in the 502 error body).
+**Every run writes `tracelogs/<workflow>/workflow<YYYY-MM-DD_HH-MM-SS>.md`**, one step at a time, so a crashed run still leaves its trace. Two runs in the same second get `_2`, `_3`. The path comes back as `trace_file` in the RunResult, failed runs included.
 
-- File: header (start time, model, initial state, LangSmith project + run id when on), system prompt (if any), prompt, `## Step N: <node>` per node (Claude's text, tool calls, tool results, tokens, any non-`messages` state updates), then `## Result` (answer, status, duration, steps, tokens; error on failure).
+- File: header (start time, model, initial state, LangSmith project + run id when on), system prompt (if any), prompt, `## Step N: <node>` per node (Claude's text, tool calls, tool results, tokens, any non-`messages` state updates), then `## Result` (answer, status, duration, steps, tokens and cost; error on failure).
 - Terminal: a one-line summary per step. `LOG_LEVEL` sets how much.
 
 ```python
@@ -179,17 +234,18 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - `Workflow.run()` opens a `PiiVault` (ContextVar `current_vault`, in memory, one per run) and tokenises the prompt.
 - `build_agent` wraps every tool in `_tokenising`: same name and schema for Claude; it swaps tokens in the args back to real values, runs the real tool in a `@traceable` step `<tool> (real values)`, and returns the output tokenised.
 - Detection: email regex (token keeps the domain, e.g. `<EMAIL_1@privaterelay.appleid.com>`), phone regex (leading `+`, 8+ digits), and `PII_FIELDS` JSON keys at any depth. Once a value is known, every copy is replaced, raw, URL-encoded or JSON-escaped. Not tokenised: Cognito subs, Stripe/other ids, names in free text (tools minimise those themselves).
-- `trace_logger` tokenises everything it writes (file, `log()`, errors). `RunResponse.answer` holds tokens.
+- `trace_logger` tokenises everything it writes (file, `log()`, errors). `RunResult.answer` and `output` hold tokens, unless the workflow sets `reveal_pii_in_answer` (then real values, added after the trace is written).
 - The graph runs inside a parent `@traceable` run named `<workflow>` with id `langsmith_run_id`: input = real prompt, output = real answer + token map.
 
 ## LangSmith (monitoring)
 
-**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in the 1Password item and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
+**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` (in `.env` or the 1Password item) and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
-- Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
-- **Same run id everywhere:** `Workflow.run()` makes one every run. With LangSmith on it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body); with it off those are left out / `None`.
-- `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
+- Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata. The LangGraph steps sit under it as `<workflow> graph`.
+- **LangSmith agrees with `RunResult`.** LangSmith only marks a run red when Python raises, so `Workflow.run()` marks it itself: a run that failed on `output` or `limit` gets an error, and every run gets a tag: `succeeded`, or `failed` plus `failed:<kind>` (`failed:output`, `failed:limit`, `failed:model`, `failed:internal`). Filter on the tag to list one kind of failure. Its outputs are `answer` and the typed `output`.
+- **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResult.run_id` / `RunResult.langsmith_run_id`.
+- `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in one `@traceable` run inside `tracing_context(project_name=...)`. Tests turn tracing off in `tests/conftest.py`.
 
 ## Adding things
 
@@ -198,8 +254,9 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A tool     | `app/core/langgraph/tools/<name>.py` with `@tool`, export from its `__init__.py`; add to `TOOLS` only if `default` should get it |
 | A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
 | A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
+| Typed I/O  | Pydantic `input_schema`/`output_schema` in `app/schemas/<name>.py`, set on the `Workflow`                  |
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
-| A setting  | Field on `Settings` in `app/core/config.py` + field on the 1Password item; note it in `setUpInstruction.md` |
+| A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`; note it in `setUpInstruction.md` |
 
 ## rakesh_doc_intel: a workflow with its own tools
 
@@ -217,5 +274,7 @@ One run: **triage** (read, pick a handler, status `classified`) → **handle** (
 ## Not built yet
 
 - Runs block: the request waits until the workflow finishes.
+- Still to come: a run timeout, retrying the model call, async runs (start now, fetch the result later), and calling one workflow from another (`workflow.as_tool()`).
+- Only `default` declares `input_schema`/`output_schema` so far.
 - Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.

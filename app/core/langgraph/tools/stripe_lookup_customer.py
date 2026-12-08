@@ -13,7 +13,7 @@ MAX_CUSTOMERS = 10  # per account; duplicates for one email are common (e.g. one
 
 
 class StripeNotConfiguredError(Exception):
-    """No Stripe accounts in STRIPE_ACCOUNTS: live Stripe data is for ZIM staff only (keys live in 1Password)."""
+    """No Stripe accounts in STRIPE_ACCOUNTS: live Stripe data is for ZIM staff only (keys live in .env or 1Password, never the repo)."""
 
 
 class UnknownStripeAccountError(Exception):
@@ -199,7 +199,7 @@ def _account_evidence(name: str, acct: str, email: str, stripe_id: str = "") -> 
     out = {"account": name, "account_id": acct}
     key = settings.stripe_api_key(name)
     if not key:
-        return {**out, "error": f"not configured: add {stripe_key_name(name)} to the 1Password item"}
+        return {**out, "error": f"not configured: add {stripe_key_name(name)} to your settings (.env or 1Password)"}
     # Retries 429s (and network errors) with backoff: this key shares live rate limits with production.
     client = stripe.StripeClient(key, max_network_retries=2)
     warnings: list[str] = []
@@ -251,7 +251,7 @@ def find_stripe_evidence(email: str = "", account: str | None = None, stripe_id:
     Raises if no accounts are configured or the account name is unknown."""
     accounts = settings.stripe_accounts
     if not accounts:
-        raise StripeNotConfiguredError("Stripe not configured (ZIM staff only: STRIPE_ACCOUNTS + keys come from 1Password via ./run.sh)")
+        raise StripeNotConfiguredError("Stripe not configured (ZIM staff only: set STRIPE_ACCOUNTS + keys in .env or 1Password)")
     if account:  # None or "" means every account (Claude often sends "")
         if account not in accounts:
             raise UnknownStripeAccountError(f"unknown Stripe account '{account}'. Configured: {', '.join(accounts)}")

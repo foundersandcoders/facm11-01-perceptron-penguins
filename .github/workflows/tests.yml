@@ -1,0 +1,27 @@
+# CI: every PR and push to main runs the offline tests on a fresh checkout with no secrets, no 1Password and no
+# semantic group, so "a fresh clone runs with only a .env" can't break unnoticed.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # no floating major tag upstream
+        with:
+          enable-cache: true
+      - name: Install (dev group only, as a fresh clone gets it)
+        run: uv sync --locked
+      - name: Offline tests (fake Claude, fake services, run.sh against a fake op)
+        run: uv run pytest
+      - name: Docker reads a plain .env
+        run: cp .env.example .env && docker compose config --quiet

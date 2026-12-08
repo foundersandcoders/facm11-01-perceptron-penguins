@@ -104,7 +104,7 @@ def stripe_setup(monkeypatch):
     return configure
 
 
-# Personal test data comes from 1Password via tests/pii.py (loaded by ./test.sh); no names or emails live in the repo.
+# Personal test data comes from tests/pii.py: made-up defaults, or your own TEST_PII_* (./test.sh loads them from 1Password).
 from tests.pii import ADDRESS, CARD_LAST4, EMAIL, EMAIL_LOCAL, MASKED_EMAIL, NAME, PHONE, URL_TOKEN  # noqa: E402,F401
 
 # Realistic objects, including PII the tool must NOT pass on.

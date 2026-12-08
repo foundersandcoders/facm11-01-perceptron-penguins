@@ -65,7 +65,7 @@ def test_masks_iccid_next_to_text():
 
 
 def test_masks_phone_numbers():
-    # build every format from the last 10 digits, so the 1Password value can be stored as +44... or 0...
+    # build every format from the last 10 digits, so TEST_PII_PHONE can be set as +44... or 0...
     digits = "".join(c for c in PHONE if c.isdigit())[-10:]
     intl, local = "+44" + digits, "0" + digits  # +447700900123, 07700900123
     spaced = "+44 " + digits[:4] + " " + digits[4:]  # +44 7700 900123

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import pytest
 
 import app.core.langgraph.tools  # noqa: F401  (loads the tool module)
-from tests.pii import EMAIL, NAME, PHONE  # personal values from 1Password (./test.sh), never from the repo
+from tests.pii import EMAIL, NAME, PHONE  # made-up defaults, or your own TEST_PII_* (./test.sh: 1Password)
 
 # The package re-exports the @tool under the module's own name, so fetch the module itself.
 MODULE = sys.modules["app.core.langgraph.tools.cognito_lookup_user"]

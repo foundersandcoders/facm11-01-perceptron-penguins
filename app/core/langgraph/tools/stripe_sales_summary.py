@@ -51,7 +51,7 @@ def _account(name: str, acct: str, start: datetime, end: datetime, conf: Confide
     key = settings.stripe_api_key(name)
     if not key:
         conf.lower(0.15, f"{name}: not configured")
-        return {"account": name, "error": f"not configured: add {stripe_key_name(name)} to the 1Password item"}
+        return {"account": name, "error": f"not configured: add {stripe_key_name(name)} to your settings (.env or 1Password)"}
     client = stripe.StripeClient(key, max_network_retries=2)
     created = {"gte": int(start.timestamp()), "lte": int(end.timestamp())}
     try:
@@ -89,7 +89,7 @@ def sales_summary(period: str = "today", account: str | None = None) -> dict:
     start, end = _window(period)
     accounts = settings.stripe_accounts
     if not accounts:
-        raise StripeNotConfiguredError("Stripe not configured (ZIM staff only: STRIPE_ACCOUNTS + keys come from 1Password via ./run.sh)")
+        raise StripeNotConfiguredError("Stripe not configured (ZIM staff only: set STRIPE_ACCOUNTS + keys in .env or 1Password)")
     if account:
         if account not in accounts:
             raise UnknownStripeAccountError(f"unknown Stripe account '{account}'. Configured: {', '.join(accounts)}")

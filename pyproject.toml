@@ -15,19 +15,27 @@ dependencies = [
     "boto3>=1.35",  # AWS clients for read-only Cognito lookups
     "stripe>=12",  # read-only Stripe lookups (restricted key)
     "psycopg[binary]>=3.2",
+    "tzdata>=2025.2",  # time zones (incl. Mixpanel's legacy names like US/Pacific) on machines whose system list lacks them
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
-semantic = ["sentence-transformers>=3"]  # embeddings for mixpanel_event_lookup (pulls torch; left out of the Docker image)
-
-[tool.uv]
-default-groups = ["dev", "semantic"]  # ./run.sh and ./test.sh get both
+dev = [
+    "pytest>=8",  # harness tests (tests/), every tool's tests and sample_project's
+    "pytest-asyncio>=1.5",  # async def tests in tests/
+]
+# Opt-in: embeddings for mixpanel_event_lookup / db_schema_lookup (pulls torch, ~1 GB). `uv sync --group semantic`;
+# ./run.sh, ./test.sh and ./integration_test.sh add it themselves. Left out of the Docker image.
+semantic = ["sentence-transformers>=3"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]  # so tests import app.* from the repo root
-testpaths = ["tests"]  # sample_project's tests run from its own folder
+testpaths = ["tests"]  # `uv run pytest` runs the harness tests and every tool's; sample_project's run from its own folder
+asyncio_mode = "auto"  # async def tests run without a decorator
+asyncio_default_fixture_loop_scope = "function"
 markers = [
-    "live: calls the real Claude API; skips the no-real-services guard",
+    "live: calls the real Claude API and costs tokens; run with `uv run pytest -m live`; skips the no-real-services guard",
     "integration: real read-only calls to Cognito/Stripe/Kibana/Mixpanel; only ./integration_test.sh runs them (tests/zim/integration/)",
 ]
+# Plain `uv run pytest` stays free and offline: live tests need -m live, and tests/zim/integration (real services) only
+# runs through ./integration_test.sh, which names the folder.
+addopts = "-m 'not live' --ignore=tests/zim/integration"

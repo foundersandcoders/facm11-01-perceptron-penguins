@@ -12,15 +12,20 @@
   ],
   "event": [
     { "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "// Visualize tab: show a run's answer as plain text (textContent, never HTML), so injected Markdown/HTML in an answer can't load images or run script.",
-        "const body = pm.response.json();",
-        "const run = body.detail || body;",
-        "if (run && run.answer) {",
+        "// Visualize tab: a run's status, typed output and answer, all as plain text (textContent, never HTML), so injected Markdown/HTML in an answer can't load images or run script.",
+        "const run = pm.response.json();",
+        "if (run && run.status) {",
         "  pm.visualizer.set(`",
-        "    <style>body{font-family:sans-serif;padding:12px;line-height:1.5} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top} pre{background:#f4f4f4;padding:8px;overflow:auto} .meta{color:#666;font-size:12px}</style>",
-        "    <div class=\"meta\">{{workflow}} · {{message_count}} messages · {{trace_file}}</div>",
-        "    <pre id=\"answer\" style=\"white-space:pre-wrap\">Loading…</pre>",
-        "    <script>pm.getData((err, d) => { document.getElementById('answer').textContent = d.answer; });</script>",
+        "    <style>body{font-family:sans-serif;padding:12px;line-height:1.5} pre{background:#f4f4f4;padding:8px;overflow:auto;white-space:pre-wrap} .meta{color:#666;font-size:12px}</style>",
+        "    <div class=\"meta\">{{workflow}} · <b>{{status}}</b> · {{usage.steps}} steps · {{usage.input_tokens}} in / {{usage.output_tokens}} out tokens{{#if usage.cost_usd}} · &#36;{{usage.cost_usd}}{{/if}} · {{trace_file}}</div>",
+        "    <pre id=\"error\" style=\"color:#b00020\"></pre>",
+        "    <h3>Output</h3><pre id=\"output\"></pre>",
+        "    <h3>Answer</h3><pre id=\"answer\">Loading…</pre>",
+        "    <script>pm.getData((err, d) => {",
+        "      document.getElementById('error').textContent = d.error ? d.error.kind + ': ' + d.error.message : '';",
+        "      document.getElementById('output').textContent = d.output ? JSON.stringify(d.output, null, 2) : '(none: no output_schema, or the run failed)';",
+        "      document.getElementById('answer').textContent = d.answer || '(no answer)';",
+        "    });</script>",
         "  `, run);",
         "}"
     ] } }
@@ -39,7 +44,8 @@
       "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/workflows" },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+        "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));",
+        "pm.test('each lists its schemas', () => pm.response.json().forEach(w => pm.expect(w).to.include.keys('input_schema', 'output_schema')));"
       ] } }]
     },
     {
@@ -49,15 +55,15 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{}" },
         "url": "{{baseUrl}}/api/v1/workflows/{{workflow}}/runs",
-        "description": "Runs `{{workflow}}` with its built-in prompt. Change the `workflow` variable to run another one. Blocks until the run finishes (can take a minute)."
+        "description": "Runs `{{workflow}}` with its built-in prompt and default input. Change the `workflow` variable to run another one. Blocks until the run finishes (can take a minute). Returns a RunResult: check `status`, then `output` or `error`."
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "const body = pm.response.json();",
-        "const run = body.detail || body;",
+        "const run = pm.response.json();",
+        "pm.test('run finished', () => pm.expect(run.status).to.be.oneOf(['succeeded', 'failed']));",
         "pm.collectionVariables.set('lastTraceFile', run.trace_file || '');",
         "pm.collectionVariables.set('lastLangsmithRunId', run.langsmith_run_id || '');",
-        "console.log('trace:', run.trace_file, '| langsmith run:', run.langsmith_run_id);"
+        "console.log(run.status, run.error ? run.error.kind + ': ' + run.error.message : '', '| trace:', run.trace_file, '| langsmith run:', run.langsmith_run_id);"
       ] } }]
     },
     {
@@ -65,15 +71,34 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"List the files in sample_project and summarise what each one does.\"\n}" },
-        "url": "{{baseUrl}}/api/v1/workflows/{{workflow}}/runs"
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"Run only the tests for divide in project_dir and explain why they fail.\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/{{workflow}}/runs",
+        "description": "Replaces the workflow's instructions. On a typed workflow (default) the input defaults are still appended and the answer must still fit its output_schema, so ask for the same kind of result."
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "const body = pm.response.json();",
-        "const run = body.detail || body;",
+        "const run = pm.response.json();",
+        "pm.test('run finished', () => pm.expect(run.status).to.be.oneOf(['succeeded', 'failed']));",
         "pm.collectionVariables.set('lastTraceFile', run.trace_file || '');",
         "pm.collectionVariables.set('lastLangsmithRunId', run.langsmith_run_id || '');"
+      ] } }]
+    },
+    {
+      "name": "Run default (typed input)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"input\": { \"project_dir\": \"sample_project\" }\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/default/runs",
+        "description": "Typed input, validated against default's input_schema (see List workflows). On success, `output` is a SuiteReport: passed, failed, failures [{test, file, line, cause}], summary."
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const run = pm.response.json();",
+        "pm.collectionVariables.set('lastTraceFile', run.trace_file || '');",
+        "pm.collectionVariables.set('lastLangsmithRunId', run.langsmith_run_id || '');",
+        "pm.test('succeeded', () => pm.expect(run.status, run.error && run.error.message).to.eql('succeeded'));",
+        "pm.test('output is a SuiteReport', () => pm.expect(run.output).to.include.keys('passed', 'failed', 'failures', 'summary'));"
       ] } }]
     },
     {
@@ -162,6 +187,19 @@
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+      ] } }]
+    },
+    {
+      "name": "Bad input (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"input\": { \"project_dir\": 42 }\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/default/runs",
+        "description": "Input that doesn't fit the workflow's input_schema is rejected before Claude is called."
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('422 Unprocessable Entity', () => pm.response.to.have.status(422));"
       ] } }]
     }
   ]

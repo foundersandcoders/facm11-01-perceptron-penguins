@@ -14,7 +14,7 @@ cd "$(dirname "$0")"
 for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI|KIBANA|MIXPANEL|IT)_[A-Z0-9_]*' || true); do unset "$var"; done
 
 echo "Running tests/zim/integration against real Cognito, Stripe, Kibana APM and Mixpanel (read-only) ..."
-OP_FIELD_PREFIX="KIBANA_ STRIPE_ MIXPANEL_ AWS_PROFILE COGNITO_POOLS IT_" ./run.sh -- uv run pytest tests/zim/integration -m integration -v -s --tb=short "$@"
+OP_FIELD_PREFIX="KIBANA_ STRIPE_ MIXPANEL_ AWS_PROFILE COGNITO_POOLS IT_" ./run.sh -- uv run --group semantic pytest tests/zim/integration -m integration -v -s --tb=short "$@"
 status=$?
 echo
 if [ $status -eq 0 ]; then echo "✅ All integration tests passed."
