@@ -21,6 +21,7 @@ Incident-Trawlers/
   pyproject.toml · uv.lock · .python-version   # uv project, Python version
   .env.example              # every setting; copy to .env (gitignored)
   run.sh                    # opt-in: loads every setting from 1Password (op run) and starts the API / Docker / any command
+  .github/workflows/tests.yml   # CI: uv sync + uv run pytest on a fresh checkout, no secrets
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
@@ -66,7 +67,7 @@ Incident-Trawlers/
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
   sample_project/           # test target + original reference agents
   doc_intel_inbox/          # drop docs here for rakesh_doc_intel (contents gitignored, .gitkeep tracked)
-  scripts/                  # refresh_local_db.sh <dump>: reload the local DB copy + build_user_apps.py (Cognito/Stripe -> data/zim-db-*.csv user->app maps)
+  scripts/                  # check_settings.py: which settings are set and where from (never values); refresh_local_db.sh <dump>: reload the local DB copy + build_user_apps.py (Cognito/Stripe -> data/zim-db-*.csv user->app maps)
   data/                     # local-only data (contents gitignored, .gitkeep tracked): mixpanel-semantic.json, zim-db-semantic.json (DB catalogue), zim-db-user-apps.csv, zim-db-stripe-customers.csv
 ```
 
@@ -140,7 +141,8 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 **No settings live in git.** The repo is shared with course teammates. `Settings` reads environment variables, then the gitignored `.env`; the app doesn't know or care how they were filled.
 - **Default: `.env`**, copied from `.env.example`. Docker reads it through `env_file:`.
 - **Opt-in: 1Password.** `run.sh` reads the fields of a 1Password item (default `Employee/Incident-Trawlers`; field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. `OP_VAULT`/`OP_ITEM` point at another item. Docker gets them through the `environment:` pass-through names, which win over `.env`.
-- Nothing shared may need 1Password: `uv run pytest` and the API run on a fresh clone with just a `.env`.
+- Nothing shared may need 1Password: `uv run pytest` and the API run on a fresh clone with just a `.env`, and CI checks it on every PR.
+- **Both paths are tested:** `tests/test_settings.py` (`.env.example` lists every `Settings` field; a `.env` is read; the environment wins) and `tests/test_run_sh.py` (`run.sh` against a fake `op`: the app gets the same settings as from the equivalent `.env`, prefixes filter, values never printed). Real 1Password isn't in CI (it would need a service-account token); check it by hand with `./run.sh -- uv run python scripts/check_settings.py`.
 - **The API has no login**, so Docker publishes it on `127.0.0.1:8000` only (inside the container uvicorn binds `0.0.0.0` for the port mapping).
 - `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
