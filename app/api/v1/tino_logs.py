@@ -71,16 +71,17 @@ async def logs() -> list[LogInfo]:
 
 @router.post("/logs", response_model=LogInfo, status_code=201)
 async def upload(request: UploadLogRequest) -> LogInfo:
-    """Save a log into LOG_DIR. 409 if the name is taken, 422 for unsafe names, binary or oversized files."""
+    """Save a log into LOG_DIR. 409 if the name is taken, 422 for unsafe names, archives, binary or oversized files."""
     try:
-        path = save_log(request.file_name, request.content)
+        path, nuls_removed = save_log(request.file_name, request.content)
     except FileExistsError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     info = describe_log(path)
-    log(f"uploaded {info['file_name']}: {info['lines']} lines, format {info['format']}")
-    return LogInfo(**info)
+    note = f"Removed {nuls_removed:,} stray NUL bytes (usually a write cut off by a crash)." if nuls_removed else None
+    log(f"uploaded {info['file_name']}: {info['lines']} lines, format {info['format']}" + (f"; {note}" if note else ""))
+    return LogInfo(**info, note=note)
 
 
 @router.post("/learn-format", response_model=LearnFormatResponse)

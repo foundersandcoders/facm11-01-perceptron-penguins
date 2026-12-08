@@ -51,7 +51,7 @@ def test_the_page_is_served(client):
 
 def test_list_logs_with_their_format(client):
     assert client.get("/api/v1/tino/logs").json() == [
-        {"file_name": "app.log", "size_bytes": len(HADOOP), "lines": 3, "format": "hadoop"}]
+        {"file_name": "app.log", "size_bytes": len(HADOOP), "lines": 3, "format": "hadoop", "note": None}]
 
 
 def test_upload_detects_an_unknown_format(client, tmp_path):
@@ -69,6 +69,23 @@ def test_upload_refuses_unsafe_names(client, name):
 def test_upload_refuses_binary_and_overwrites(client):
     assert client.post("/api/v1/tino/logs", json={"file_name": "bin.log", "content": "a\x00b"}).status_code == 422
     assert client.post("/api/v1/tino/logs", json={"file_name": "app.log", "content": "x"}).status_code == 409
+
+
+def test_upload_removes_a_few_stray_nul_bytes(client, tmp_path):
+    content = HADOOP + "\x00" * 5 + HADOOP * 20
+    result = client.post("/api/v1/tino/logs", json={"file_name": "crash.log", "content": content}).json()
+    assert result["format"] == "hadoop" and result["note"].startswith("Removed 5 stray NUL bytes")
+    assert "\x00" not in (tmp_path / "logs" / "crash.log").read_text()
+
+
+@pytest.mark.parametrize("content, kind", [
+    ("HealthApp.log" + "\x00" * 244 + "ustar\x0000" + "\x00" * 50 + HADOOP, "tar"),
+    ("\x1f\ufffd\x08\x00rest", "gzip"),
+    ("PK\x03\x04rest", "zip"),
+])
+def test_upload_names_an_archive_instead_of_calling_it_binary(client, content, kind):
+    response = client.post("/api/v1/tino/logs", json={"file_name": "x.log", "content": content})
+    assert response.status_code == 422 and f"{kind} archive" in response.json()["detail"]
 
 
 def test_the_upload_limit_is_a_setting_the_page_reads(client, monkeypatch):

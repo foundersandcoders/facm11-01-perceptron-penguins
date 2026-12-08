@@ -33,12 +33,31 @@ def max_upload_bytes() -> int:
     return settings.max_upload_mb * 1_000_000
 
 
-def save_log(name: str, content: str) -> Path:
-    """Write an uploaded log into LOG_DIR. Refuses unsafe names, binary content, oversized files and overwrites."""
+MAX_NUL_SHARE = 0.01  # a few NUL bytes are a cut-off write (common in Android/syslog after a crash); more is a binary file
+
+
+def archive_kind(content: str) -> str | None:
+    """'tar', 'gzip' or 'zip' when the upload is an archive rather than a log (as the browser decoded it: bad bytes become U+FFFD)."""
+    if content[257:262] == "ustar":
+        return "tar"
+    if content.startswith("\x1f\ufffd") or content.startswith("\x1f\x8b"):
+        return "gzip"
+    if content.startswith("PK\x03\x04"):
+        return "zip"
+    return None
+
+
+def save_log(name: str, content: str) -> tuple[Path, int]:
+    """Write an uploaded log into LOG_DIR; returns the path and how many stray NUL bytes were removed.
+    Refuses unsafe names, archives, binary content, oversized files and overwrites."""
     if not SAFE_NAME.fullmatch(name):
         raise ValueError("File names are letters, digits, . _ or - (up to 80), starting with a letter or digit")
-    if "\x00" in content:
-        raise ValueError("That looks like a binary file; only text logs can be investigated")
+    if kind := archive_kind(content):
+        raise ValueError(f"That's a {kind} archive, not a log: extract the .log file from it and upload that")
+    nuls = content.count("\x00")
+    if nuls > MAX_NUL_SHARE * len(content):
+        raise ValueError(f"That looks like a binary file ({nuls:,} NUL bytes); only text logs can be investigated")
+    content = content.replace("\x00", "")
     if len(content.encode("utf-8")) > max_upload_bytes():
         raise ValueError(f"Logs can be at most {settings.max_upload_mb} MB")
 
@@ -51,7 +70,7 @@ def save_log(name: str, content: str) -> Path:
 
     log_dir.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
-    return path
+    return path, nuls
 
 
 def describe_log(path: Path) -> dict:

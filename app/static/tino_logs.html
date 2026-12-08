@@ -245,18 +245,31 @@ async function withTimer(label, work) {
   finally { clearInterval(timer); busy = false; updateButtons(); }
 }
 
+// The file's text, decoded by its byte-order mark (Notepad saves UTF-16 as "Unicode"); archives are refused with a clear reason.
+async function readLog(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const starts = (...b) => b.every((x, i) => bytes[i] === x);
+  if (starts(0x1f, 0x8b)) throw new Error("that's a .gz archive: extract the .log file from it and upload that");
+  if (starts(0x50, 0x4b, 0x03, 0x04)) throw new Error("that's a .zip archive: extract the .log file from it and upload that");
+  if (new TextDecoder().decode(bytes.subarray(257, 262)) === "ustar") throw new Error("that's a .tar archive: extract the .log file from it and upload that");
+  if (starts(0xff, 0xfe)) return new TextDecoder("utf-16le").decode(bytes);
+  if (starts(0xfe, 0xff)) return new TextDecoder("utf-16be").decode(bytes);
+  return new TextDecoder().decode(bytes);  // UTF-8; a UTF-8 BOM is dropped
+}
+
 $("file").addEventListener("change", async () => {
   const file = $("file").files[0];
   if (!file) return;
   if (file.size > maxUploadMb * 1_000_000) { setStatus(`That file is over ${maxUploadMb} MB.`, false, true); $("file").value = ""; return; }
   try {
-    const content = await file.text();
+    const content = await readLog(file);
     const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^[^A-Za-z0-9]+/, "").slice(0, 80) || "upload.log";
     const info = await withTimer("Uploading and reading the log", () => call("/logs", { file_name: name, content }));
     logs = logs.filter((l) => l.file_name !== info.file_name).concat(info).sort((a, b) => a.file_name.localeCompare(b.file_name));
     selected = info.file_name;
     renderLogs();
-    setStatus(info.format ? `Uploaded: ${info.lines.toLocaleString()} lines, ${info.format} format.` : "Uploaded. Its format is unknown: learn it first.");
+    const note = info.note ? " " + info.note : "";
+    setStatus((info.format ? `Uploaded: ${info.lines.toLocaleString()} lines, ${info.format} format.` : "Uploaded. Its format is unknown: learn it first.") + note);
   } catch (e) { setStatus("Upload failed: " + e.message, false, true); }
   $("file").value = "";
 });

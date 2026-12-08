@@ -17,6 +17,7 @@ class LogInfo(BaseModel):
     size_bytes: int
     lines: int
     format: str | None
+    note: str | None = None  # set on upload when something was cleaned up, e.g. stray NUL bytes removed
 
 
 class UploadLogRequest(BaseModel):

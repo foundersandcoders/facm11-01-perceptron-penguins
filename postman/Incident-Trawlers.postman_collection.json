@@ -201,7 +201,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{\n  \"file_name\": \"postman_sample.log\",\n  \"content\": \"2015-10-18 18:01:47,978 INFO [main] org.example.App: Started\\n2015-10-18 18:01:48,000 ERROR [RMCommunicator] org.example.RM: ERROR IN CONTACTING RM.\\n\"\n}" },
         "url": "{{baseUrl}}/api/v1/tino/logs",
-        "description": "Saves the text into LOG_DIR. 409 if the name exists (delete logs/postman_sample.log to run it again), 422 for unsafe names, binary content or more than MAX_UPLOAD_MB."
+        "description": "Saves the text into LOG_DIR. 409 if the name exists (delete logs/postman_sample.log to run it again), 422 for unsafe names, archives (.tar/.gz/.zip), binary content or more than MAX_UPLOAD_MB. A few stray NUL bytes are removed and reported in note."
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('201 Created or 409 already there', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
