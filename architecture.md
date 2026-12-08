@@ -292,7 +292,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata. The LangGraph steps sit under it as `<workflow> graph`.
-- **LangSmith agrees with `RunResult`.** LangSmith only marks a run red when Python raises, so `Workflow.run()` marks it itself: a run that failed on `output` or `limit` gets an error, and every run gets a tag: `succeeded`, or `failed` plus `failed:<kind>` (`failed:output`, `failed:limit`, `failed:check`, `failed:model`, `failed:internal`). Filter on the tag to list one kind of failure. Its outputs are `answer` and the typed `output`.
+- **LangSmith agrees with `RunResult`.** LangSmith only marks a run red when Python raises, so `Workflow.run()` marks it itself: a run that failed on `output`, `limit` or `check` gets an error, and every run gets a tag: `succeeded`, or `failed` plus `failed:<kind>` (`failed:output`, `failed:limit`, `failed:check`, `failed:model`, `failed:internal`). Filter on the tag to list one kind of failure. Its outputs are `answer` and the typed `output`.
 - **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResult.run_id` / `RunResult.langsmith_run_id`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in one `@traceable` run inside `tracing_context(project_name=...)`. Tests turn tracing off in `tests/conftest.py`.
 
