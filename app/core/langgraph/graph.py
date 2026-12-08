@@ -1,5 +1,6 @@
 # Builds the model -> tools -> model LangGraph loop for any state and tools, so workflows don't rewrite it.
 # With tokenise=True every tool is wrapped so Claude only sees PII tokens; real values are only traced to LangSmith (app/services/pii_vault.py).
+# With cap_results=True a tool result too big for the context is stored and Claude gets a receipt (app/services/result_store.py).
 import asyncio
 import json
 
@@ -7,11 +8,15 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.tools import BaseTool, StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.prebuilt.tool_node import ToolCallRequest
 from langsmith import traceable
 
 from app.services.llm import make_model, make_structured_model
 from app.services.pii_vault import current_vault
-from app.services.trace_logger import current_trace
+from app.services.result_store import current_store
+from app.services.trace_logger import current_trace, log
+
+from .tools import RESULT_TOOLS
 
 RESPOND_PROMPT = (
     "Below is the transcript of an agent's investigation. Return its result in the required structured format. "
@@ -59,20 +64,45 @@ def _tokenising(tool: BaseTool) -> BaseTool:
     )
 
 
+async def _cap_result(request: ToolCallRequest, execute):
+    """Hook on every tool call: a text result over the run's limit is stored, and Claude gets a receipt instead.
+    Runs after _tokenising, so the store only ever holds tokens. Leaves Command results and the two result tools alone."""
+    result = await execute(request)
+    store = current_store.get()
+    name = request.tool_call["name"]
+    if store is None or not isinstance(result, ToolMessage) or not isinstance(result.content, str):
+        return result  # no run open (a test calling the graph directly), a Command, or content blocks
+    if name in RESULT_NAMES or len(result.content) <= store.limit:
+        return result
+    result_id = store.add(name, result.content)
+    receipt = store.receipt(result_id)
+    log(f"{name} returned {len(result.content):,} characters, over the {store.limit:,} limit: stored as {result_id} "
+        f"({len(store.results[result_id].chunks):,} chunks); Claude gets a {len(receipt):,}-character receipt")
+    return result.model_copy(update={"content": receipt})  # same tool_call_id, name and status
+
+
+RESULT_NAMES = {t.name for t in RESULT_TOOLS}
+
+
 def build_agent(
     state_schema: type,
     tools: list,
     model_name: str | None = None,
     output_schema: type | None = None,
     tokenise: bool = True,
+    cap_results: bool = False,
 ):
     """Build the model -> tools -> model loop for any state schema and tool list.
 
     With an output_schema, the loop ends in a respond node that turns the conversation into a validated result.
     tokenise=True wraps every tool in _tokenising, so any tool, including future ones, is covered without code of its own.
+    cap_results=True stores tool results over the run's limit (Workflow.run opens the store) and adds search_result and
+    read_result. They come after _tokenising: they search the stored, tokenised text with the tokens Claude sends.
     """
     if tokenise:
         tools = [_tokenising(t) for t in tools]
+    if cap_results:
+        tools = [*tools, *RESULT_TOOLS]
     model = make_model(tools, model_name)  # bound to this workflow's tools only
 
     async def call_model(state: dict) -> dict:  # reads the current state, returns a state update
@@ -82,7 +112,7 @@ def build_agent(
     builder = StateGraph(state_schema)  # every node shares this state shape
 
     builder.add_node("call_model", call_model)
-    builder.add_node("run_tools", ToolNode(tools))  # runs whichever tool Claude asked for
+    builder.add_node("run_tools", ToolNode(tools, awrap_tool_call=_cap_result if cap_results else None))  # whichever tool Claude asked for
 
     builder.add_edge(START, "call_model")
     builder.add_conditional_edges(

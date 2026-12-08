@@ -14,7 +14,9 @@ from .mixpanel_tool import (
     mixpanel_user_activity,
 )
 from .read_file import read_file
+from .read_result import read_result
 from .run_shell import run_shell
+from .search_result import search_result
 from .stripe_active_subscriptions import stripe_active_subscriptions
 from .stripe_lookup_customer import stripe_lookup_customer
 from .stripe_sales_summary import stripe_sales_summary
@@ -22,3 +24,5 @@ from .write_file import write_file
 
 # General-purpose tools for the default workflow. Not the cognito_*, the db_*, the stripe_*, the apm_* or the mixpanel_* tools: they read prod data, so workflows opt in.
 TOOLS = [read_file, write_file, run_shell]
+# Added by the harness itself to every workflow whose tool results can be stored (see build_agent), never listed by hand.
+RESULT_TOOLS = [search_result, read_result]

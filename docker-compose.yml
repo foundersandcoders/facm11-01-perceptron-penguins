@@ -12,6 +12,7 @@ services:
       - DEFAULT_MODEL
       - RECURSION_LIMIT
       - MAX_COST_USD
+      - MAX_TOOL_RESULT_CHARS
       - PROMPT_CACHING
       - LOG_LEVEL
       - LANGSMITH_TRACING
