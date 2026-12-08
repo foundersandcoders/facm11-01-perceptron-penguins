@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.langgraph import Workflow
 from app.core.langgraph import graph
 from app.schemas.graph import AgentState
+from app.services.result_store import ResultStore
 from tests.conftest import ai
 
 LIMIT = 20_000
@@ -190,3 +191,10 @@ async def test_limit_zero_turns_it_off(fake_claude, monkeypatch):
 def test_the_default_limit_comes_from_settings(monkeypatch):
     monkeypatch.setattr(settings, "max_tool_result_chars", 1234)
     assert Workflow(name="w", state_schema=AgentState, tools=[], prompt="p").result_limit == 1234
+
+
+def test_search_finds_text_that_crosses_a_chunk_boundary():
+    store = ResultStore(LIMIT)
+    result_id = store.add("t", "x" * 9_989 + "FATAL" + "x" * 11_000)  # FATAL straddles the first split
+
+    assert store.search(result_id, "FATAL").startswith("[1 line in r1 contains 'FATAL']")
