@@ -33,7 +33,7 @@ class Workflow:
     output_schema: type[BaseModel] | None = None  # typed result, filled by the respond node; None = answer only
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
-    reveal_pii_in_answer: bool = False  # with tokenise_pii: the API answer gets real values back (Claude and logs don't)
+    reveal_pii_in_answer: bool = False  # with tokenise_pii: RunResult answer and output get real values (Claude and logs don't)
 
     def build(self):
         """Compile this workflow's graph."""
@@ -85,12 +85,13 @@ class Workflow:
                 tool_errors=trace.tool_errors,
                 duration_ms=int((time.monotonic() - trace.started) * 1000),
             )
+        revealed = self.reveal_pii_in_answer and "answer" in (state or {})  # run() swapped the real values back in
         return RunResult(
             workflow=self.name,
             run_id=trace.run_id if trace else str(uuid4()),
             status="failed" if error else "succeeded",
             output=None if error else (state or {}).get("output"),
-            answer=_last_claude_text(messages),
+            answer=state["answer"] if revealed else _last_claude_text(messages),
             error=error,
             usage=usage,
             trace_file=str(trace.path) if trace else None,
@@ -98,8 +99,8 @@ class Workflow:
         )
 
     async def run(self, prompt: str | None = None) -> tuple[dict, TraceLogger]:
-        """Run the workflow to END, logging every step, and return the final state (tokenised answer, plus a real-value
-        "answer" when reveal_pii_in_answer is on) and its trace.
+        """Run the workflow to END, logging every step, and return the final state (tokenised answer; with
+        reveal_pii_in_answer, a real-value "answer" and output) and its trace.
 
         Traced to LangSmith as a parent run (id = langsmith_run_id) whose input is the real prompt and whose output is
         the real answer and the token map; the graph run under it, like everything else, only has tokens.
@@ -170,9 +171,12 @@ class Workflow:
 
         error = self._outcome(final_state)  # so the trace's Result says failed when the RunResult will
         trace.finish(final_state, f"{error.kind}: {error.message}" if error else None)
-        if vault and self.reveal_pii_in_answer and final_state.get("messages"):
-            # after the trace is written, so only the caller of the API sees real values
-            final_state = {**final_state, "answer": vault.detokenise(final_state["messages"][-1].text)}
+        if vault and self.reveal_pii_in_answer:
+            # after the trace is written, so only the caller of the API sees real values; Claude and the logs keep tokens
+            answer = _last_claude_text(final_state.get("messages", []))
+            final_state = {**final_state, "answer": vault.detokenise(answer) if answer else answer}
+            if "output" in final_state:
+                final_state["output"] = vault.detokenise(final_state["output"])
         return final_state, trace
 
 
