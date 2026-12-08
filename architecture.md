@@ -102,7 +102,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
 - `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
-- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_cost_usd` and `timeout_seconds` cap cost and time; see "Cost controls" below.
+- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_cost_usd` caps cost; see "Cost controls" below.
 - **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
 - **`POST /api/v1/workflows/zim_incident/find-user {"email"}` skips the loop:** it calls `find_users` (from `cognito_lookup_user.py`) directly. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error, and writes no trace file. The email goes in the body, so it stays out of URLs and logs.
@@ -171,7 +171,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `status` | `succeeded` or `failed`: did the run finish. **Not the verdict**: "no bug found" is a success, and the verdict goes in `output` |
 | `output` | The workflow's `output_schema` as JSON; `None` if it has none or the run failed |
 | `answer` | Claude's last text, for humans. Kept on failure, so a cut-off run still shows what it found |
-| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit, `max_tokens`, cost budget or time limit. `output`: result didn't fit `output_schema`. `internal`: harness bug |
+| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit, `max_tokens` or cost budget. `output`: result didn't fit `output_schema`. `internal`: harness bug |
 | `usage` | `steps`, `message_count`, tokens (including `respond`; `input_tokens` counts cached ones too), `cache_read_tokens`, `cache_write_tokens`, `cost_usd`, `tool_errors` (tool results starting `Error:`; not a run failure), `duration_ms` |
 | `run_id`, `trace_file`, `langsmith_run_id` | Where to look next |
 
@@ -195,15 +195,14 @@ WORKFLOW = Workflow(
 
 ## Cost controls
 
-**Every run reports what it cost (`usage.cost_usd`); a budget and a time limit are opt-in.**
+**Every run reports what it cost (`usage.cost_usd`); a budget is opt-in.**
 
 ```python
-WORKFLOW = Workflow(..., max_cost_usd=0.10, timeout_seconds=120)   # or MAX_COST_USD / RUN_TIMEOUT_SECONDS in .env for every run
+WORKFLOW = Workflow(..., max_cost_usd=0.10)   # or MAX_COST_USD in .env for every run
 ```
 
 - **Cost** = tokens × the model's price in `app/services/pricing.py` (cache reads and writes priced separately). A model missing from that table has `cost_usd: null`, and a budget on it fails the run before Claude is called (`internal`), because it couldn't be checked.
 - **Budget:** checked after every graph step, so a run can go over by one step: one Claude call, or two when `respond` retries. Over it → `status: failed`, `error.kind: limit`, the answer so far kept.
-- **Time limit:** the whole run, tools included. Over it → `error.kind: limit`. A timeout raised by a tool or the API isn't this limit. It stops the run, not a tool call already running: a `run_shell` command finishes in the background, up to its own 30 s cap.
 - **Prompt caching** (`PROMPT_CACHING`, on by default): each call in the loop caches its prompt, so the next call reads the repeated part at ~5% of the input price (the first write costs 1.25×). On `default` (3 Claude calls) it cut a run from $0.0204 to $0.0182; longer runs save more.
 
 ## State

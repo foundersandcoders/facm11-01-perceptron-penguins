@@ -1,5 +1,4 @@
 # Workflow dataclass bundling state, tools, prompt and typed input/output, so a new workflow is config, not new graph code.
-import asyncio
 import time
 from dataclasses import dataclass, field
 from uuid import uuid4
@@ -33,7 +32,6 @@ class Workflow:
     input_schema: type[BaseModel] | None = None  # typed input, appended to the prompt as JSON; None = prompt only
     output_schema: type[BaseModel] | None = None  # typed result, filled by the respond node; None = answer only
     max_cost_usd: float | None = None  # stop the run once it has cost more; None = settings.max_cost_usd
-    timeout_seconds: float | None = None  # stop the run once it has taken longer; None = settings.run_timeout_seconds
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
     reveal_pii_in_answer: bool = False  # with tokenise_pii: RunResult answer and output get real values (Claude and logs don't)
@@ -139,32 +137,22 @@ class Workflow:
 
         final_state = state
         max_cost = self.max_cost_usd if self.max_cost_usd is not None else settings.max_cost_usd
-        timeout = self.timeout_seconds if self.timeout_seconds is not None else settings.run_timeout_seconds
 
         async def stream() -> None:
-            """Run the graph to END, logging each step; stop at the cost budget or the time limit."""
+            """Run the graph to END, logging each step; stop at the cost budget."""
             nonlocal final_state
             if max_cost is not None and trace.cost_usd is None:
                 raise LookupError(f"No price for '{model}' in app/services/pricing.py, so max_cost_usd can't be checked.")
-            deadline = asyncio.timeout(timeout)  # None = no time limit
-            try:
-                async with deadline:
-                    # "updates" = what each node returned (for the trace); "values" = the full state after it
-                    async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
-                        if mode == "updates":
-                            for node, update in chunk.items():
-                                trace.log_update(node, update)
-                        else:
-                            final_state = chunk
-                            # checked after each graph step, so a run can go over by one step: one Claude call, two if respond retries
-                            if max_cost is not None and trace.cost_usd > max_cost:
-                                raise RunLimitExceeded(
-                                    f"Spent ${trace.cost_usd:.4f}, over the ${max_cost:g} budget (max_cost_usd)."
-                                )
-            except TimeoutError as e:
-                if deadline.expired():  # our limit, not a timeout from inside a tool
-                    raise RunLimitExceeded(f"Ran longer than the {timeout:g}s time limit (timeout_seconds).") from e
-                raise
+            # "updates" = what each node returned (for the trace); "values" = the full state after it
+            async for mode, chunk in agent.astream(state, config=config, stream_mode=["updates", "values"]):
+                if mode == "updates":
+                    for node, update in chunk.items():
+                        trace.log_update(node, update)
+                else:
+                    final_state = chunk
+                    # checked after each graph step, so a run can go over by one step: one Claude call, two if respond retries
+                    if max_cost is not None and trace.cost_usd > max_cost:
+                        raise RunLimitExceeded(f"Spent ${trace.cost_usd:.4f}, over the ${max_cost:g} budget (max_cost_usd).")
 
         # The LangSmith run for this call: a no-op when tracing is off. Real prompt in; real answer, output and token map
         # out. Marks itself failed the way RunResult will, because LangSmith only sees exceptions and would show an
@@ -236,7 +224,7 @@ def _mark_failed(run_tree, error: RunError) -> None:
 
 
 class RunLimitExceeded(Exception):
-    """The run went over its cost budget or time limit."""
+    """The run went over its cost budget."""
 
 
 def _classify(e: Exception) -> RunError:

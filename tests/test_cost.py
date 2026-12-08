@@ -1,6 +1,4 @@
-# Tests cost controls: what a run costs (cache tokens included), the max_cost_usd budget, the time limit and prompt caching.
-import asyncio
-
+# Tests cost controls: what a run costs (cache tokens included), the max_cost_usd budget and prompt caching.
 from langchain_core.messages import AIMessage
 from langchain_core.tools import tool
 
@@ -8,7 +6,7 @@ from app.core.config import settings
 from app.core.langgraph import Workflow
 from app.schemas.graph import AgentState
 from app.services import llm
-from tests.conftest import FakeModel, ai
+from tests.conftest import ai
 
 
 @tool
@@ -69,32 +67,6 @@ async def test_no_budget_reports_cost_and_succeeds(fake_claude):
 
     assert result.status == "succeeded"
     assert result.usage.cost_usd == 2 * (10 * 2 + 5 * 10) / 1_000_000
-
-
-class SlowModel(FakeModel):
-    """A fake Claude that takes a while to answer."""
-
-    async def ainvoke(self, messages):
-        await asyncio.sleep(1)
-        return await super().ainvoke(messages)
-
-
-async def test_time_limit_stops_the_run(fake_claude, monkeypatch):
-    from app.core.langgraph import graph
-
-    fake_claude([])
-    monkeypatch.setattr(graph, "make_model", lambda tools, model_name=None: SlowModel([ai("Done.")]))
-    result = await make_workflow(timeout_seconds=0.05).execute()
-
-    assert result.status == "failed" and result.error.kind == "limit"
-    assert "time limit" in result.error.message
-
-
-async def test_a_timeout_inside_the_run_is_not_the_time_limit(fake_claude):
-    fake_claude([TimeoutError("socket timed out")])
-    result = await make_workflow(timeout_seconds=30).execute()
-
-    assert result.error.kind == "internal"  # only our own deadline counts as a limit
 
 
 async def test_budget_on_an_unpriced_model_fails_before_calling_claude(fake_claude):

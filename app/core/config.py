@@ -26,7 +26,6 @@ class Settings(BaseSettings):
         20  # graph-level safety limit: each node visit counts as a step
     )
     max_cost_usd: float | None = None  # default budget per run in US dollars; None = no budget (a workflow can set its own)
-    run_timeout_seconds: float | None = None  # default time limit per run; None = no limit (a workflow can set its own)
     prompt_caching: bool = True  # cache each Claude call's prompt so the next step in the loop reads it at ~5% of the price
     tracelog_dir: str = (
         "tracelogs"  # one Markdown trace per run: <dir>/<workflow>/workflow<datetime>.md
