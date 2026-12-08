@@ -39,6 +39,7 @@ docker compose up --build                        # same API in a container (sett
 - **Every run returns a `RunResult`** (`app/schemas/run.py`; fields and HTTP codes in `architecture.md` § RunResult). Routes call `Workflow.execute()` and report every failure through `RunResult.error`.
 - **A tool result over `MAX_TOOL_RESULT_CHARS` (20,000) is stored, not sent** (`app/services/result_store.py`): Claude gets a receipt and `search_result` / `read_result`. Tools still keep their own output small where they can; the cap is the harness's guarantee.
 - **New model → add its price to `app/services/pricing.py`.** Without a row it has no `usage.cost_usd` and can't take a `max_cost_usd` budget.
+- **Answer checks are code, not prompts** (`app/services/checks.py`, `Workflow(checks=[...])`): `(answer, evidence) -> problems`, run on the final answer. A failure goes back to Claude once, then the run fails with `error.kind` `check`. New check → a test in `tests/test_checks.py`.
 - **Typed input/output is opt-in:** Pydantic `input_schema`/`output_schema` in `app/schemas/<workflow>.py`; `app/workflows/default.py` is the reference. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`.
 - **Give every output field a source:** a value some tool result shows, or `None`. Claude fills a required field with a guess (`default` once reported line 8 for a bug on line 11).
 - **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Only `tests/test_live.py` (marked `live`, opt-in) calls the real API.

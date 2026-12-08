@@ -417,6 +417,7 @@ cd sample_project && uv run pytest               # test target: fails on purpose
 | `ModuleNotFoundError: app`         | Run from the repo root, not inside `app/`                        |
 | `"status": "failed"`, `error.kind` `model`  | `ANTHROPIC_API_KEY` missing or wrong in `.env` / the 1Password item (see `error.message`) |
 | `"status": "failed"`, `error.kind` `limit`  | `error.message` says which: raise `RECURSION_LIMIT`, the workflow's `max_cost_usd` (or `MAX_COST_USD`), or tighten the prompt |
+| `"status": "failed"`, `error.kind` `check`  | Claude's answer failed an answer check twice (`error.message` says which, e.g. a number no tool returned); read the trace's `check` steps |
 | `"status": "failed"`, `error.kind` `output` | Claude's answer didn't fit the workflow's `output_schema`; read the trace's `respond` step |
 | 422 on a run                       | `input` doesn't match the workflow's `input_schema` (see `GET /api/v1/workflows`) |
 | Nothing in LangSmith               | `LANGSMITH_TRACING=true`, key set, EU endpoint, server restarted |

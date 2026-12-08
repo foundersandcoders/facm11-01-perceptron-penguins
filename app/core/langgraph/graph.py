@@ -208,11 +208,16 @@ def make_respond(output_schema: type, model_name: str | None = None):
 
 
 def transcript(messages: list) -> str:
-    """The conversation as plain text: who said what, which tools were called with what, and what they returned."""
+    """The conversation as plain text: who said what, which tools were called with what, and what they returned.
+
+    An answer that failed its checks and the feedback on it are left out, so only the corrected answer is read.
+    """
+    feedback = {i for i, msg in enumerate(messages) if isinstance(msg, HumanMessage) and msg.name == CHECK_FEEDBACK}
+    rejected = feedback | {i - 1 for i in feedback}
     lines = []
-    for msg in messages:
-        if isinstance(msg, SystemMessage):
-            continue  # the workflow's standing rules, not part of what happened; can be thousands of tokens
+    for i, msg in enumerate(messages):
+        if isinstance(msg, SystemMessage) or i in rejected:
+            continue  # standing rules (can be thousands of tokens), or an answer the checks sent back
         if isinstance(msg, AIMessage):
             if msg.text:
                 lines.append(f"[assistant] {msg.text}")

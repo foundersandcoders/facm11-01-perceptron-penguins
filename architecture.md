@@ -54,6 +54,7 @@ Incident-Trawlers/
       llm.py                #   make_model(tools), with prompt caching
       trace_logger.py       #   TraceLogger + log() (writes tokens only)
       pricing.py            #   $ per million tokens per model, for usage.cost_usd and budgets
+      checks.py             #   answer checks (answer, evidence) -> problems, e.g. numbers_from_tools
       pii_vault.py          #   PiiVault: per-run PII tokens; Claude and logs see tokens, LangSmith and (reveal_pii_in_answer) the API answer see real values
       periods.py            #   any period in words ("Q1 2026", "last_month", "2026-01-01..2026-03-31") -> first and last day
       kibana_apm.py         #   read-only Kibana internal APM client for the apm_* tools: GET allow-list, prod only, masking, links
@@ -89,6 +90,8 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
               START → call_model ──tool calls?──yes──▶ run_tools ─┐
                           ▲            │ no                       │
                           │            ▼                          │
+                          ├──fail── check (only with checks)      │
+                          │            ▼ pass                     │
                           │   respond (only with output_schema)   │
                           │            ▼                          │
                           │           END                         │
@@ -99,7 +102,8 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 ```
 
 - `call_model` sends `state["messages"]` to Claude and appends the reply.
-- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
+- `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `check` (workflows with `checks`), then `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
+- `check` runs the workflow's answer checks; a failure goes back to `call_model` once. See "Answer checks" below.
 - `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
 - `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_tool_result_chars` caps what one tool result puts in the context; see "Context" below. `max_cost_usd` caps cost; see "Cost controls" below.
@@ -171,7 +175,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 | `status` | `succeeded` or `failed`: did the run finish. **Not the verdict**: "no bug found" is a success, and the verdict goes in `output` |
 | `output` | The workflow's `output_schema` as JSON; `None` if it has none or the run failed |
 | `answer` | Claude's last text, for humans. Kept on failure, so a cut-off run still shows what it found |
-| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit, `max_tokens` or cost budget. `output`: result didn't fit `output_schema`. `internal`: harness bug |
+| `error` | `{kind, message}` when failed. `model`: Claude API failed. `limit`: recursion limit, `max_tokens` or cost budget. `output`: result didn't fit `output_schema`. `check`: the final answer failed an answer check twice. `internal`: harness bug |
 | `usage` | `steps`, `message_count`, tokens (including `respond`; `input_tokens` counts cached ones too), `cache_read_tokens`, `cache_write_tokens`, `cost_usd`, `tool_errors` (tool results starting `Error:`; not a run failure), `duration_ms` |
 | `run_id`, `trace_file`, `langsmith_run_id` | Where to look next |
 
@@ -229,6 +233,27 @@ Claude calls read_result("r1", chunk=212)  ──▶ that chunk, with line numbe
 - **Per workflow:** `Workflow(max_tool_result_chars=...)`; `0` turns it off (no store, no extra tools). The trace logs each stored result: size, id, chunks and receipt size.
 - Tests: `tests/test_big_results.py` (a planted line far into a large result reaches Claude only through `search_result`; a decoy never reaches Claude, `respond` or the trace).
 
+## Answer checks: Claude's final answer is checked before it's returned
+
+**A workflow can list `checks`: plain functions `(answer, evidence) -> list of problems`, run on Claude's final answer.** They are the sensors to the prompt's guides: code, not another Claude call, so they are free, fast and can't invent.
+
+```
+call_model ──final answer──▶ check ──no problems──▶ respond / END
+     ▲                         │ problems
+     └── "Your answer failed ──┤ (first time)
+          these checks: ..."   │ problems again
+                               ▼
+                     END: status failed, error.kind check, answer kept
+```
+
+- **Evidence** is the prompt plus every tool result. The harness's feedback message (a `HumanMessage` named `check`) never counts as evidence, or a second answer could pass by quoting it.
+- **First failure:** the problems go back to Claude, which is asked for its whole answer again (fixed with its tools, or without the claim). `CHECK_RETRIES = 1`.
+- **Second failure:** `status: failed`, `error.kind: check`, `error.message` lists the problems, `answer` kept. `respond` doesn't run: a failed answer isn't turned into `output`.
+- **`respond` reads only the fixed answer:** the rejected answer and the feedback are left out of its transcript.
+- **`numbers_from_tools`** (`app/services/checks.py`, from Tino's report checks): every number of 10 or more in the answer must appear in a tool result or the prompt. `1,040` and `1040` match; digits after a decimal point are ignored, so `7.3%` and `$0.078` pass. `default` uses it.
+- **Without `checks`** there's no `check` step and nothing changes. Each check's result is logged.
+- Tests: `tests/test_checks.py`.
+
 ## State
 
 - A node returns only the fields it changes.
@@ -267,7 +292,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata. The LangGraph steps sit under it as `<workflow> graph`.
-- **LangSmith agrees with `RunResult`.** LangSmith only marks a run red when Python raises, so `Workflow.run()` marks it itself: a run that failed on `output` or `limit` gets an error, and every run gets a tag: `succeeded`, or `failed` plus `failed:<kind>` (`failed:output`, `failed:limit`, `failed:model`, `failed:internal`). Filter on the tag to list one kind of failure. Its outputs are `answer` and the typed `output`.
+- **LangSmith agrees with `RunResult`.** LangSmith only marks a run red when Python raises, so `Workflow.run()` marks it itself: a run that failed on `output` or `limit` gets an error, and every run gets a tag: `succeeded`, or `failed` plus `failed:<kind>` (`failed:output`, `failed:limit`, `failed:check`, `failed:model`, `failed:internal`). Filter on the tag to list one kind of failure. Its outputs are `answer` and the typed `output`.
 - **Same run id everywhere:** `Workflow.run()` makes it, and it shows in the trace file header, the terminal and `RunResult.run_id` / `RunResult.langsmith_run_id`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in one `@traceable` run inside `tracing_context(project_name=...)`. Tests turn tracing off in `tests/conftest.py`.
 

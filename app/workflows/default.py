@@ -3,6 +3,7 @@ from app.core.langgraph import Workflow
 from app.core.langgraph.tools import TOOLS
 from app.schemas.default import DefaultInput, SuiteReport
 from app.schemas.graph import AgentState
+from app.services.checks import numbers_from_tools
 
 # The original sample agent: inspect a project and run its tests. RunResult.output is a SuiteReport.
 WORKFLOW = Workflow(
@@ -15,4 +16,5 @@ WORKFLOW = Workflow(
     ),
     input_schema=DefaultInput,  # {"input": {"project_dir": "..."}}, or {} for sample_project
     output_schema=SuiteReport,
+    checks=[numbers_from_tools],  # every number in the answer must come from a tool result
 )

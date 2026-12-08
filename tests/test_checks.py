@@ -51,6 +51,16 @@ async def test_an_invented_number_goes_back_to_claude_and_the_fixed_answer_passe
     assert "[925]" in sent[0] and "complete answer again" in sent[0]
 
 
+async def test_typed_output_reads_only_the_fixed_answer(fake_claude):
+    _, respond = fake_claude([*counted(), ai("925 of 1,040 passed."), ai("923 of 1,040 passed.")],
+                             [{"raw": ai(), "parsed": Report(passed=923), "parsing_error": None}])
+    result = await make_workflow(output_schema=Report).execute()
+
+    assert result.status == "succeeded" and result.output == {"passed": 923}
+    sent = respond.history[0][0].text
+    assert "923 of 1,040 passed." in sent and "925" not in sent  # neither the rejected answer nor the feedback
+
+
 async def test_a_second_failure_fails_the_run_and_keeps_the_answer(fake_claude):
     loop, respond = fake_claude([*counted(), ai("925 of 1,040 passed."), ai("Still 925 of 1,040.")])
     result = await make_workflow(output_schema=Report).execute()
