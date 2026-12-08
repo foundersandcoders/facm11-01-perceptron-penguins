@@ -1,5 +1,13 @@
-# Typed settings read from .env, so config lives in one place instead of os.environ calls everywhere.
+# Typed settings from env vars (set by ./run.sh from 1Password; .env is only a fallback), so config lives in one place.
+import os
+import re
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def stripe_key_name(account: str) -> str:
+    """Env var / 1Password field holding an account's key: "app-web" -> STRIPE_API_KEY_APP_WEB."""
+    return "STRIPE_API_KEY_" + re.sub(r"[^A-Z0-9]", "_", account.upper())
 
 
 class Settings(BaseSettings):
@@ -24,6 +32,34 @@ class Settings(BaseSettings):
     langsmith_project: str = (
         "incident-trawlers"  # prefix: each workflow traces to <prefix>-<workflow>
     )
+    aws_profile: str = ""  # ~/.aws profile for boto3; blank = default credential chain
+    cognito_pools: dict[str, str] = {}  # pool name -> pool ID, e.g. {"app": "eu-west-2_XXXX"} (JSON)
+    stripe_accounts: dict[str, str] = {}  # Stripe account name -> acct_ ID, e.g. {"app-one": "acct_..."} (JSON)
+    kibana_url: str = ""  # e.g. https://<kibana-host>; internal, so it lives in 1Password, not here
+    kibana_api_key: str = ""  # read-only Elastic API key (feature_apm.read + read on the apm indices)
+    kibana_basic_user: str = ""  # nginx/Kibana basic-auth login, used instead of the key when set (same header)
+    kibana_basic_password: str = ""
+    kibana_apm_environment: str = "prod"  # the only APM environment the tools read (zim-api etc. report as "prod")
+    kibana_apm_services: list[str] = ["zim-api", "zim-provider-connector", "zim-timeseries"]  # (JSON)
+    mixpanel_service_account_username: str = ""  # Consumer (read-only) service account on every project below
+    mixpanel_service_account_secret: str = ""
+    mixpanel_api_host: str = "https://eu.mixpanel.com"  # ZIM's projects are EU data residency
+    # project name -> {"id", "workspace", "tz", "env" (environment property or null)}, e.g. {"app_one": {"id": 1, ...}} (JSON)
+    mixpanel_projects: dict[str, dict] = {}
+    # The local prod-testing Postgres (Docker, a weekly prod copy): loopback only, enforced in app/services/zim_db.py
+    zim_db_host: str = "127.0.0.1"
+    zim_db_port: int = 0  # 0 / blank: the "db" section of data/zim-config.json (local only) supplies them
+    zim_db_name: str = ""
+    zim_db_user: str = ""
+    zim_db_password: str = ""  # blank = libpq's own PGPASSWORD / ~/.pgpass
+
+    def stripe_api_key(self, account: str) -> str:
+        """The read-only key for one Stripe account, from STRIPE_API_KEY_<ACCOUNT>; "" if not set.
+
+        Each Stripe account needs its own key, and the names depend on STRIPE_ACCOUNTS, so they can't be fixed fields.
+        This is the one place outside monitoring.py that reads os.environ (./run.sh puts the 1Password fields there).
+        """
+        return os.environ.get(stripe_key_name(account), "")
 
 
 settings = Settings()

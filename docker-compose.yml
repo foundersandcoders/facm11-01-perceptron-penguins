@@ -1,10 +1,29 @@
-# One service: the API. Keys come from .env; traces land in ./tracelogs on the host.
+# One service: the API. Settings are passed through from ./run.sh docker (1Password); traces land in ./tracelogs on the host.
 services:
   api:
     build: .
     ports:
       - "127.0.0.1:8000:8000"  # this machine only: the API has no login, so never publish it to the network
-    env_file: .env
+    environment:  # names only: values come from the shell that ./run.sh docker sets up from 1Password
+      - ANTHROPIC_API_KEY
+      - DEFAULT_MODEL
+      - RECURSION_LIMIT
+      - LOG_LEVEL
+      - LANGSMITH_TRACING
+      - LANGSMITH_API_KEY
+      - LANGSMITH_ENDPOINT
+      - LANGSMITH_PROJECT
+      - STRIPE_ACCOUNTS
+      - STRIPE_API_KEY_ZIMCONNECTIONS  # add one line per Stripe account: compose only passes names it lists
+      - STRIPE_API_KEY_AKWAABASIM
+      - STRIPE_API_KEY_ZIM_WEBSITE
+      - STRIPE_API_KEY_ZIM_B2B
+      - KIBANA_URL
+      - KIBANA_API_KEY
+      - KIBANA_BASIC_USER
+      - KIBANA_BASIC_PASSWORD
+      - KIBANA_APM_ENVIRONMENT
+      - KIBANA_APM_SERVICES
     volumes:
       - ./tracelogs:/app/tracelogs  # trace files survive the container and show up locally
       - ./doc_intel_inbox:/app/doc_intel_inbox:ro  # rakesh_doc_intel reads your local docs, read-only

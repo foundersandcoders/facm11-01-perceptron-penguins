@@ -1,9 +1,19 @@
 # Local env, uv's virtualenv, Python caches, run traces and editor/OS files stay out of git.
 
-# Secrets: any .env file except the template
+# Secrets: any .env file
 .env
 .env.*
 !.env.example
+# Other secret-shaped files: keys, certificates, credential dumps, direnv
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials*
+.envrc
+.aws/
+.netrc
 
 # uv / Python
 .venv/
@@ -21,9 +31,19 @@ dist/
 # Run traces (tracelogs/<workflow>/workflow<datetime>.md)
 tracelogs/
 
+# Integration test reports (prod data + links): ./integration_test.sh writes them here
+tests/output/
+
 # Documents dropped in for rakesh_doc_intel stay local; only the empty folder is tracked
 doc_intel_inbox/*
 !doc_intel_inbox/.gitkeep
+
+# Local-only data (e.g. data/mixpanel-semantic.json, ZIM's Mixpanel event catalogue) never leaves this machine; only the empty folder is tracked
+data/*
+!data/.gitkeep
+
+# ZIM integration tests (real tables, SQL, apps and accounts): local only, run with ./integration_test.sh
+tests/zim/integration/
 
 # Editor / OS
 .DS_Store

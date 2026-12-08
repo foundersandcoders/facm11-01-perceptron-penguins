@@ -12,15 +12,22 @@ dependencies = [
     "langgraph>=1.0",
     "langchain-anthropic>=1.0",
     "langsmith>=0.3",  # tracing and monitoring per workflow
+    "boto3>=1.35",  # AWS clients for read-only Cognito lookups
+    "stripe>=12",  # read-only Stripe lookups (restricted key)
+    "psycopg[binary]>=3.2",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]  # for tests/ and sample_project's tests
+dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
+semantic = ["sentence-transformers>=3"]  # embeddings for mixpanel_event_lookup (pulls torch; left out of the Docker image)
+
+[tool.uv]
+default-groups = ["dev", "semantic"]  # ./run.sh and ./test.sh get both
 
 [tool.pytest.ini_options]
 pythonpath = ["."]  # so tests import app.* from the repo root
-testpaths = ["tests"]  # `uv run pytest` runs the harness tests; sample_project's run from its own folder
+testpaths = ["tests"]  # sample_project's tests run from its own folder
 markers = [
     "live: calls the real Claude API; skips the no-real-services guard",
-    "integration: real read-only calls to a workflow's services; skips the no-real-services guard",
+    "integration: real read-only calls to Cognito/Stripe/Kibana/Mixpanel; only ./integration_test.sh runs them (tests/zim/integration/)",
 ]

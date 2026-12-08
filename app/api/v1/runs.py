@@ -27,7 +27,7 @@ async def run_workflow(name: str, request: RunRequest) -> RunResponse:
     messages = state["messages"]
     return RunResponse(
         workflow=name,
-        answer=messages[-1].text,
+        answer=state.get("answer") or messages[-1].text,  # real values only if the workflow reveals them
         message_count=len(messages),
         trace_file=str(trace.path),
         langsmith_run_id=trace.langsmith_run_id,

@@ -12,16 +12,15 @@
   ],
   "event": [
     { "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "// Visualize tab: show a run's Markdown answer formatted instead of as an escaped JSON string.",
+        "// Visualize tab: show a run's answer as plain text (textContent, never HTML), so injected Markdown/HTML in an answer can't load images or run script.",
         "const body = pm.response.json();",
         "const run = body.detail || body;",
         "if (run && run.answer) {",
         "  pm.visualizer.set(`",
         "    <style>body{font-family:sans-serif;padding:12px;line-height:1.5} table{border-collapse:collapse} td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top} pre{background:#f4f4f4;padding:8px;overflow:auto} .meta{color:#666;font-size:12px}</style>",
         "    <div class=\"meta\">{{workflow}} · {{message_count}} messages · {{trace_file}}</div>",
-        "    <div id=\"answer\">Loading…</div>",
-        "    <script src=\"https://cdn.jsdelivr.net/npm/marked/marked.min.js\"></script>",
-        "    <script>pm.getData((err, d) => { document.getElementById('answer').innerHTML = marked.parse(d.answer); });</script>",
+        "    <pre id=\"answer\" style=\"white-space:pre-wrap\">Loading…</pre>",
+        "    <script>pm.getData((err, d) => { document.getElementById('answer').textContent = d.answer; });</script>",
         "  `, run);",
         "}"
     ] } }
@@ -78,6 +77,18 @@
       ] } }]
     },
     {
+      "name": "Run zim_insights: plans purchased today",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"How many plans were purchased today?\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_insights/runs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
       "name": "Run zim_incident",
       "request": {
         "method": "POST",
@@ -87,6 +98,46 @@
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "Run zim_incident: login triage",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"prompt\": \"User someone@example.com says they cannot log in. What is wrong and what should support do?\"\n}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/runs"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "const body = pm.response.json();",
+        "const run = body.detail || body;",
+        "pm.collectionVariables.set('lastTraceFile', run.trace_file || '');",
+        "pm.collectionVariables.set('lastLangsmithRunId', run.langsmith_run_id || '');"
+      ] } }]
+    },
+    {
+      "name": "ZIM: find user",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\": \"someone@example.com\"}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/find-user"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 found or 404 not found', () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));"
+      ] } }]
+    },
+    {
+      "name": "ZIM: find user, bad email (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\": \"not-an-email\"}" },
+        "url": "{{baseUrl}}/api/v1/workflows/zim_incident/find-user"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
       ] } }]
     },
     {
