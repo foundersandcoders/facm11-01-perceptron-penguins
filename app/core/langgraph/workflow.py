@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.monitoring import langsmith_enabled, langsmith_project
 from app.schemas.run import RunError, RunResult, Usage
 from app.services.pii_vault import PiiVault, current_vault
+from app.services.result_store import ResultStore, current_store
 from app.services.trace_logger import TraceLogger, current_trace
 
 from .graph import build_agent
@@ -35,10 +36,17 @@ class Workflow:
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
     reveal_pii_in_answer: bool = False  # with tokenise_pii: RunResult answer and output get real values (Claude and logs don't)
+    max_tool_result_chars: int | None = None  # bigger tool results are stored, Claude reads parts; None = settings, 0 = off
 
     def build(self):
         """Compile this workflow's graph."""
-        return build_agent(self.state_schema, self.tools, self.model_name, self.output_schema, tokenise=self.tokenise_pii)
+        return build_agent(self.state_schema, self.tools, self.model_name, self.output_schema, tokenise=self.tokenise_pii,
+                           result_tools=self.result_limit > 0)
+
+    @property
+    def result_limit(self) -> int:
+        """The most characters one tool result may put in the context; 0 = no limit."""
+        return self.max_tool_result_chars if self.max_tool_result_chars is not None else settings.max_tool_result_chars
 
     def render_prompt(self, input: dict | None = None, prompt: str | None = None) -> str:
         """The user message: the instructions (prompt or the default), then the validated input as JSON.
@@ -111,10 +119,12 @@ class Workflow:
         """
         vault = PiiVault() if self.tokenise_pii else None
         vault_token = current_vault.set(vault)
+        store_token = current_store.set(ResultStore(self.result_limit) if self.result_limit > 0 else None)
         try:
             return await self._run(prompt or self.prompt, vault)
         finally:
             current_vault.reset(vault_token)  # the real values are dropped with the vault
+            current_store.reset(store_token)  # and the stored tool results with the store
 
     async def _run(self, real_prompt: str, vault: PiiVault | None) -> tuple[dict, TraceLogger]:
         agent = self.build()

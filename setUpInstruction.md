@@ -59,6 +59,7 @@ Where the ZIM sections below say "the 1Password item", a line in `.env` works th
 | `DEFAULT_MODEL`     | No       | Default `claude-sonnet-5-5`               |
 | `RECURSION_LIMIT`   | No       | Default `20` node visits per run          |
 | `MAX_COST_USD`      | No       | Budget per run in $; unset = none (a workflow's `max_cost_usd` wins) |
+| `MAX_TOOL_RESULT_CHARS` | No   | Default `20000`: a bigger tool result is stored and Claude reads parts of it; `0` = no limit (a workflow's `max_tool_result_chars` wins) |
 | `PROMPT_CACHING`    | No       | Default `true`: cheaper multi-step runs   |
 | `TRACELOG_DIR`      | No       | Default `tracelogs`                       |
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |

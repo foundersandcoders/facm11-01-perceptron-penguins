@@ -102,7 +102,7 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 - `should_continue` goes to `run_tools` if the reply has tool calls, otherwise `respond` (typed workflows) or `END`. An answer cut off at `max_tokens` goes straight to `END` (`error.kind: limit`).
 - `respond` asks a tool-less Claude for an `output_schema` instance and writes it to `state["output"]`; see below.
 - `run_tools` is LangGraph's `ToolNode`: runs the tools, appends the results.
-- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_cost_usd` caps cost; see "Cost controls" below.
+- `recursion_limit` (setting, default 20; a workflow can override it) caps node visits. `max_tool_result_chars` caps what one tool result puts in the context; see "Context" below. `max_cost_usd` caps cost; see "Cost controls" below.
 - **Model:** `DEFAULT_MODEL` (default `claude-sonnet-5-5`) unless the workflow sets `model_name`.
 - `GET /api/v1/workflows` lists the same `WORKFLOWS` registry.
 - **`POST /api/v1/workflows/zim_incident/find-user {"email"}` skips the loop:** it calls `find_users` (from `cognito_lookup_user.py`) directly. It returns 200 `{email, pool, users}`, 404 if not found, 422 for a bad email, or 502 for an AWS error, and writes no trace file. The email goes in the body, so it stays out of URLs and logs.
@@ -204,6 +204,30 @@ WORKFLOW = Workflow(..., max_cost_usd=0.10)   # or MAX_COST_USD in .env for ever
 - **Cost** = tokens × the model's price in `app/services/pricing.py` (cache reads and writes priced separately). A model missing from that table has `cost_usd: null`, and a budget on it fails the run before Claude is called (`internal`), because it couldn't be checked.
 - **Budget:** checked after every graph step, so a run can go over by one step: one Claude call, or two when `respond` retries. Over it → `status: failed`, `error.kind: limit`, the answer so far kept.
 - **Prompt caching** (`PROMPT_CACHING`, on by default): each call in the loop caches its prompt, so the next call reads the repeated part at ~5% of the input price (the first write costs 1.25×). On `default` (3 Claude calls) it cut a run from $0.0204 to $0.0182; longer runs save more.
+
+## Context: tool results too big for the context
+
+**One tool result can't fill Claude's context: over `MAX_TOOL_RESULT_CHARS` (default 20,000 characters, about 5,000 tokens) the harness stores it and Claude gets a receipt.** `read_file` on a 50 MB log, `run_shell` output or a long document would otherwise go to Claude whole on every later call, into `respond`'s transcript and into the trace file, and a big enough one fails the run.
+
+```
+tool returns 5 MB ──▶ _cap_result hook ──▶ ResultStore (this run only): r1, split into numbered chunks
+                            │
+                            ▼
+Claude sees: "[Result r1 from read_file is too big: 5,212,004 characters, 48,310 lines, 520 chunks.
+              Find lines with search_result(...) or read one chunk with read_result(...)]" + first and last lines
+                            │
+Claude calls search_result("r1", "FATAL") ──▶ matching lines, each with its line and chunk number
+Claude calls read_result("r1", chunk=212)  ──▶ that chunk, with line numbers
+```
+
+- **Where:** LangGraph's own hook on the tool step (`ToolNode(awrap_tool_call=_cap_result)` in `graph.py`), so every workflow and every tool is covered without code of its own. Workflows don't change.
+- **Store:** `app/services/result_store.py`, opened in `Workflow.run()` next to the PII vault and dropped when the run ends. It keeps the text once and each chunk as an offset into it (a 50 MB result costs about 1 MB extra). Chunks split at line breaks; a line longer than a chunk is split too. A chunk with its line numbers is at most half the limit. Splitting runs off the event loop.
+- **Tools:** `search_result(result_id, text)` (case-insensitive; match count and the first 20 lines with line and chunk numbers) and `read_result(result_id, chunk)`. `build_agent` adds them to every workflow with a limit. Everything the store hands back (receipt, a chunk, search matches) stays under the limit, so they need no special case.
+- **With PII tokenising** the hook runs after `_tokenising`, so the store only holds tokens, and the two tools aren't wrapped: Claude searches with the tokens it sees.
+- **Left alone:** results under the limit (byte for byte), `Command` results (e.g. `record_document`), content blocks.
+- **Deliberately not built:** model-written summaries (extra calls, can invent), embeddings over chunks, trimming old messages. Many chunks read in one run still add up: the recursion limit and the cost budget are the backstop.
+- **Per workflow:** `Workflow(max_tool_result_chars=...)`; `0` turns it off (no store, no extra tools). The trace logs each stored result: size, id, chunks and receipt size.
+- Tests: `tests/test_big_results.py` (a planted line far into a large result reaches Claude only through `search_result`; a decoy never reaches Claude, `respond` or the trace).
 
 ## State
 
