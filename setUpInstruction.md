@@ -49,6 +49,8 @@ Keep the settings as fields on a 1Password item, and `./run.sh` loads them at la
 - **AWS login is automatic:** if `AWS_PROFILE` is set and its SSO login has expired, `./run.sh` runs `aws sso login --profile <AWS_PROFILE>` (a browser sign-in) before starting. It's skipped for `./run.sh docker` or with `SKIP_AWS_LOGIN=1`.
 - `./run.sh` also adds the opt-in `semantic` dependency group (torch, ~1 GB) for `mixpanel_event_lookup`. With A, add it yourself: `uv sync --group semantic`.
 
+**Using both.** `uv run uvicorn` never touches 1Password: it reads your shell, then `.env`, then the code defaults. `./run.sh` puts the item's fields on top, so a 1Password value wins over the same name in `.env`, and anything the item doesn't have still comes from `.env` or the defaults. With 1Password you only need a `.env` to point at your own item (`OP_VAULT` / `OP_ITEM`) or to keep some settings local.
+
 Where the ZIM sections below say "the 1Password item", a line in `.env` works the same.
 
 | Setting             | Required | Where to get it                           |
