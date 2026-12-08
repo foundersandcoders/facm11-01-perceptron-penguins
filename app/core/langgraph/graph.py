@@ -1,6 +1,7 @@
 # Builds the model -> tools -> model LangGraph loop for any state and tools, so workflows don't rewrite it.
 # With tokenise=True every tool is wrapped so Claude only sees PII tokens; real values are only traced to LangSmith (app/services/pii_vault.py).
 # Every tool result over the run's limit is stored and Claude gets a receipt plus search/read tools (app/services/result_store.py).
+# With checks, Claude's final answer is checked; a failed check goes back to Claude once (app/services/checks.py).
 import asyncio
 import json
 
@@ -23,6 +24,8 @@ RESPOND_PROMPT = (
     "Use only facts from the transcript; don't invent values.\n\n<transcript>\n{transcript}\n</transcript>"
 )
 RESPOND_ATTEMPTS = 2  # one retry, with the validation error fed back
+CHECK_RETRIES = 1  # times a failed check goes back to Claude before the run fails
+CHECK_FEEDBACK = "check"  # name on the harness's feedback messages, so they don't count as evidence or as the prompt
 
 
 def should_continue(state: dict) -> str:  # reads the state to pick the next node
@@ -88,6 +91,7 @@ def build_agent(
     output_schema: type | None = None,
     tokenise: bool = True,
     result_tools: bool = False,
+    checks: list | None = None,
 ):
     """Build the model -> tools -> model loop for any state schema and tool list.
 
@@ -95,6 +99,7 @@ def build_agent(
     tokenise=True wraps every tool in _tokenising, so any tool, including future ones, is covered without code of its own.
     Tool results over the run's limit are stored (Workflow.run opens the store); result_tools=True adds search_result and
     read_result to reach them. They come after _tokenising: they search the stored, tokenised text with the tokens Claude sends.
+    With checks, a check node runs them on Claude's final answer (see make_check).
     """
     if tokenise:
         tools = [_tokenising(t) for t in tools]
@@ -111,23 +116,64 @@ def build_agent(
     builder.add_node("call_model", call_model)
     builder.add_node("run_tools", ToolNode(tools, awrap_tool_call=_cap_result))  # runs whichever tool Claude asked for
 
+    finish = "respond" if output_schema else END  # typed workflows end in respond, others just stop
     builder.add_edge(START, "call_model")
     builder.add_conditional_edges(
         "call_model",
         should_continue,
-        {
-            "run_tools": "run_tools",
-            END: "respond" if output_schema else END,  # typed workflows end in respond, others just stop
-            "cut_off": END,
-        },
+        {"run_tools": "run_tools", END: "check" if checks else finish, "cut_off": END},
     )
     builder.add_edge("run_tools", "call_model")
+
+    if checks:
+        builder.add_node("check", make_check(checks))
+        builder.add_conditional_edges("check", lambda state: after_check(state, checks),
+                                      {"call_model": "call_model", "failed": END, "passed": finish})
 
     if output_schema:
         builder.add_node("respond", make_respond(output_schema, model_name))
         builder.add_edge("respond", END)
 
     return builder.compile()
+
+
+def answer_problems(messages: list, checks: list) -> list[str]:
+    """What the checks say about Claude's last answer. Evidence: the prompt and every tool result (not our feedback)."""
+    prompt = next((m.text for m in messages if isinstance(m, HumanMessage) and m.name != CHECK_FEEDBACK), "")
+    evidence = [prompt, *(m.text for m in messages if isinstance(m, ToolMessage))]
+    return [problem for check in checks for problem in check(messages[-1].text, evidence)]
+
+
+def make_check(checks: list):
+    """A node that runs the checks on Claude's final answer. A failure goes back to Claude, asking for the whole answer
+    again (CHECK_RETRIES times); after that the run fails with error.kind "check" (Workflow._outcome)."""
+
+    async def check(state: dict) -> dict:
+        problems = answer_problems(state["messages"], checks)
+        if not problems:
+            log("answer checks passed")
+            return {}
+        log(f"answer checks failed: {'; '.join(problems)}", "warning")
+        if _feedback_sent(state) >= CHECK_RETRIES:
+            return {}
+        feedback = (
+            "Your answer failed these checks:\n" + "\n".join(f"- {p}" for p in problems) + "\n\n"
+            "Use your tools to find the evidence, or drop the claim. Then write your complete answer again."
+        )
+        return {"messages": [HumanMessage(feedback, name=CHECK_FEEDBACK)]}
+
+    return check
+
+
+def after_check(state: dict, checks: list) -> str:
+    """Back to Claude if the check node sent feedback; otherwise on to respond/END, or END if the checks still fail."""
+    if isinstance(state["messages"][-1], HumanMessage):
+        return "call_model"
+    return "failed" if answer_problems(state["messages"], checks) else "passed"
+
+
+def _feedback_sent(state: dict) -> int:
+    return sum(isinstance(m, HumanMessage) and m.name == CHECK_FEEDBACK for m in state["messages"])
 
 
 def make_respond(output_schema: type, model_name: str | None = None):

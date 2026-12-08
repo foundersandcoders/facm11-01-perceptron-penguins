@@ -16,7 +16,7 @@ from app.services.pii_vault import PiiVault, current_vault
 from app.services.result_store import ResultStore, current_store
 from app.services.trace_logger import TraceLogger, current_trace
 
-from .graph import build_agent
+from .graph import answer_problems, build_agent
 
 
 @dataclass
@@ -36,12 +36,13 @@ class Workflow:
     system_prompt: str | None = None  # sent as a system message on every run, even with a custom prompt
     tokenise_pii: bool = False  # opt-in: Claude, trace files and the answer see tokens; real values only go to LangSmith
     reveal_pii_in_answer: bool = False  # with tokenise_pii: RunResult answer and output get real values (Claude and logs don't)
+    checks: list = field(default_factory=list)  # functions (answer, evidence) -> problems, run on Claude's final answer
     max_tool_result_chars: int | None = None  # bigger tool results are stored, Claude reads parts; None = settings, 0 = off
 
     def build(self):
         """Compile this workflow's graph."""
         return build_agent(self.state_schema, self.tools, self.model_name, self.output_schema, tokenise=self.tokenise_pii,
-                           result_tools=self.result_limit > 0)
+                           result_tools=self.result_limit > 0, checks=self.checks)
 
     @property
     def result_limit(self) -> int:
@@ -77,6 +78,8 @@ class Workflow:
         """Why a run whose graph finished still failed, or None if it succeeded."""
         if state["messages"][-1].response_metadata.get("stop_reason") == "max_tokens":
             return RunError(kind="limit", message="Claude's answer was cut off at max_tokens.")
+        if self.checks and (problems := answer_problems(state["messages"], self.checks)):
+            return RunError(kind="check", message="; ".join(problems))
         if self.output_schema and state.get("output") is None:
             return RunError(kind="output", message=state.get("output_error") or "No structured result.")
         return None

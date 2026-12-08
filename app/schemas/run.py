@@ -14,9 +14,10 @@ class RunRequest(BaseModel):
 class RunError(BaseModel):
     """Why a run failed. A tool returning "Error: ..." isn't a run failure; it's counted in usage.tool_errors."""
 
-    kind: Literal["model", "limit", "output", "internal"]
+    kind: Literal["model", "limit", "output", "check", "internal"]
     # model: the Claude API call failed. limit: recursion limit, max_tokens cut-off or cost budget hit.
-    # output: the result didn't match the workflow's output_schema. internal: a bug in the harness.
+    # output: the result didn't match the workflow's output_schema. check: the answer still failed the workflow's
+    # checks after one retry (app/services/checks.py). internal: a bug in the harness.
     message: str
 
 
