@@ -1,4 +1,5 @@
 # Deterministic log parsing, stats and search for the log tools, so Python measures and Claude only interprets; formats come from app/services/log_formats.py.
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -19,6 +20,43 @@ def resolve_log_path(name: str) -> Path:
         raise FileNotFoundError(f"No log called {name} in {settings.log_dir}/")
 
     return path
+
+
+MAX_UPLOAD_BYTES = 5_000_000  # a few MB of text is plenty for an investigation, and keeps a request from filling the disk
+SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")  # no slashes, so an upload can only land directly in LOG_DIR
+
+
+def save_log(name: str, content: str) -> Path:
+    """Write an uploaded log into LOG_DIR. Refuses unsafe names, binary content, oversized files and overwrites."""
+    if not SAFE_NAME.fullmatch(name):
+        raise ValueError("File names are letters, digits, . _ or - (up to 80), starting with a letter or digit")
+    if "\x00" in content:
+        raise ValueError("That looks like a binary file; only text logs can be investigated")
+    if len(content.encode("utf-8")) > MAX_UPLOAD_BYTES:
+        raise ValueError(f"Logs can be at most {MAX_UPLOAD_BYTES // 1_000_000} MB")
+
+    log_dir = Path(settings.log_dir).resolve()
+    path = (log_dir / name).resolve()
+    if not path.is_relative_to(log_dir):
+        raise ValueError(f"{name} is outside the log folder")
+    if path.exists():
+        raise FileExistsError(f"{name} already exists in {settings.log_dir}/; pick it from the list or rename the file")
+
+    log_dir.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def describe_log(path: Path) -> dict:
+    """Name, size, line count and detected format (None when no known format matches) of one log."""
+    lines = read_lines(path)
+    fmt = detect_format(lines)
+    return {
+        "file_name": path.name,
+        "size_bytes": path.stat().st_size,
+        "lines": sum(1 for line in lines if line.strip()),
+        "format": fmt.name if fmt else None,
+    }
 
 
 def list_logs() -> list[str]:

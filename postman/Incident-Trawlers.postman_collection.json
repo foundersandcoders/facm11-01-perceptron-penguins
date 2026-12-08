@@ -179,6 +179,52 @@
       ] } }]
     },
     {
+      "name": "tino: list logs",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tino/logs", "description": "Logs in LOG_DIR with their detected format (null = unknown). The page is at {{baseUrl}}/api/v1/tino/ui." },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('is a list', () => pm.expect(pm.response.json()).to.be.an('array'));"
+      ] } }]
+    },
+    {
+      "name": "tino: upload a log",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"file_name\": \"postman_sample.log\",\n  \"content\": \"2015-10-18 18:01:47,978 INFO [main] org.example.App: Started\\n2015-10-18 18:01:48,000 ERROR [RMCommunicator] org.example.RM: ERROR IN CONTACTING RM.\\n\"\n}" },
+        "url": "{{baseUrl}}/api/v1/tino/logs",
+        "description": "Saves the text into LOG_DIR. 409 if the name exists (delete logs/postman_sample.log to run it again), 422 for unsafe names or binary content."
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('201 Created or 409 already there', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+      ] } }]
+    },
+    {
+      "name": "tino: learn a log's format",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"file_name\": \"Zookeeper_2k.log\"\n}" },
+        "url": "{{baseUrl}}/api/v1/tino/learn-format"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));"
+      ] } }]
+    },
+    {
+      "name": "tino: investigate a log (report + checks)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"file_name\": \"Hadoop_2k.log\"\n}" },
+        "url": "{{baseUrl}}/api/v1/tino/investigate"
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('has checks', () => pm.expect(pm.response.json()).to.have.property('checks_passed'));"
+      ] } }]
+    },
+    {
       "name": "Unknown workflow (404)",
       "request": {
         "method": "POST",

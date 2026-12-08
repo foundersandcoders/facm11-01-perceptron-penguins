@@ -31,6 +31,7 @@ Incident-Trawlers/
       workflows.py          #   GET  /api/v1/workflows
       runs.py               #   POST /api/v1/workflows/{name}/runs
       zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
+      tino_logs.py          #   /api/v1/tino: GET ui (the log investigator page), GET/POST logs (list, upload), POST learn-format, POST investigate (report + checks + evidence)
     core/
       config.py             #   Settings from env vars (set by run.sh from 1Password)
       logging.py            #   terminal logger ("trawlers")
@@ -45,6 +46,7 @@ Incident-Trawlers/
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
+      tino_logs.py          #   API types for /tino: LogInfo, UploadLogRequest, LogFileRequest, InvestigateResponse, LearnFormatResponse
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus), TinoLogState
     services/
       llm.py                #   make_model(tools)
@@ -62,6 +64,7 @@ Incident-Trawlers/
       report_checks.py      #   checks a tino_log_investigator report against its run's tool results (sections, real ids, no invented numbers)
       knowledge.py          #   keyword retrieval over knowledge/*.md for search_knowledge
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
+    static/                 #   tino_logs.html: the log investigator page (prototype; plain HTML + JS, no build, every log-derived text escaped)
     workflows/              #   default.py, zim_incident.py, zim_insights.py, tino_log_investigator.py, tino_log_format.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
   tests/                    # conftest.py keeps every test off real services and keys; zim/ = ZIM unit + integration tests
@@ -219,6 +222,14 @@ log("Found 3 matching users")                  # debug | info | warning | error
 2. `propose_log_format` checks the proposal against **every line of the file** in plain Python (`verify_format`): it must compile, have the right groups, match ≥ 90% of lines, every level must be a real level (aliases like `notice`, `warning` allowed), timestamps must parse and mostly go forward.
 3. Rejected: Claude gets the problems and examples of lines that didn't match. The tool counts earlier attempts from the run's state (`InjectedState`) and refuses after 3, so Python, not the prompt, decides when to stop.
 4. Passed: saved to `LOG_FORMATS_DIR/<name>.json`. `analyze_log` then picks the format matching most of a file's first 50 lines (at least half); with none, it says to run `tino_log_format`.
+
+## Log investigator page (prototype)
+
+`GET /api/v1/tino/ui` serves `app/static/tino_logs.html`: pick or upload a log, learn its format if it's unknown, investigate it, and see the report next to what `report_checks` found and the evidence table. Its routes are in their own router (`app/api/v1/tino_logs.py`), like `zim_incident`'s find-user, so the shared run response is unchanged.
+
+- **Uploads** arrive as JSON text (the page reads the file in the browser, so no multipart dependency) and `save_log` writes them only directly into `LOG_DIR`: safe names only, no NUL bytes, at most 5 MB, never overwriting.
+- **Rendering:** reports quote log lines, which anyone could have written, so the page escapes everything before a small Markdown pass, and tables use `textContent`. No external scripts.
+- **Runs block** (about 20-30 s); the page shows a timer. Like the rest of the API there is no login: localhost only.
 
 ## Evals
 

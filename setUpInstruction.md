@@ -285,6 +285,8 @@ To read a log in another format: put it in `logs/`, then `POST /api/v1/workflows
 for f in Zookeeper HDFS Apache OpenSSH; do curl -L -o logs/${f}_2k.log https://raw.githubusercontent.com/logpai/loghub/master/$f/${f}_2k.log; done
 ```
 
+**Log investigator page (prototype):** with the API running, open <http://localhost:8000/api/v1/tino/ui>. Pick a log from `logs/` or upload one (it's saved into `logs/`), press **Learn its format first** if its format is unknown, then **Investigate**. Each button is one real Claude run (about 20-30 s).
+
 To run the evals (each case is a real Claude run, so it costs tokens; add `--langsmith` to record a LangSmith experiment, which needs §3):
 
 ```bash

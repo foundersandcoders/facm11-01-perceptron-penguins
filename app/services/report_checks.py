@@ -1,6 +1,8 @@
 # Deterministic checks on a tino_log_investigator report against the tool results of the same run, so "no invented numbers" is measured, not just asked for.
 import re
 
+from langchain_core.messages import BaseMessage, ToolMessage
+
 SECTIONS = ["Summary", "Observations", "Possible root causes", "Unknowns", "Recommended checks"]
 NO_INCIDENT = "no incident found"  # the phrase the prompt asks for when the log shows nothing wrong
 MIN_CHECKED_NUMBER = 10  # smaller numbers are mostly prose ("3 checks", "step 2"), so they aren't checked
@@ -52,3 +54,8 @@ def check_report(answer: str, tool_outputs: list[str]) -> list[str]:
         problems.append("Possible root causes cite no evidence id (E1, S1...)")
 
     return problems
+
+
+def tool_outputs(messages: list[BaseMessage]) -> list[str]:
+    """The text every tool returned in a run, which is what a report is checked against."""
+    return [m.content if isinstance(m.content, str) else str(m.content) for m in messages if isinstance(m, ToolMessage)]
