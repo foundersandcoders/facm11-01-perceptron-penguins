@@ -104,6 +104,14 @@ def test_prefixes_load_only_matching_fields(run):
     assert json.loads(several.stdout)["env"] == ["STRIPE_ACCOUNTS", "STRIPE_API_KEY_APP_WEB"]
 
 
+def test_vault_and_item_default_from_env_example_and_dotenv_overrides(run, tmp_path):
+    (tmp_path / "launch" / ".env.example").write_text("OP_VAULT=Test\nOP_ITEM=Default-Item\n")
+    (tmp_path / "launch" / ".env").write_text("OP_ITEM='Trawlers'\n")  # overrides the item; the vault stays the default
+    done = run(OP_VAULT="", OP_ITEM="")  # unset in the shell, so the files decide
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout)["env"]
+
+
 def test_values_never_reach_stderr(run):
     assert "sk-ant-made-up" not in run().stderr  # it lists the names it loaded, not the values
 

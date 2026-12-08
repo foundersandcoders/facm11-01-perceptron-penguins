@@ -8,6 +8,7 @@ from app.core.config import Settings
 
 EXAMPLE = Path(__file__).resolve().parents[1] / ".env.example"
 INTERNAL = {"APP_NAME", "API_V1_PREFIX"}  # fixed by the code, not something anyone sets
+LAUNCHER = {"OP_ACCOUNT", "OP_VAULT", "OP_ITEM", "OP_TEST_ITEM"}  # read by run.sh / test.sh, not the app
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +30,7 @@ def test_env_example_lists_every_setting():
 
 def test_env_example_has_no_unknown_settings():
     fields = {name.upper() for name in Settings.model_fields}
-    assert _example_names() - fields == set(), "these aren't fields on Settings: rename or remove them"
+    assert _example_names() - fields - LAUNCHER == set(), "these aren't fields on Settings: rename or remove them"
 
 
 def test_a_copied_env_example_loads():

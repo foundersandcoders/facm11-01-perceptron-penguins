@@ -4,10 +4,9 @@
 #   ./test.sh            every offline test: the harness (tests/) + every tool's unit tests (tests/zim/unit/)
 #   ./test.sh -k charge  only tests whose name matches "charge" (any extra args go to pytest)
 #
-# Fake names/emails/addresses live in the 1Password item "Incident-Trawlers-TestData" (Employee vault), not in the repo.
+# Fake names/emails/addresses live in the 1Password item OP_TEST_ITEM (default in .env.example, override in .env), not in the repo.
 # It is loaded through ./run.sh with OP_FIELD_PREFIX=TEST_PII_, so only TEST_PII_* fields reach the tests, even if
 # someone adds other fields to that item. Real keys from your shell are unset first (see below).
-# Point OP_TEST_ITEM / OP_VAULT at your own copy of the item to use other values.
 set -uo pipefail
 cd "$(dirname "$0")"
 
@@ -20,7 +19,7 @@ SUITE="tests"  # harness tests + tests/zim/unit; integration tests only run thro
 for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI|KIBANA)_[A-Z0-9_]*' || true); do unset "$var"; done
 
 echo "Running $SUITE ..."
-OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run --group semantic pytest "$SUITE" --ignore=tests/zim/integration -v --tb=short "$@"
+OP_USE_TEST_ITEM=1 OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run --group semantic pytest "$SUITE" --ignore=tests/zim/integration -v --tb=short "$@"
 status=$?
 
 echo

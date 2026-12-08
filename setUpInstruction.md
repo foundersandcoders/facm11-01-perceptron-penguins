@@ -32,7 +32,12 @@ uv run uvicorn app.main:app --reload
 Keep the settings as fields on a 1Password item, and `./run.sh` loads them at launch into the app's process only. Nothing is written to disk, and `op run` masks the values if anything prints them.
 
 1. Install the CLI: `brew install 1password-cli jq`, then 1Password app → Settings → Developer → "Integrate with 1Password CLI".
-2. Create an item (e.g. type *API Credential*). `./run.sh` looks for **`Incident-Trawlers`** in vault **`Employee`** unless you set `OP_VAULT=<vault> OP_ITEM=<item>`.
+2. Create an item (e.g. type *API Credential*). `./run.sh` looks for **`Incident-Trawlers`** in vault **`Employee`**: the team defaults in `.env.example`. To use another item, set it in your gitignored `.env` (names only, no secrets; a value exported in your shell wins over both):
+   ```bash
+   OP_VAULT=<your vault>
+   OP_ITEM=<your item>
+   # OP_ACCOUNT=<account>.1password.com   only if you're signed in to several 1Password accounts
+   ```
 3. Add one field per setting. **The field label is the env var name** (e.g. `ANTHROPIC_API_KEY`), and its value is the setting.
 4. Run anything through `./run.sh` (Touch ID prompt):
    ```bash
@@ -332,7 +337,7 @@ uv run pytest -k cognito      # only tests matching "cognito"
 - **Offline.** Fake Stripe, boto3 and Kibana clients, so no keys, AWS login or network are needed. Any real `STRIPE_*`/`AWS_*`/`KIBANA_*` variables are unset first.
 - **Test personal data is made up.** `tests/pii.py` defaults to placeholders on reserved domains and numbers (nobody real).
   - To test other values, set the six `TEST_PII_*` variables: `EMAIL`, `NAME`, `PHONE`, `ADDRESS`, `CARD_LAST4` and `URL_TOKEN`.
-  - `./test.sh` loads them from the 1Password item `Incident-Trawlers-TestData` (Employee vault; `OP_VAULT=<vault> OP_TEST_ITEM=<item>` for your own). Never put real customer data there.
+  - `./test.sh` loads them from the 1Password item `OP_TEST_ITEM` (default `Incident-Trawlers-TestData` in vault `OP_VAULT`; override either in `.env`). Never put real customer data there.
 - **Tests that need the `semantic` group** (embedding search) skip without it; `uv sync --group semantic` or `./test.sh` runs them.
 - **Layout:** one folder per tool, one `test_<operation>.py` per function, fakes in each folder's `conftest.py`.
   - `tests/zim/unit/stripe_lookup_customer/`
@@ -394,7 +399,7 @@ cd sample_project && uv run pytest               # fails on purpose: calculator.
 
 | Symptom                            | Fix                                                              |
 | ---------------------------------- | ---------------------------------------------------------------- |
-| `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` |
+| `Can't read 1Password item ...`    | Unlock 1Password, enable CLI integration, check `OP_VAULT`/`OP_ITEM` (and `OP_ACCOUNT`) in `.env` |
 | Settings empty / 401 on every run  | No `.env` (copy `.env.example`), or with 1Password: started with `uv run uvicorn` instead of `./run.sh` |
 | `Error: Stripe not configured`     | Add `STRIPE_ACCOUNTS` + `STRIPE_API_KEY_<NAME>` to `.env` or the 1Password item, restart |
 | `Error: Kibana isn't configured`   | Add `KIBANA_URL` + `KIBANA_API_KEY` to `.env` or the 1Password item, restart |
