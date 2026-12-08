@@ -4,6 +4,7 @@ import socket
 
 import pytest
 
+from app.core import config
 from app.core.config import settings
 from tests.guard import blocked
 
@@ -24,9 +25,9 @@ def no_real_services(request, monkeypatch):
     for name in list(os.environ):
         if name.startswith(SECRET_PREFIXES) or name.endswith(SECRET_SUFFIXES):
             monkeypatch.delenv(name)
-    for field in type(settings).model_fields:  # settings already read .env at import
-        if field.endswith(("_key", "_secret", "_token", "_password")):
-            monkeypatch.setattr(settings, field, "")
+    monkeypatch.setattr(config, "ENV_FILE", os.devnull)  # keys read from .env at call time (Stripe's) see nothing
+    for name, field in type(settings).model_fields.items():  # settings already read .env and the environment at import
+        monkeypatch.setattr(settings, name, field.get_default(call_default_factory=True))  # defaults: keys blank
     monkeypatch.setattr(settings, "langsmith_tracing", False)
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")

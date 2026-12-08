@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the tool unit tests and says clearly whether they passed. Offline (fake Stripe/AWS clients, no keys); test personal data comes from 1Password.
+# Opt-in: runs the offline tests with your own TEST_PII_* test data from 1Password. Without 1Password, `uv run pytest` runs the same tests on made-up data.
 #
 #   ./test.sh            every offline test: the harness (tests/) + every tool's unit tests (tests/zim/unit/)
 #   ./test.sh -k charge  only tests whose name matches "charge" (any extra args go to pytest)
@@ -20,7 +20,7 @@ SUITE="tests"  # harness tests + tests/zim/unit; integration tests only run thro
 for var in $(env | grep -oE '^(STRIPE|AWS|ANTHROPIC|LANGSMITH|LANGCHAIN|COGNITO|OPENAI|KIBANA)_[A-Z0-9_]*' || true); do unset "$var"; done
 
 echo "Running $SUITE ..."
-OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run pytest "$SUITE" --ignore=tests/zim/integration -v --tb=short "$@"
+OP_ITEM="${OP_TEST_ITEM:-Incident-Trawlers-TestData}" OP_FIELD_PREFIX=TEST_PII_ SKIP_AWS_LOGIN=1 ./run.sh -- uv run --group semantic pytest "$SUITE" --ignore=tests/zim/integration -v --tb=short "$@"
 status=$?
 
 echo

@@ -19,14 +19,14 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]  # for tests/ (./test.sh) and sample_project's tests
-semantic = ["sentence-transformers>=3"]  # embeddings for mixpanel_event_lookup (pulls torch; left out of the Docker image)
-
-[tool.uv]
-default-groups = ["dev", "semantic"]  # ./run.sh and ./test.sh get both
+# Opt-in: embeddings for mixpanel_event_lookup / db_schema_lookup (pulls torch, ~1 GB). `uv sync --group semantic`;
+# ./run.sh, ./test.sh and ./integration_test.sh add it themselves. Left out of the Docker image.
+semantic = ["sentence-transformers>=3"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]  # so tests import app.* from the repo root
 testpaths = ["tests"]  # sample_project's tests run from its own folder
+addopts = "--ignore=tests/zim/integration"  # real services: only ./integration_test.sh runs them (it names the folder)
 markers = [
     "live: calls the real Claude API; skips the no-real-services guard",
     "integration: real read-only calls to Cognito/Stripe/Kibana/Mixpanel; only ./integration_test.sh runs them (tests/zim/integration/)",

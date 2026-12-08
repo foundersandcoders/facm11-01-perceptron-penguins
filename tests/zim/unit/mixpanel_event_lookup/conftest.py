@@ -4,8 +4,9 @@ import json
 import re
 import zlib
 
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy", reason="needs the opt-in semantic group: uv sync --group semantic")
 
 from app.services import mixpanel_semantic as ms
 

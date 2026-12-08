@@ -1,10 +1,13 @@
-# One service: the API. Settings are passed through from ./run.sh docker (1Password); traces land in ./tracelogs on the host.
+# One service: the API. Settings come from .env, or from the shell (./run.sh docker loads 1Password); traces land in ./tracelogs on the host.
 services:
   api:
     build: .
     ports:
       - "127.0.0.1:8000:8000"  # this machine only: the API has no login, so never publish it to the network
-    environment:  # names only: values come from the shell that ./run.sh docker sets up from 1Password
+    env_file:  # plain setup: your .env (skipped if missing)
+      - path: .env
+        required: false
+    environment:  # names only, passed from the shell when set (./run.sh docker fills them from 1Password); they win over .env
       - ANTHROPIC_API_KEY
       - DEFAULT_MODEL
       - RECURSION_LIMIT

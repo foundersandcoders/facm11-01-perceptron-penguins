@@ -19,7 +19,7 @@ def _console_url(region: str, pool_id: str) -> str:
 def user_counts() -> dict:
     pools = {p: i for p, i in settings.cognito_pools.items() if not p.endswith(SKIP_SUFFIXES)}
     if not pools:
-        raise ValueError("Cognito not configured (ZIM staff only: COGNITO_POOLS comes from 1Password via ./run.sh)")
+        raise ValueError("Cognito not configured (ZIM staff only: set COGNITO_POOLS in .env or 1Password)")
     session = boto3.Session(profile_name=settings.aws_profile or None)
     conf = Confidence()
     apps, not_counted, last_error = [], [], None

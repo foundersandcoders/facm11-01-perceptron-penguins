@@ -596,7 +596,6 @@ wheels = [
 name = "incident-trawlers"
 version = "0.1.0"
 source = { virtual = "." }
-default-groups = ["dev", "semantic"]
 dependencies = [
     { name = "boto3" },
     { name = "fastapi" },

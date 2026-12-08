@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs Incident-Trawlers with every setting loaded from 1Password at launch, so no .env with values ever sits in the project.
+# Opt-in launcher: runs Incident-Trawlers with every setting loaded from 1Password at launch, so no key sits on disk.
+# Without 1Password, use .env instead: cp .env.example .env, then uv run uvicorn app.main:app --reload.
 #
 #   ./run.sh                 API on :8000 with --reload
 #   ./run.sh docker          same API in Docker
@@ -16,11 +17,11 @@ OP_VAULT="${OP_VAULT:-Employee}"
 OP_ITEM="${OP_ITEM:-Incident-Trawlers}"
 OP_FIELD_PREFIX="${OP_FIELD_PREFIX:-}"
 
-command -v op >/dev/null || { echo "1Password CLI not found: brew install 1password-cli" >&2; exit 1; }
+command -v op >/dev/null || { echo "1Password CLI not found: brew install 1password-cli (or skip run.sh and use .env: see setUpInstruction.md §2)" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found: brew install jq" >&2; exit 1; }
 
 case "${1:-}" in
-  "")     cmd=(uv run uvicorn app.main:app --reload) ;;
+  "")     cmd=(uv run --group semantic uvicorn app.main:app --reload) ;;
   docker) cmd=(docker compose up --build) ;;
   --)     shift; [ $# -gt 0 ] || { echo "Usage: ./run.sh -- <command>" >&2; exit 1; }; cmd=("$@") ;;
   *)      echo "Usage: ./run.sh [docker | -- <command>]" >&2; exit 1 ;;
@@ -30,6 +31,7 @@ esac
 if ! item=$(op item get "$OP_ITEM" --vault "$OP_VAULT" --format json 2>/dev/null); then
   echo "Can't read 1Password item '$OP_ITEM' in vault '$OP_VAULT'." >&2
   echo "Sign in to 1Password (live data is ZIM staff only), or set OP_VAULT / OP_ITEM to your own item." >&2
+  echo "No 1Password? Use .env instead: cp .env.example .env, then uv run uvicorn app.main:app --reload" >&2
   exit 1
 fi
 

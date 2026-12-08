@@ -122,7 +122,7 @@ def _conninfo() -> dict:
     host = (settings.zim_db_host or "").strip()
     if host not in LOCAL_HOSTS:
         raise ZimDbNotConfiguredError(f"ZIM_DB_HOST must be this machine ({', '.join(LOCAL_HOSTS)}), not {host!r}")
-    local = rules().get("connection") or {}  # this machine's container: from data/zim-config.json unless 1Password sets it
+    local = rules().get("connection") or {}  # this machine's container: from data/zim-config.json unless a ZIM_DB_* setting overrides it
     info = {"host": host, "port": settings.zim_db_port or local.get("port") or 5432,
             "dbname": settings.zim_db_name or local.get("dbname"), "user": settings.zim_db_user or local.get("user"),
             "connect_timeout": 5, "application_name": "incident-trawlers"}
@@ -139,7 +139,7 @@ def _connect():
     except psycopg.OperationalError as e:
         text = str(e)
         if "password" in text:
-            raise ZimDbNotConfiguredError("the local DB needs a password: add ZIM_DB_PASSWORD to the 1Password item "
+            raise ZimDbNotConfiguredError("the local DB needs a password: add ZIM_DB_PASSWORD to your settings (.env or 1Password) "
                                           "and restart ./run.sh") from None
         if "refused" in text or "timeout" in text:
             raise ZimDbNotConfiguredError(f"the local DB isn't running on {settings.zim_db_host}:{settings.zim_db_port}: "

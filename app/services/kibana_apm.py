@@ -50,7 +50,7 @@ QUERY_RE = re.compile(r"(https?://[^\s?#\"']+|/[^\s?#\"']*)[?#][^\s\"']*")  # qu
 
 
 class KibanaNotConfiguredError(Exception):
-    """KIBANA_URL / KIBANA_API_KEY missing: live APM data is for ZIM staff only (the key lives in 1Password)."""
+    """KIBANA_URL / KIBANA_API_KEY missing: live APM data is for ZIM staff only (the key lives in .env or 1Password, never the repo)."""
 
 
 class KibanaError(Exception):
@@ -78,7 +78,7 @@ def check_configured() -> None:
     if not settings.kibana_url or not (settings.kibana_api_key or has_login):
         raise KibanaNotConfiguredError(
             "Kibana isn't configured (KIBANA_URL + KIBANA_API_KEY or KIBANA_BASIC_USER/PASSWORD). APM data is for ZIM "
-            "staff only: add the fields to your 1Password item and start with ./run.sh.")
+            "staff only: add the fields to your .env (or your 1Password item, then start with ./run.sh).")
 
 
 def _auth() -> tuple[dict, tuple[str, str] | None]:
@@ -161,7 +161,7 @@ def _http_get(path: str, params: dict) -> dict:
     response = httpx.get(settings.kibana_url.rstrip("/") + path, params=params, headers=headers, auth=basic,
                          timeout=TIMEOUT)
     if response.status_code == 401:
-        raise KibanaError("Kibana login refused (401): check KIBANA_BASIC_USER/PASSWORD or KIBANA_API_KEY in 1Password")
+        raise KibanaError("Kibana login refused (401): check KIBANA_BASIC_USER/PASSWORD or KIBANA_API_KEY in .env or 1Password")
     if response.status_code == 403:
         raise KibanaError("missing APM read permission (403): the key needs feature_apm.read and read on the apm indices")
     if response.status_code in (400, 404):

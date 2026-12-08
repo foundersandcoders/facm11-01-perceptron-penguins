@@ -60,7 +60,7 @@ _sent: dict[int, deque[float]] = {}  # project id -> send times in the last hour
 
 
 class MixpanelNotConfiguredError(Exception):
-    """Service account or projects missing: Mixpanel data is for ZIM staff only (the secret lives in 1Password)."""
+    """Service account or projects missing: Mixpanel data is for ZIM staff only (the secret lives in .env or 1Password, never the repo)."""
 
 
 class MixpanelError(Exception):
@@ -70,9 +70,9 @@ class MixpanelError(Exception):
 def check_configured() -> None:
     if not (settings.mixpanel_service_account_username and settings.mixpanel_service_account_secret):
         raise MixpanelNotConfiguredError(
-            "Mixpanel isn't configured: set MIXPANEL_SERVICE_ACCOUNT_USERNAME/SECRET in 1Password (ZIM staff only)")
+            "Mixpanel isn't configured: set MIXPANEL_SERVICE_ACCOUNT_USERNAME/SECRET in .env or 1Password (ZIM staff only)")
     if not settings.mixpanel_projects:
-        raise MixpanelNotConfiguredError("Mixpanel isn't configured: set MIXPANEL_PROJECTS in 1Password")
+        raise MixpanelNotConfiguredError("Mixpanel isn't configured: set MIXPANEL_PROJECTS in .env or 1Password")
 
 
 def project_names() -> list[str]:
@@ -191,7 +191,7 @@ def _http(method: str, path: str, params: dict):
     url = settings.mixpanel_api_host.rstrip("/") + path
     response = httpx.request(method, url, params=params, auth=_auth(), timeout=TIMEOUT)
     if response.status_code == 401:
-        raise MixpanelError("Mixpanel login refused (401): check MIXPANEL_SERVICE_ACCOUNT_USERNAME/SECRET in 1Password "
+        raise MixpanelError("Mixpanel login refused (401): check MIXPANEL_SERVICE_ACCOUNT_USERNAME/SECRET in .env or 1Password "
                             "(the service account may have expired)")
     if response.status_code == 403:
         why = mask_text(_error_text(response)) or "the service account has no access to this project or call"

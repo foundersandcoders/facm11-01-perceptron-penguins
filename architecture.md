@@ -7,8 +7,9 @@ Folder layout follows [fastapi-langgraph-agent-production-ready-template](https:
 ## To run the app
 
 ```shell
-./run.sh                # settings from 1Password, then uvicorn --reload; docs at localhost:8000/docs
-./run.sh docker         # same API in a container, traces in ./tracelogs
+uv run uvicorn app.main:app --reload   # settings from .env; docs at localhost:8000/docs
+docker compose up --build              # same API in a container, traces in ./tracelogs
+./run.sh  /  ./run.sh docker           # the same two, with settings from 1Password (opt-in)
 ```
 
 Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_intel` prompts use paths relative to it.
@@ -18,11 +19,12 @@ Run from the repo root: imports are absolute, and the `default` and `rakesh_doc_
 ```
 Incident-Trawlers/
   pyproject.toml · uv.lock · .python-version   # uv project, Python version
-  run.sh                    # loads every setting from 1Password (op run) and starts the API / Docker / any command
+  .env.example              # every setting; copy to .env (gitignored)
+  run.sh                    # opt-in: loads every setting from 1Password (op run) and starts the API / Docker / any command
   Dockerfile · docker-compose.yml · .dockerignore   # one `api` service; ./tracelogs mounted, ./doc_intel_inbox mounted read-only
   README.md · CLAUDE.md · architecture.md · setUpInstruction.md   # overview, agent rules, this file, setup guide
   postman/                  # shareable request collection for every route
-  test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
+  test.sh · tests/zim/unit/     # uv run pytest: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; made-up PII from tests/pii.py). ./test.sh: the same with TEST_PII_* from 1Password
   integration_test.sh · tests/zim/integration/  # ./integration_test.sh: one real-service issue test per tool + 7 cross-tool prod scenarios (read-only); report in tests/output/ (gitignored)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
@@ -32,7 +34,7 @@ Incident-Trawlers/
       runs.py               #   POST /api/v1/workflows/{name}/runs
       zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
     core/
-      config.py             #   Settings from env vars (set by run.sh from 1Password)
+      config.py             #   Settings from env vars or .env (run.sh can fill them from 1Password)
       logging.py            #   terminal logger ("trawlers")
       monitoring.py         #   LangSmith on/off + one project per workflow
       langgraph/            #   the engine, shared by every workflow
@@ -135,7 +137,10 @@ api/v1/runs.py ──WORKFLOWS[name] (404 if missing)──▶ workflows/<name>.
 
 ## Secrets
 
-**No settings live in the project.** The repo is shared with course teammates, so `run.sh` reads the fields of a 1Password item (default `Employee/Incident-Trawlers`; field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. Teammates who read the code or the repo find only names. `OP_VAULT`/`OP_ITEM` point at another item, e.g. one with test-mode keys. Docker gets the values through `environment:` pass-through names.
+**No settings live in git.** The repo is shared with course teammates. `Settings` reads environment variables, then the gitignored `.env`; the app doesn't know or care how they were filled.
+- **Default: `.env`**, copied from `.env.example`. Docker reads it through `env_file:`.
+- **Opt-in: 1Password.** `run.sh` reads the fields of a 1Password item (default `Employee/Incident-Trawlers`; field label = env var name) and starts the command under `op run`. Values exist only in that process's environment, and `op run` masks them in output. `OP_VAULT`/`OP_ITEM` point at another item. Docker gets them through the `environment:` pass-through names, which win over `.env`.
+- Nothing shared may need 1Password: `uv run pytest` and the API run on a fresh clone with just a `.env`.
 - **The API has no login**, so Docker publishes it on `127.0.0.1:8000` only (inside the container uvicorn binds `0.0.0.0` for the port mapping).
 - `doc_intel_inbox/` only exists in Docker through the compose mount (the Dockerfile copies only `app` and `sample_project`).
 
@@ -184,7 +189,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 ## LangSmith (monitoring)
 
-**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` in the 1Password item and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
+**Set `LANGSMITH_TRACING=true` + `LANGSMITH_API_KEY` (in `.env` or the 1Password item) and every run also goes to LangSmith** (`LANGSMITH_ENDPOINT`, default EU: `eu.api.smith.langchain.com`). Off by default; the local trace files work either way.
 
 - **One project per workflow:** `<LANGSMITH_PROJECT>-<workflow>`, e.g. `incident-trawlers-default`. Each gets its own run list and Monitor charts (latency, tokens, errors).
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
@@ -199,7 +204,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | A state    | Class extending `AgentState` in `app/schemas/graph.py`; give extra fields starting values in the workflow's `initial_state` |
 | A workflow | `app/workflows/<name>.py` with `WORKFLOW = Workflow(...)`, add to `WORKFLOWS`                              |
 | A route    | Router in `app/api/v1/<name>.py`, include it in `app/api/v1/api.py`; update the Postman collection         |
-| A setting  | Field on `Settings` in `app/core/config.py` + field on the 1Password item; note it in `setUpInstruction.md` |
+| A setting  | Field on `Settings` in `app/core/config.py` + line in `.env.example`; note it in `setUpInstruction.md` |
 
 ## rakesh_doc_intel: a workflow with its own tools
 
