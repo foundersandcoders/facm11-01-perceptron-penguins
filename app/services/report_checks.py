@@ -15,6 +15,11 @@ def numbers(text: str) -> set[int]:
     return {int(n.replace(",", "")) for n in NUMBER.findall(text)}
 
 
+def allowed_numbers(evidence: str) -> set[int]:
+    """Every number in the tool results, read both ways: "09:03:50,123" is a timestamp (50 and 123), and "1,040" a count."""
+    return numbers(evidence) | {int(n) for n in re.findall(r"\d+", evidence)}
+
+
 def sections(answer: str) -> dict[str, str]:
     """The text under each '## ' heading, keyed by heading (without any '(…)' hint after it)."""
     found = {}
@@ -37,7 +42,7 @@ def check_report(answer: str, tool_outputs: list[str]) -> list[str]:
     if unknown_ids := sorted(set(EVIDENCE_ID.findall(answer)) - known_ids):
         problems.append(f"Cites evidence ids no tool returned: {unknown_ids}")
 
-    allowed = numbers(evidence)
+    allowed = allowed_numbers(evidence)
     if invented := sorted(n for n in numbers(answer) - allowed if n >= MIN_CHECKED_NUMBER):
         problems.append(f"Numbers that appear in no tool result: {invented[:10]}")
 

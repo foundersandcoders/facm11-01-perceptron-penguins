@@ -42,3 +42,11 @@ def test_root_causes_must_cite_an_id():
 def test_no_incident_needs_no_citation():
     answer = report(causes="None", summary="No incident found: only INFO lines.")
     assert check_report(answer, [TOOL_OUTPUT]) == []
+
+
+def test_seconds_from_a_timestamp_with_milliseconds_are_not_invented():
+    answer = report(causes="RM unreachable: E1, first at 18:06:01 on 2015-10-18.")
+    assert check_report(answer, ['{"id": "E1", "first_seen": "2015-10-18 18:06:01,000", "last_seen": "18:09:50,723"}',
+                                 TOOL_OUTPUT]) == []
+    answer = report(causes="RM unreachable: E1, last at 18:09:50.")
+    assert "[50]" not in str(check_report(answer, ['{"id": "E1", "last_seen": "2015-10-18 18:09:50,723"}', TOOL_OUTPUT]))
