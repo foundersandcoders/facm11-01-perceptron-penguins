@@ -165,6 +165,20 @@
       ] } }]
     },
     {
+      "name": "Run tino_log_format",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/v1/workflows/tino_log_format/runs",
+        "description": "Learns the format of logs/Zookeeper_2k.log (download it first, see setUpInstruction.md). Claude proposes a regex; Python verifies it against every line and saves it to log_formats/ only if it passes."
+      },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('learned or escalated', () => pm.expect(pm.response.json().answer).to.match(/LEARNED|ESCALATED/));"
+      ] } }]
+    },
+    {
       "name": "Unknown workflow (404)",
       "request": {
         "method": "POST",

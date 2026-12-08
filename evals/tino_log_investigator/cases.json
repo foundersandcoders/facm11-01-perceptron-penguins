@@ -1,0 +1,14 @@
+[
+  {"case": "rm_unreachable", "log_file": "cluster_01.log", "split": "dev", "incident": true,
+   "cause_keywords": ["ResourceManager", "RM"]},
+  {"case": "disk_full", "log_file": "cluster_02.log", "split": "dev", "incident": true,
+   "cause_keywords": ["disk", "space"]},
+  {"case": "jvm_pause", "log_file": "cluster_03.log", "split": "dev", "incident": true,
+   "cause_keywords": ["GC", "garbage", "JVM pause", "pause"]},
+  {"case": "healthy", "log_file": "cluster_04.log", "split": "dev", "incident": false,
+   "cause_keywords": []},
+  {"case": "namenode_safemode", "log_file": "cluster_05.log", "split": "holdout", "incident": true,
+   "cause_keywords": ["safe mode", "safemode"]},
+  {"case": "kerberos_expired", "log_file": "cluster_06.log", "split": "holdout", "incident": true,
+   "cause_keywords": ["Kerberos", "tgt", "ticket", "credentials"]}
+]

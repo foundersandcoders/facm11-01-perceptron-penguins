@@ -1,0 +1,160 @@
+2026-03-02 09:00:01,126 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:03,377 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:05,364 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:05,656 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:06,199 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:08,200 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:09,289 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:11,596 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:14,026 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:14,159 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:15,910 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:16,735 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:17,468 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:18,116 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:20,018 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:20,639 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:20,740 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:21,702 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:22,463 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:23,827 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:26,115 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:26,939 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:28,588 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:28,756 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:30,535 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:31,211 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:31,557 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:32,871 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:35,351 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:36,815 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:38,164 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:39,497 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:40,870 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:42,921 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:43,722 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:44,851 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:46,395 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:46,549 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:48,344 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:49,965 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:50,082 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:50,353 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:51,174 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:52,058 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:53,145 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:54,635 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:56,168 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:57,275 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:57,797 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:59,381 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:59,611 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:00,064 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:01,539 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:03,104 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:04,576 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:06,888 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:08,247 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:09,581 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:09,981 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:11,327 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:12,068 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:12,479 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:14,744 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:14,954 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:16,442 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:18,388 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:19,064 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:19,278 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:20,726 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:21,340 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:21,963 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:22,479 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:24,338 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:25,029 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:26,831 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:27,489 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:28,262 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:30,199 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:31,580 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:32,782 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:34,787 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:35,467 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:37,091 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:37,905 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:39,371 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:39,816 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:41,011 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:43,336 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:44,895 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:46,431 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:46,651 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:01:47,983 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:50,353 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:52,422 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:01:53,586 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:55,058 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:57,516 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:01:57,643 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:59,963 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:01,377 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:02,578 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:03,841 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:05,381 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:06,885 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:08,380 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:09,893 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:10,679 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:12,251 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:14,453 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:15,114 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:15,874 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:17,436 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:19,470 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:19,872 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:20,655 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:23,114 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:24,917 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:27,262 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:28,450 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:29,331 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:31,813 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:33,699 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:34,519 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:35,338 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:35,589 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:36,595 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:36,896 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:37,522 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:38,901 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:40,957 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:41,829 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:42,055 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:44,040 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:45,558 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:45,932 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:46,849 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:47,903 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:47,985 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:49,725 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:50,945 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:51,496 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:53,107 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:02:53,334 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:54,648 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:55,937 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:02:58,250 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:59,720 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:01,000 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:03:02,520 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:04,316 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:06,705 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:03:08,990 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:10,984 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:11,706 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed
+2026-03-02 09:03:13,353 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:15,386 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:16,010 ERROR [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.security.UserGroupInformation: PriviledgedActionException as:etl (auth:KERBEROS) cause:javax.security.sasl.SaslException: GSS initiate failed [Caused by GSSException: No valid credentials provided (Mechanism level: Failed to find any Kerberos tgt)]
+2026-03-02 09:03:16,462 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:16,545 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:17,067 WARN [IPC Client (1874223) connection to nn-01.cluster.local/10.20.0.2:8020] org.apache.hadoop.ipc.Client: Exception encountered while connecting to the server : javax.security.sasl.SaslException: GSS initiate failed

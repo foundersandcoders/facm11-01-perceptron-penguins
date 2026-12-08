@@ -14,7 +14,9 @@ from .mixpanel_tool import (
     mixpanel_top_inviters,
     mixpanel_user_activity,
 )
+from .propose_log_format import propose_log_format
 from .read_file import read_file
+from .read_log_sample import read_log_sample
 from .run_shell import run_shell
 from .search_knowledge import search_knowledge
 from .search_log import search_log

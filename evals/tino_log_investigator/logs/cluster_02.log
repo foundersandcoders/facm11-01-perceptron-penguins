@@ -1,0 +1,160 @@
+2026-03-02 09:00:00,630 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:00,968 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:01,530 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:03,451 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:05,085 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:05,549 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:07,627 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:09,303 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:09,391 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:10,561 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:11,059 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:11,264 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:11,448 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:11,565 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:12,532 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:12,730 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:13,718 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:15,828 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:16,862 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:17,887 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:19,849 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:20,017 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:22,376 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:23,217 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:23,792 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:25,923 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:28,082 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:29,404 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:31,890 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:34,039 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:36,531 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:38,578 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:40,313 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:41,101 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:43,428 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:43,862 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:46,024 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:46,774 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:48,464 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:50,549 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:52,551 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:53,894 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:56,342 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:57,119 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:59,256 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:59,386 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:01,676 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:02,706 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:04,890 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:07,336 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:09,296 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:11,620 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:11,723 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:13,902 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:16,106 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:17,027 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:17,336 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:18,909 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:21,259 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:23,406 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:25,472 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:01:27,013 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:28,510 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:30,795 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:01:33,087 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:34,523 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:34,717 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:01:35,737 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:38,072 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:38,892 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:01:39,347 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:40,472 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:40,840 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:01:41,260 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:43,195 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:44,426 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:01:45,528 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:46,056 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:46,892 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:01:48,382 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:48,746 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:49,479 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:01:50,604 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:51,372 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:52,658 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:01:54,600 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:56,713 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:57,260 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:01:57,436 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:59,099 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:00,903 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:01,753 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:02,278 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:04,447 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:05,383 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:07,231 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:08,234 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:08,387 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:09,066 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:09,802 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:11,707 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:13,534 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:14,517 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:16,712 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:17,706 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:17,911 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:19,608 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:21,003 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:21,323 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:22,626 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:23,574 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:24,908 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:25,277 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:26,628 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:27,356 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:29,140 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:30,253 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:30,367 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:32,743 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:35,242 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:37,657 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:39,624 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:41,788 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:43,416 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:44,316 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:44,801 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:47,229 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:49,082 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:49,957 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:50,464 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:52,141 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:54,285 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:54,435 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:02:55,847 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:57,574 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:57,728 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:02:58,450 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:59,872 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:00,505 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:03:01,973 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:02,925 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:03,399 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:03:05,032 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:06,520 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:08,584 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:03:10,845 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:11,192 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:11,618 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:03:12,242 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:13,004 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:13,956 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:03:15,133 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:17,285 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:18,872 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold
+2026-03-02 09:03:20,339 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:20,885 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:21,928 ERROR [DataXceiver for client DFSClient_NONMAPREDUCE_12 at /10.20.0.14:50010] org.apache.hadoop.hdfs.server.datanode.DataNode: dn-03.cluster.local:50010:DataXceiver error processing WRITE_BLOCK operation: java.io.IOException: No space left on device
+2026-03-02 09:03:24,010 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:26,465 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:26,972 WARN [DataNode: [[[DISK]file:/data/1/dfs/dn/]]] org.apache.hadoop.util.DiskChecker: Volume /data/1/dfs/dn has 0 bytes free, below the reserved threshold

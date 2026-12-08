@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     )
     log_dir: str = "logs"  # log files tino_log_investigator may read; its tools refuse paths outside it
     knowledge_dir: str = "knowledge"  # Markdown background notes for search_knowledge
+    log_formats_dir: str = "log_formats"  # log formats learned by tino_log_format (one JSON file each), read by the log tools
     log_level: str = "info"  # terminal logging: debug | info | warning | error
     langsmith_tracing: bool = False  # send every run to LangSmith
     langsmith_api_key: str = ""

@@ -1,0 +1,160 @@
+2026-03-02 09:00:01,054 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:03,363 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:04,958 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:06,979 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:07,327 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:07,460 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:09,461 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:11,797 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:12,662 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:14,957 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:16,988 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:17,684 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:18,385 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:20,062 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:20,404 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:20,659 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:20,866 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:22,882 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:24,549 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:26,246 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:28,147 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:29,724 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:29,950 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:32,057 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:33,193 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:34,506 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:36,663 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:39,094 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:41,361 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:43,110 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:44,141 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:44,338 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:45,086 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:47,385 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:49,796 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:50,740 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:51,913 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:52,502 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:54,556 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:54,998 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:55,350 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:56,047 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:56,209 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:58,038 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:58,605 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:58,869 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:01,350 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:03,686 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:05,836 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:06,063 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:06,172 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:06,694 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:08,967 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:09,855 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:11,129 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:12,287 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:12,540 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:13,905 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:14,551 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:16,174 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:18,384 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:20,754 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:22,910 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:24,756 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:26,069 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:27,206 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:28,527 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:29,995 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:31,775 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:33,144 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:34,766 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:37,259 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:37,585 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:39,574 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:41,098 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:42,320 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:42,490 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:42,818 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:44,410 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:46,359 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:47,749 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:49,319 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:50,679 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:51,840 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:53,464 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:53,654 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:54,272 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:56,400 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:57,583 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:59,005 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:00,867 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:01,364 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:02,762 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:03,761 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:04,534 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:05,993 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:08,401 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:09,589 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:10,164 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:12,413 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:13,783 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:14,614 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:16,087 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:17,581 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:18,192 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:19,467 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:20,657 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:22,155 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:23,424 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:25,831 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:26,056 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:26,774 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:26,873 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:29,042 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:31,411 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:31,623 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:33,828 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:36,135 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:37,146 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:39,637 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:40,208 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:40,472 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:42,650 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:44,490 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:44,772 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:46,822 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:47,605 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:48,913 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:49,074 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:51,353 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:51,651 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:52,196 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:52,789 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:55,084 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:55,415 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:56,399 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:56,979 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:57,547 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:58,607 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:59,213 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:01,289 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:03,008 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:04,199 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:05,379 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:07,618 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:09,430 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:11,446 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:11,533 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:12,132 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:12,722 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:13,082 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:13,297 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:15,488 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:17,575 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:18,298 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:18,671 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:20,331 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:22,813 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:24,370 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:25,232 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>

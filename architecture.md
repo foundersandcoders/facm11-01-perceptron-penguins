@@ -38,7 +38,7 @@ Incident-Trawlers/
       langgraph/            #   the engine, shared by every workflow
         graph.py            #     build_agent(state_schema, tools, model_name, tokenise) + _tokenising tool wrapper + should_continue
         workflow.py         #     Workflow dataclass + run(): system_prompt, opt-in PII tokenising
-        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, cognito_user_counts, stripe_lookup_customer, stripe_sales_summary, stripe_active_subscriptions; analyze_log, search_log, search_knowledge (tino_log_investigator)
+        tools/              #     one @tool per file: read_file, write_file, run_shell (TOOLS = these three), cognito_lookup_user, cognito_user_counts, stripe_lookup_customer, stripe_sales_summary, stripe_active_subscriptions; analyze_log, search_log, search_knowledge (tino_log_investigator); read_log_sample, propose_log_format (tino_log_format)
           apm_tool/         #       Kibana APM tools: apm_service_health, apm_errors, apm_error_detail, apm_endpoints (client: services/kibana_apm.py)
           db_tool/          #       db_query (any SQL on the local prod-testing copy, read-only role, always rolled back; services/zim_db.py), db_schema_lookup (catalogue: services/zim_db_semantic.py)
           mixpanel_tool/    #       Mixpanel tools: mixpanel_failures_overview, mixpanel_events, mixpanel_event_counts, mixpanel_user_activity (client: services/mixpanel.py); mixpanel_event_lookup, mixpanel_metric (catalogue: services/mixpanel_semantic.py), mixpanel_top_inviters, mixpanel_query (any read report)
@@ -57,10 +57,12 @@ Incident-Trawlers/
       local_config.py       #   data/zim-config.json (local only): ZIM schema rules and app names kept out of the public repo
       zim_db.py             #   local prod-testing Postgres: loopback only, read-only role, always rolled back, blocked secret columns (schema rules from data/zim-config.json, local only), every identifier tokenised (needs a PII vault), user_apps session tables
       zim_db_semantic.py    #   embeddings search over data/zim-db-semantic.json (table meanings + verified metric SQL); no DB calls
-      log_analysis.py       #   log parsing, stats and search for tino_log_investigator (plain Python, no LLM; LOG_DIR only)
+      log_analysis.py       #   log parsing, stats (evidence ids E1.., S1..) and search for tino_log_investigator (plain Python, no LLM; LOG_DIR only)
+      log_formats.py        #   log formats as data (regex + strptime format): built-in hadoop + learned ones in log_formats/; verify_format decides, not Claude
+      report_checks.py      #   checks a tino_log_investigator report against its run's tool results (sections, real ids, no invented numbers)
       knowledge.py          #   keyword retrieval over knowledge/*.md for search_knowledge
       mixpanel_semantic.py  #   embeddings search (all-MiniLM-L6-v2) over data/mixpanel-semantic.json for mixpanel_event_lookup; no Mixpanel calls
-    workflows/              #   default.py, zim_incident.py, zim_insights.py, tino_log_investigator.py + WORKFLOWS registry in __init__.py
+    workflows/              #   default.py, zim_incident.py, zim_insights.py, tino_log_investigator.py, tino_log_format.py + WORKFLOWS registry in __init__.py
       rakesh_doc_intel/     #     a package: workflow.py + its own tools/, sealed off from other workflows
   tests/                    # conftest.py keeps every test off real services and keys; zim/ = ZIM unit + integration tests
   tracelogs/                # gitignored, tracelogs/<workflow>/workflow<datetime>.md, one per run
@@ -69,6 +71,10 @@ Incident-Trawlers/
   scripts/                  # refresh_local_db.sh <dump>: reload the local DB copy + build_user_apps.py (Cognito/Stripe -> data/zim-db-*.csv user->app maps)
   data/                     # local-only data (contents gitignored, .gitkeep tracked): mixpanel-semantic.json, zim-db-semantic.json (DB catalogue), zim-db-user-apps.csv, zim-db-stripe-customers.csv
   logs/                     # log files for tino_log_investigator (contents gitignored, .gitkeep tracked)
+  log_formats/              # formats learned by tino_log_format, one JSON file each (created on first save; review them like code)
+  evals/                    # runner.py (local table or a LangSmith experiment) + one folder per workflow: cases.json, run_eval.py
+    tino_log_investigator/  #   6 synthetic Hadoop logs with a known cause (make_logs.py writes them; 4 dev, 2 held out)
+    tino_log_format/        #   4 LogHub samples: 3 to learn, 1 with no log level that must escalate
   knowledge/                # Markdown background notes (YARN, HDFS) for search_knowledge
 ```
 
@@ -202,6 +208,28 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - `analyze_log` / `search_log` are plain Python (`services/log_analysis.py`): counts, top WARN/ERROR/FATAL messages and raw lines, each with its line number. Claude cites these instead of inventing them.
 - `search_knowledge` returns background notes from `knowledge/`. The prompt says they are context, not evidence about this incident.
 - Both log tools only open files inside `LOG_DIR`, so a prompt can't make them read anything else.
+- **Evidence ids:** `analyze_log` labels each top message `E1`, `E2`… and each top source `S1`, `S2`…; the prompt asks Claude to cite them.
+- **Report checks** (`services/report_checks.py`): all five sections present, every cited id came from a tool, and every number ≥ 10 in the answer appears in a tool result. They run in the eval, not in the loop yet: a `verify` node after `call_model` would need a change to the shared graph (a team decision).
+
+## Log formats: Claude proposes, Python verifies
+
+`tino_log_format` teaches the log tools a new format without running anything Claude writes. A format is data: a regex with named groups (`timestamp`, `level`, `message`; optional `source`, `context`) and a `strptime` timestamp format.
+
+1. `read_log_sample` shows Claude the first lines.
+2. `propose_log_format` checks the proposal against **every line of the file** in plain Python (`verify_format`): it must compile, have the right groups, match ≥ 90% of lines, every level must be a real level (aliases like `notice`, `warning` allowed), timestamps must parse and mostly go forward.
+3. Rejected: Claude gets the problems and examples of lines that didn't match. The tool counts earlier attempts from the run's state (`InjectedState`) and refuses after 3, so Python, not the prompt, decides when to stop.
+4. Passed: saved to `LOG_FORMATS_DIR/<name>.json`. `analyze_log` then picks the format matching most of a file's first 50 lines (at least half); with none, it says to run `tino_log_format`.
+
+## Evals
+
+`uv run --no-group semantic python -m evals.<workflow>.run_eval [--split dev|holdout|all] [--repetitions N] [--langsmith]`. Each case runs the real workflow (traces as usual) and is scored by plain-Python evaluators with the LangSmith signature `(outputs, reference_outputs)`, so the same functions score the local table and a LangSmith experiment (`--langsmith` creates the dataset on first use).
+
+| Eval | Cases | Evaluators |
+| ---- | ----- | ---------- |
+| `tino_log_investigator` | 6 synthetic logs (`cluster_NN.log`, names hide the cause): RM unreachable, disk full, JVM pause, healthy; held out: NameNode safe mode, expired Kerberos ticket | `correct_cause` (an expected keyword under Possible root causes; "No incident found" for the healthy log), `report_checks` |
+| `tino_log_format` | Zookeeper, HDFS, Apache (learn), OpenSSH (no level: must escalate) | `correct_outcome`, `parses_file` (re-verifies the saved format independently) |
+
+The held-out cases were written before either workflow was run on them; change the workflow against `dev` only, then check `holdout` once.
 
 ## Adding things
 
@@ -231,4 +259,4 @@ One run: **triage** (read, pick a handler, status `classified`) → **handle** (
 - Runs block: the request waits until the workflow finishes.
 - Nothing fills `ZimState`'s extra fields yet (tool results are only in `messages`). The Kibana APM paths are unverified against ZIM's Kibana version until a key exists.
 - `rakesh_doc_intel` can't read binary files (PDF, images) yet; they're recorded as `failed`. Nothing fills `RAK_doc_intel_state`'s `errors` yet.
-- `tino_log_investigator` only parses Hadoop-style lines (`<date> <time> <LEVEL> [<context>] <source>: <message>`), its answer is Markdown rather than validated JSON, nothing fills `TinoLogState`'s `findings` yet, and `search_knowledge` matches words rather than meaning (no embeddings).
+- `tino_log_investigator` reads Hadoop-style lines and any format `tino_log_format` has learned (only formats with a log level), its report checks run in the eval rather than in the loop, its answer is Markdown rather than validated JSON, nothing fills `TinoLogState`'s `findings` yet, and `search_knowledge` matches words rather than meaning (no embeddings).

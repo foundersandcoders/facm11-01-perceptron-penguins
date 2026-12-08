@@ -1,1 +1,1 @@
-# Tests for tino_log_investigator's log tools: small temp files, no fakes needed since they only read local files.
+# Tests for tino_log_investigator: its log tools, the report checks and the eval, all on local files with a fake Claude.

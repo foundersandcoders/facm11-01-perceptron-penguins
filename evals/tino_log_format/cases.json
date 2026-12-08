@@ -1,0 +1,6 @@
+[
+  {"case": "zookeeper", "log_file": "Zookeeper_2k.log", "expected": "learned"},
+  {"case": "hdfs", "log_file": "HDFS_2k.log", "expected": "learned"},
+  {"case": "apache", "log_file": "Apache_2k.log", "expected": "learned"},
+  {"case": "openssh_no_levels", "log_file": "OpenSSH_2k.log", "expected": "escalated"}
+]

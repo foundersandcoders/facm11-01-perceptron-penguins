@@ -41,6 +41,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `LOG_LEVEL`         | No       | `debug` \| `info` \| `warning` \| `error` |
 | `LOG_DIR`           | No       | Default `logs`: files tino_log_investigator may read |
 | `KNOWLEDGE_DIR`     | No       | Default `knowledge`: notes for `search_knowledge` |
+| `LOG_FORMATS_DIR`   | No       | Default `log_formats`: formats learned by `tino_log_format` |
 | `LANGSMITH_*`       | No       | See step 3                                |
 | `AWS_PROFILE`       | For ZIM  | See "AWS / Cognito" below                 |
 | `COGNITO_POOLS`     | For ZIM  | See "AWS / Cognito" below                 |
@@ -276,6 +277,20 @@ To investigate a log: download the public Hadoop 2k sample from LogHub into `log
 
 ```bash
 curl -L -o logs/Hadoop_2k.log https://raw.githubusercontent.com/logpai/loghub/master/Hadoop/Hadoop_2k.log
+```
+
+To read a log in another format: put it in `logs/`, then `POST /api/v1/workflows/tino_log_format/runs` (default file `Zookeeper_2k.log`; name another in `{"prompt": "..."}`). If Python verifies Claude's format, it's saved to `log_formats/<name>.json` and `tino_log_investigator` can read the file. The format eval uses these four samples:
+
+```bash
+for f in Zookeeper HDFS Apache OpenSSH; do curl -L -o logs/${f}_2k.log https://raw.githubusercontent.com/logpai/loghub/master/$f/${f}_2k.log; done
+```
+
+To run the evals (each case is a real Claude run, so it costs tokens; add `--langsmith` to record a LangSmith experiment, which needs §3):
+
+```bash
+uv run --no-group semantic python -m evals.tino_log_investigator.run_eval              # 4 dev cases
+uv run --no-group semantic python -m evals.tino_log_investigator.run_eval --split holdout
+uv run --no-group semantic python -m evals.tino_log_format.run_eval                    # needs the 4 samples above
 ```
 
 **Check:** a new file appears in `tracelogs/default/`, and (if on) a run in LangSmith project `incident-trawlers-default`.

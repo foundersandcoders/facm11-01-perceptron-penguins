@@ -1,8 +1,9 @@
-# Deterministic log parsing, stats and search for the log tools, so Python measures and Claude only interprets.
+# Deterministic log parsing, stats and search for the log tools, so Python measures and Claude only interprets; formats come from app/services/log_formats.py.
 from collections import Counter
 from pathlib import Path
 
 from app.core.config import settings
+from app.services.log_formats import LogFormat, detect_format, load_formats, parse
 
 SERIOUS_LEVELS = {"WARN", "ERROR", "FATAL"}
 
@@ -28,63 +29,79 @@ def list_logs() -> list[str]:
     return sorted(p.name for p in log_dir.iterdir() if p.is_file() and not p.name.startswith("."))
 
 
-def parse_line(line: str) -> dict:
-    """Split one Hadoop-style line: '<date> <time> <LEVEL> [<context>] <source>: <message>'."""
-    date, time, level, remaining = line.split(maxsplit=3)
-
-    context_end = remaining.find("]")
-    if context_end == -1:
-        raise ValueError("Invalid log format")
-
-    context = remaining[: context_end + 1]
-    source, message = remaining[context_end + 1 :].strip().split(":", maxsplit=1)
-
-    return {
-        "date": date,
-        "time": time,
-        "level": level,
-        "context": context,
-        "source": source,
-        "message": message.strip(),
-    }
-
-
-def load_log(path: Path):
-    """Yield every line that parses, with its line number; lines that don't parse are skipped."""
+def read_lines(path: Path) -> list[str]:
+    """Every line of the file, newlines stripped; bad bytes are replaced rather than failing the read."""
     with open(path, encoding="utf-8", errors="replace") as f:
-        for number, line in enumerate(f, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                record = parse_line(line)
-            except (ValueError, IndexError):
-                continue  # e.g. stack trace lines, which carry no level
-            record["line_number"] = number
-            yield record
+        return [line.rstrip("\r\n") for line in f]
+
+
+def read_sample(path: Path, count: int = 20) -> list[dict]:
+    """The first count non-empty lines with their line numbers, for Claude to work out a format from."""
+    sample = []
+    for number, line in enumerate(read_lines(path), start=1):
+        if line.strip():
+            sample.append({"line_number": number, "line": line[:300]})
+        if len(sample) == count:
+            break
+    return sample
+
+
+def load_log(path: Path) -> tuple[LogFormat, list[dict], int]:
+    """The file's format, every line that parses (with its line number), and how many non-empty lines didn't."""
+    lines = read_lines(path)
+    fmt = detect_format(lines)
+    if fmt is None:
+        raise ValueError(
+            f"Unknown log format: none of {sorted(load_formats())} matches {path.name}. "
+            "Run the tino_log_format workflow on it to learn its format first"
+        )
+
+    records, unparsed = [], 0
+    for number, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        record = parse(fmt, line)
+        if record is None:
+            unparsed += 1  # e.g. stack trace lines, which carry no level
+            continue
+        record["line_number"] = number
+        records.append(record)
+    return fmt, records, unparsed
 
 
 def build_evidence(path: Path, top_n: int = 5) -> dict:
-    """Level counts, first/last timestamps, and the most frequent WARN/ERROR/FATAL messages and sources."""
-    records = list(load_log(path))
+    """Level counts, first/last timestamps, and the most frequent WARN/ERROR/FATAL messages and sources.
+
+    Every message gets an id (E1, E2...) and every source one (S1, S2...), so a report can cite exactly what it relies
+    on and app/services/report_checks.py can check that the ids are real.
+    """
+    fmt, records, unparsed = load_log(path)
     serious = [r for r in records if r["level"] in SERIOUS_LEVELS]
 
     top_messages = Counter(r["message"] for r in serious).most_common(top_n)
-    top_sources = Counter(r["source"] for r in serious).most_common(top_n)
+    top_sources = Counter(r["source"] for r in serious if r["source"]).most_common(top_n)
 
     # one example line per top message, so every claim can point at a real line number
     message_evidence = []
-    for message, count in top_messages:
-        first = next(r for r in serious if r["message"] == message)
-        message_evidence.append({"count": count, **first})
+    for i, (message, count) in enumerate(top_messages, start=1):
+        matching = [r for r in serious if r["message"] == message]
+        message_evidence.append({
+            "id": f"E{i}",
+            "count": count,
+            "first_seen": matching[0]["timestamp"],
+            "last_seen": matching[-1]["timestamp"],
+            **matching[0],
+        })
 
     return {
         "file": path.name,
+        "format": fmt.name,
         "record_count": len(records),
-        "first_timestamp": f"{records[0]['date']} {records[0]['time']}" if records else None,
-        "last_timestamp": f"{records[-1]['date']} {records[-1]['time']}" if records else None,
+        "unparsed_lines": unparsed,
+        "first_timestamp": records[0]["timestamp"] if records else None,
+        "last_timestamp": records[-1]["timestamp"] if records else None,
         "level_stats": dict(Counter(r["level"] for r in records)),
-        "top_sources": [{"source": s, "count": c} for s, c in top_sources],
+        "top_sources": [{"id": f"S{i}", "source": s, "count": c} for i, (s, c) in enumerate(top_sources, start=1)],
         "message_evidence": message_evidence,
     }
 

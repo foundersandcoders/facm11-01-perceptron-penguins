@@ -5,7 +5,7 @@ import pytest
 
 from app.core.config import settings
 from app.core.langgraph.tools import analyze_log, search_knowledge, search_log
-from app.services import log_analysis
+from app.services import log_formats
 
 LOG = (
     "2015-10-18 18:01:47,978 INFO [main] org.example.App: Started\n"
@@ -28,22 +28,35 @@ def folders(tmp_path, monkeypatch):
     (tmp_path / "secret.txt").write_text("do not read")
     monkeypatch.setattr(settings, "log_dir", str(tmp_path / "logs"))
     monkeypatch.setattr(settings, "knowledge_dir", str(tmp_path / "knowledge"))
+    monkeypatch.setattr(settings, "log_formats_dir", str(tmp_path / "log_formats"))
 
 
-def test_parse_line_splits_fields():
-    record = log_analysis.parse_line(LOG.splitlines()[1])
+def test_hadoop_format_splits_fields():
+    record = log_formats.parse(log_formats.HADOOP, LOG.splitlines()[1])
+    assert record["timestamp"] == "2015-10-18 18:01:48,000"
     assert record["level"] == "ERROR"
-    assert record["context"] == "[RMCommunicator]"
+    assert record["context"] == "RMCommunicator"
     assert record["source"] == "org.example.RM"
     assert record["message"] == "ERROR IN CONTACTING RM."
 
 
 def test_analyze_log_counts_and_points_at_lines():
     evidence = json.loads(analyze_log.invoke({"file_name": "app.log"}))
-    assert evidence["record_count"] == 4  # the unparseable line is skipped
+    assert evidence["format"] == "hadoop"
+    assert evidence["record_count"] == 4  # the unparseable line is skipped, and counted
+    assert evidence["unparsed_lines"] == 1
     assert evidence["level_stats"] == {"INFO": 1, "ERROR": 2, "WARN": 1}
     top = evidence["message_evidence"][0]
-    assert (top["message"], top["count"], top["line_number"]) == ("ERROR IN CONTACTING RM.", 2, 2)
+    assert (top["id"], top["message"], top["count"], top["line_number"]) == ("E1", "ERROR IN CONTACTING RM.", 2, 2)
+    assert (top["first_seen"], top["last_seen"]) == ("2015-10-18 18:01:48,000", "2015-10-18 18:01:49,000")
+    assert evidence["top_sources"][0] == {"id": "S1", "source": "org.example.RM", "count": 2}
+
+
+def test_analyze_log_with_an_unknown_format_points_at_tino_log_format(tmp_path):
+    (tmp_path / "logs" / "ssh.log").write_text("Dec 10 06:55:46 LabSZ sshd[24200]: Invalid user webmaster\n")
+    result = analyze_log.invoke({"file_name": "ssh.log"})
+    assert result.startswith("Error: ValueError: Unknown log format")
+    assert "tino_log_format" in result
 
 
 def test_search_log_is_case_insensitive_with_line_numbers():

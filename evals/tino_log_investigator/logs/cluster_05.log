@@ -1,0 +1,160 @@
+2026-03-02 09:00:01,046 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:01,548 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:03,589 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:04,038 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:04,199 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:06,529 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:07,794 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:08,783 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:11,061 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:12,274 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:12,788 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:13,746 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:14,892 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:15,764 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:17,113 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:18,718 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:20,180 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:22,332 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:23,140 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:25,159 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:25,604 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:26,913 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:28,188 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:29,544 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:30,423 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:32,238 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:33,498 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:35,426 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:36,461 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:37,604 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:38,016 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:39,991 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:42,196 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:44,206 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:44,880 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:45,232 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:46,142 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:47,353 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:48,890 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:51,381 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:53,748 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:55,153 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:55,646 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:56,663 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:59,127 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:00,179 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:01,615 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:02,886 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:03,071 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:04,613 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:05,863 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:07,282 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:08,684 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:10,081 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:10,787 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:11,185 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:12,049 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:13,948 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:14,586 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:16,229 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:16,959 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:19,386 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:20,954 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:21,217 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:21,991 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:23,556 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:24,825 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:25,302 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:26,230 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:28,046 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:28,591 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:28,925 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:29,231 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:29,923 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:30,170 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:32,487 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:34,953 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:36,349 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:36,574 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:38,821 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:40,577 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:41,477 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:42,383 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:44,260 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:46,021 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:46,252 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:48,057 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:49,953 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:51,785 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:53,907 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:01:54,755 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:54,985 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:56,102 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:01:57,174 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:58,106 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:59,894 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:01,045 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:02,456 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:03,824 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:06,219 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:08,632 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:08,877 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:10,981 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:11,441 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:12,384 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:14,808 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:16,266 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:18,276 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:19,646 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:21,888 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:23,066 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:24,532 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:26,645 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:27,872 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:28,735 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:30,432 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:31,034 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:32,217 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:32,982 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:35,393 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:37,407 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:39,086 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:39,179 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:40,124 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:40,257 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:41,391 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:41,945 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:43,585 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:45,920 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:46,218 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:46,961 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:48,395 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:50,778 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:53,014 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:53,202 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:02:53,605 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:54,147 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:56,524 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:02:57,656 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:58,304 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:59,869 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:03:00,275 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:00,398 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:01,898 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:03:02,284 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:04,589 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:06,230 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:03:07,151 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:08,822 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:10,895 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:03:12,613 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:13,009 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:14,587 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:03:16,766 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:18,549 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:18,903 WARN [main] org.apache.hadoop.hdfs.DFSClient: Waiting for the NameNode to leave safe mode
+2026-03-02 09:03:19,785 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:21,825 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:22,389 ERROR [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: org.apache.hadoop.hdfs.server.namenode.SafeModeException: Cannot create file /user/etl/.staging/job_0007/job.xml. Name node is in safe mode.
+2026-03-02 09:03:24,755 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED

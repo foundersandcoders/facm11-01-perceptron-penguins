@@ -1,0 +1,160 @@
+2026-03-02 09:00:01,657 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:01,902 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:04,076 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:05,814 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:07,846 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:10,315 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:00:11,289 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:11,939 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:12,591 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:13,697 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:14,378 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:14,862 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:16,294 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:18,666 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:20,195 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:21,570 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:22,487 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:24,520 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:26,735 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:27,070 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:27,207 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:28,920 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:31,021 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:32,100 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:32,437 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:34,841 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:35,898 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:38,202 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:38,655 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:40,045 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:42,129 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:43,443 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:44,715 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:00:47,037 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:49,330 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:51,651 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:52,909 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:00:53,364 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:00:55,020 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:00:57,457 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:58,726 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:00:59,581 WARN [main] org.apache.hadoop.util.NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+2026-03-02 09:01:00,425 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:01,570 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:01,932 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:02,545 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:02,783 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:05,077 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:07,305 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:09,522 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:10,483 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:12,280 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:13,487 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:15,584 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:16,001 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:16,553 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:19,037 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:19,896 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:20,042 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:20,601 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:22,204 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:23,646 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:23,980 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:24,659 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:24,924 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:27,192 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:27,575 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:28,164 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:30,603 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:32,285 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:33,881 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:34,436 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:34,604 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:35,481 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:36,068 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:38,110 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:38,440 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:38,613 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:40,436 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:40,931 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:01:41,297 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:42,281 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:01:43,594 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:45,108 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:45,926 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:46,256 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:48,249 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:48,490 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:01:48,983 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:50,665 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:51,810 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:53,358 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:01:55,771 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:01:56,544 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:56,861 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:01:57,589 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:01:59,071 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:01,319 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:01,879 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:03,770 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:03,904 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:05,915 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:08,326 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:10,489 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:12,031 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:13,702 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:14,410 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:16,786 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:18,741 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:19,144 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:19,411 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:21,720 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:22,352 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:23,415 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:24,937 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:26,196 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:28,693 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:29,315 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:30,984 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:32,761 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:32,847 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:33,714 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:02:34,449 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:35,509 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:02:37,424 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:39,054 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:40,831 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:41,040 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:43,444 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:45,237 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:45,995 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:47,899 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:02:49,040 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:49,765 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:52,005 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:54,080 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:02:54,160 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:54,399 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:55,814 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:02:57,172 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:02:57,456 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:02:59,236 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:01,562 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:03:01,983 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:02,123 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:03:03,848 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:05,223 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:03:05,316 INFO [AsyncDispatcher event handler] org.apache.hadoop.mapreduce.v2.app.job.impl.TaskAttemptImpl: attempt_1772442000000_0007_m_000003_0 TaskAttempt Transitioned from NEW to UNASSIGNED
+2026-03-02 09:03:05,454 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:03:05,543 INFO [ContainerLauncher #2] org.apache.hadoop.mapreduce.v2.app.launcher.ContainerLauncherImpl: Launching attempt_1772442000000_0007_m_000004_0
+2026-03-02 09:03:06,023 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:03:06,883 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:07,776 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:03:09,094 INFO [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: Recalculating schedule, headroom=<memory:4096, vCores:-3>
+2026-03-02 09:03:09,920 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:03:10,410 INFO [IPC Server handler 4 on 52368] org.apache.hadoop.mapred.TaskAttemptListenerImpl: Progress of TaskAttempt attempt_1772442000000_0007_m_000001_0 is : 0.3624012
+2026-03-02 09:03:12,114 ERROR [RMCommunicator Allocator] org.apache.hadoop.mapreduce.v2.app.rm.RMContainerAllocator: ERROR IN CONTACTING RM.
+2026-03-02 09:03:12,527 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
+2026-03-02 09:03:13,732 WARN [RMCommunicator Allocator] org.apache.hadoop.ipc.Client: Failed to connect to server: rm-01.cluster.local/10.20.0.5:8030: retries get failed due to exceeded maximum allowed retries number: 0
+2026-03-02 09:03:15,667 INFO [main] org.apache.hadoop.mapreduce.v2.app.MRAppMaster: Created MRAppMaster for application appattempt_1772442000000_0007_000001
