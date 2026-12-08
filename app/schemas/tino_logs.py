@@ -4,6 +4,12 @@ from pydantic import BaseModel, Field
 FILE_NAME = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$", examples=["cluster_01.log"])
 
 
+class TinoConfig(BaseModel):
+    """Limits the page needs before it uploads anything."""
+
+    max_upload_mb: int
+
+
 class LogInfo(BaseModel):
     """One log in LOG_DIR. format is None when no known format matches it yet."""
 

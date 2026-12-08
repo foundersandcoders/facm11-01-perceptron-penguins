@@ -3,9 +3,11 @@ import json
 import re
 import warnings
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cached_property
+from itertools import islice
 from pathlib import Path
 
 from app.core.config import settings
@@ -85,59 +87,75 @@ def parse(fmt: LogFormat, line: str) -> dict | None:
     }
 
 
-def verify_format(fmt: LogFormat, lines: list[str]) -> dict:
-    """Check a proposed format against real lines. Python decides, not Claude: ok is True only if every check passes."""
-    problems = []
-    lines = [line.rstrip("\r\n") for line in lines if line.strip()]
+def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
+    """Check a proposed format against real lines. Python decides, not Claude: ok is True only if every check passes.
 
+    One pass over any iterable of lines (a file streams through without being held in memory).
+    """
+    problems = []
     try:
         groups = set(re.compile(fmt.pattern).groupindex)
     except re.error as e:
-        return {"ok": False, "problems": [f"The pattern isn't a valid regex: {e}"], "checked": len(lines)}
+        return {"ok": False, "problems": [f"The pattern isn't a valid regex: {e}"], "checked": 0}
 
     if missing := REQUIRED_GROUPS - groups:
         problems.append(f"Missing named groups: {sorted(missing)}. Required: {sorted(REQUIRED_GROUPS)}.")
     if unknown := groups - REQUIRED_GROUPS - OPTIONAL_GROUPS:
         problems.append(f"Unknown named groups: {sorted(unknown)}. Allowed: {sorted(REQUIRED_GROUPS | OPTIONAL_GROUPS)}.")
-    if problems or not lines:
-        return {"ok": False, "problems": problems or ["The file has no lines to check."], "checked": len(lines)}
+    if problems:
+        return {"ok": False, "problems": problems, "checked": 0}
 
-    unmatched, bad_levels, bad_times, times = [], Counter(), [], []
-    for number, line in enumerate(lines, start=1):
+    checked, unmatched_count, unmatched = 0, 0, []
+    levels, bad_levels, bad_times, first_bad_time = Counter(), Counter(), 0, None
+    times, out_of_order, previous = 0, 0, None
+    for line in lines:
+        line = line.rstrip("\r\n")
+        if not line.strip():
+            continue
+        checked += 1
         record = parse(fmt, line)
         if record is None:
-            unmatched.append({"line_number": number, "line": line[:200]})
+            unmatched_count += 1
+            if len(unmatched) < 5:
+                unmatched.append({"line_number": checked, "line": line[:200]})
             continue
+        levels[record["level"]] += 1
         if record["level"] not in KNOWN_LEVELS:
             bad_levels[record["level"]] += 1
         try:
-            times.append(parse_time(record["timestamp"], fmt.timestamp_format))
+            time = parse_time(record["timestamp"], fmt.timestamp_format)
         except ValueError:
-            bad_times.append({"line_number": number, "timestamp": record["timestamp"]})
+            bad_times += 1
+            first_bad_time = first_bad_time or (checked, record["timestamp"])
+            continue
+        times += 1
+        out_of_order += previous is not None and time < previous
+        previous = time
 
-    matched = len(lines) - len(unmatched)
-    match_rate = matched / len(lines)
-    out_of_order = sum(later < earlier for earlier, later in zip(times, times[1:]))
+    if not checked:
+        return {"ok": False, "problems": ["The file has no lines to check."], "checked": 0}
 
+    matched = checked - unmatched_count
+    match_rate = matched / checked
     if match_rate < MIN_MATCH_RATE:
-        problems.append(f"Only {matched} of {len(lines)} lines match ({match_rate:.0%}); at least {MIN_MATCH_RATE:.0%} must.")
+        problems.append(f"Only {matched} of {checked} lines match ({match_rate:.0%}); at least {MIN_MATCH_RATE:.0%} must.")
     if bad_levels:
         problems.append(f"Levels that aren't log levels: {dict(bad_levels.most_common(5))}. "
                         f"Known: {sorted(KNOWN_LEVELS | set(LEVEL_ALIASES))}.")
     if bad_times:
-        problems.append(f"{len(bad_times)} timestamps don't parse with {fmt.timestamp_format!r}, "
-                        f"e.g. {bad_times[0]['timestamp']!r} (line {bad_times[0]['line_number']}).")
-    if times and out_of_order > MAX_OUT_OF_ORDER * len(times):
+        problems.append(f"{bad_times} timestamps don't parse with {fmt.timestamp_format!r}, "
+                        f"e.g. {first_bad_time[1]!r} (line {first_bad_time[0]}).")
+    if times and out_of_order > MAX_OUT_OF_ORDER * times:
         problems.append(f"{out_of_order} timestamps go backwards; the timestamp group or format is probably wrong.")
 
     return {
         "ok": not problems,
         "problems": problems,
-        "checked": len(lines),
+        "checked": checked,
         "matched": matched,
         "match_rate": round(match_rate, 3),
-        "levels": dict(Counter(parse(fmt, line)["level"] for line in lines if fmt.regex.fullmatch(line))),
-        "unmatched_examples": unmatched[:5],
+        "levels": dict(levels),
+        "unmatched_examples": unmatched,
     }
 
 
@@ -174,9 +192,10 @@ def save_format(fmt: LogFormat, report: dict, learned_from: str) -> Path:
     return path
 
 
-def detect_format(lines: list[str]) -> LogFormat | None:
-    """The known format matching most of the first DETECT_LINES lines, if one matches at least DETECT_MIN_RATE of them."""
-    sample = [line.rstrip("\r\n") for line in lines if line.strip()][:DETECT_LINES]
+def detect_format(lines: Iterable[str]) -> LogFormat | None:
+    """The known format matching most of the first DETECT_LINES non-empty lines, if one matches at least DETECT_MIN_RATE of them.
+    Reads only those lines, so a file iterator is never read to the end."""
+    sample = list(islice((line.rstrip("\r\n") for line in lines if line.strip()), DETECT_LINES))
     if not sample:
         return None
     scored = [(sum(fmt.regex.fullmatch(line) is not None for line in sample) / len(sample), fmt)

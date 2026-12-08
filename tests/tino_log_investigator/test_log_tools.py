@@ -65,6 +65,19 @@ def test_search_log_is_case_insensitive_with_line_numbers():
     assert result["matches"][0]["line_number"] == 5
 
 
+def test_search_log_counts_every_match_but_returns_only_the_first_ten(tmp_path):
+    (tmp_path / "logs" / "big.log").write_text("".join(f"line {i} timeout\n" for i in range(1, 26)))
+    result = json.loads(search_log.invoke({"file_name": "big.log", "query": "TIMEOUT"}))
+    assert (result["match_count"], result["shown"]) == (25, 10)
+    assert [m["line_number"] for m in result["matches"]] == list(range(1, 11))
+
+
+def test_analyze_log_detects_after_leading_blank_lines(tmp_path):
+    (tmp_path / "logs" / "gap.log").write_text("\n\n" + LOG)
+    evidence = json.loads(analyze_log.invoke({"file_name": "gap.log"}))
+    assert evidence["message_evidence"][0]["line_number"] == 4  # line numbers still count the blank lines
+
+
 def test_log_tools_refuse_paths_outside_log_dir():
     result = analyze_log.invoke({"file_name": "../secret.txt"})
     assert result.startswith("Error: ValueError")

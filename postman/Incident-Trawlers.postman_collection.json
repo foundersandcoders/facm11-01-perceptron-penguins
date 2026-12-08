@@ -179,6 +179,14 @@
       ] } }]
     },
     {
+      "name": "tino: config (upload limit)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tino/config", "description": "The largest log the page accepts (MAX_UPLOAD_MB, default 50)." },
+      "event": [{ "listen": "test", "script": { "exec": [
+        "pm.test('200 OK', () => pm.response.to.have.status(200));",
+        "pm.test('has the limit', () => pm.expect(pm.response.json().max_upload_mb).to.be.a('number'));"
+      ] } }]
+    },
+    {
       "name": "tino: list logs",
       "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/tino/logs", "description": "Logs in LOG_DIR with their detected format (null = unknown). The page is at {{baseUrl}}/api/v1/tino/ui." },
       "event": [{ "listen": "test", "script": { "exec": [
@@ -193,7 +201,7 @@
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": { "mode": "raw", "raw": "{\n  \"file_name\": \"postman_sample.log\",\n  \"content\": \"2015-10-18 18:01:47,978 INFO [main] org.example.App: Started\\n2015-10-18 18:01:48,000 ERROR [RMCommunicator] org.example.RM: ERROR IN CONTACTING RM.\\n\"\n}" },
         "url": "{{baseUrl}}/api/v1/tino/logs",
-        "description": "Saves the text into LOG_DIR. 409 if the name exists (delete logs/postman_sample.log to run it again), 422 for unsafe names or binary content."
+        "description": "Saves the text into LOG_DIR. 409 if the name exists (delete logs/postman_sample.log to run it again), 422 for unsafe names, binary content or more than MAX_UPLOAD_MB."
       },
       "event": [{ "listen": "test", "script": { "exec": [
         "pm.test('201 Created or 409 already there', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"

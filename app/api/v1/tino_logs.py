@@ -5,8 +5,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
+from langchain_core.messages import BaseMessage, ToolMessage
 
-from app.schemas.tino_logs import InvestigateResponse, LearnFormatResponse, LogFileRequest, LogInfo, UploadLogRequest
+from app.core.config import settings
+from app.schemas.tino_logs import InvestigateResponse, LearnFormatResponse, LogFileRequest, LogInfo, TinoConfig, UploadLogRequest
 from app.services.log_analysis import build_evidence, describe_log, list_logs, resolve_log_path, save_log
 from app.services.report_checks import check_report, tool_outputs
 from app.services.trace_logger import log
@@ -36,10 +38,29 @@ async def _run(module, file_name: str) -> tuple[dict, object]:
                                                      "trace_file": getattr(e, "trace_file", None)})
 
 
+def _run_evidence(messages: list[BaseMessage]) -> dict | None:
+    """The last analyze_log result in the run, so the page shows what the report was checked against without parsing the file again."""
+    for m in reversed(messages):
+        if isinstance(m, ToolMessage) and m.name == "analyze_log":
+            try:
+                evidence = json.loads(m.content)
+            except (TypeError, ValueError):
+                continue  # an "Error: ..." result
+            if isinstance(evidence, dict) and "message_evidence" in evidence:
+                return evidence
+    return None
+
+
 @router.get("/ui", include_in_schema=False)
 async def page() -> FileResponse:
     """The log investigator page (a prototype for the tino_log_* workflows)."""
     return FileResponse(PAGE, media_type="text/html")
+
+
+@router.get("/config", response_model=TinoConfig)
+async def config() -> TinoConfig:
+    """The upload limit (MAX_UPLOAD_MB), so the page checks a file's size before sending it."""
+    return TinoConfig(max_upload_mb=settings.max_upload_mb)
 
 
 @router.get("/logs", response_model=list[LogInfo])
@@ -92,10 +113,12 @@ async def investigate(request: LogFileRequest) -> InvestigateResponse:
     state, trace = await _run(tino_log_investigator, request.file_name)
     answer = state["messages"][-1].text
     problems = check_report(answer, tool_outputs(state["messages"]))
-    try:
-        evidence = build_evidence(path)
-    except ValueError:
-        evidence = None  # unknown format: the report says so, and the page offers to learn it
+    evidence = _run_evidence(state["messages"])
+    if evidence is None:  # Claude didn't call analyze_log; measure it here instead
+        try:
+            evidence = build_evidence(path)
+        except ValueError:
+            evidence = None  # unknown format: the report says so, and the page offers to learn it
     return InvestigateResponse(
         file_name=request.file_name,
         answer=answer,

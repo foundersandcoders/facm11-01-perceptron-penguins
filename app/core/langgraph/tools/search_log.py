@@ -13,13 +13,8 @@ def search_log(file_name: str, query: str) -> str:
     """Search a log file in the log folder for lines containing query (case-insensitive).
     Returns the total match count and the first matching lines with their line numbers."""
     try:
-        matches = find_lines(resolve_log_path(file_name), query)
-        result = {
-            "query": query,
-            "match_count": len(matches),
-            "shown": min(len(matches), MAX_MATCHES),
-            "matches": matches[:MAX_MATCHES],
-        }
+        count, matches = find_lines(resolve_log_path(file_name), query, MAX_MATCHES)
+        result = {"query": query, "match_count": count, "shown": len(matches), "matches": matches}
         return json.dumps(result, indent=2)
 
     except Exception as e:

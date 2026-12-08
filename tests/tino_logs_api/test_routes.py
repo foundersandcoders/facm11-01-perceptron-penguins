@@ -71,6 +71,24 @@ def test_upload_refuses_binary_and_overwrites(client):
     assert client.post("/api/v1/tino/logs", json={"file_name": "app.log", "content": "x"}).status_code == 409
 
 
+def test_the_upload_limit_is_a_setting_the_page_reads(client, monkeypatch):
+    monkeypatch.setattr(settings, "max_upload_mb", 1)
+    assert client.get("/api/v1/tino/config").json() == {"max_upload_mb": 1}
+    too_big = client.post("/api/v1/tino/logs", json={"file_name": "big.log", "content": "x" * 1_000_001})
+    assert too_big.status_code == 422 and "1 MB" in too_big.json()["detail"]
+    assert client.post("/api/v1/tino/logs", json={"file_name": "ok.log", "content": "x" * 1_000_000}).status_code == 201
+
+
+def test_investigate_shows_the_evidence_the_run_measured_without_parsing_again(client, monkeypatch):
+    fake_claude(monkeypatch, [
+        AIMessage(content="", tool_calls=[{"name": "analyze_log", "args": {"file_name": "app.log"}, "id": "c1"}]),
+        AIMessage(content=REPORT),
+    ])
+    import app.api.v1.tino_logs as routes
+    monkeypatch.setattr(routes, "build_evidence", lambda path: pytest.fail("the file was parsed a second time"))
+    assert client.post("/api/v1/tino/investigate", json={"file_name": "app.log"}).json()["evidence"]["record_count"] == 3
+
+
 def test_investigate_returns_the_report_its_checks_and_the_evidence(client, monkeypatch):
     fake_claude(monkeypatch, [
         AIMessage(content="", tool_calls=[{"name": "analyze_log", "args": {"file_name": "app.log"}, "id": "c1"}]),

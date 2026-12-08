@@ -42,6 +42,7 @@ uv sync                      # creates .venv and installs everything in pyprojec
 | `LOG_DIR`           | No       | Default `logs`: files tino_log_investigator may read |
 | `KNOWLEDGE_DIR`     | No       | Default `knowledge`: notes for `search_knowledge` |
 | `LOG_FORMATS_DIR`   | No       | Default `log_formats`: formats learned by `tino_log_format` |
+| `MAX_UPLOAD_MB`     | No       | Default `50`: largest log the `/tino` page accepts (the page reads it from `GET /api/v1/tino/config`) |
 | `LANGSMITH_*`       | No       | See step 3                                |
 | `AWS_PROFILE`       | For ZIM  | See "AWS / Cognito" below                 |
 | `COGNITO_POOLS`     | For ZIM  | See "AWS / Cognito" below                 |

@@ -88,7 +88,7 @@
     <h2><span class="step">1</span>Pick a log</h2>
     <div class="upload">
       <input type="file" id="file" accept=".log,.txt,text/plain">
-      <label for="file">Upload a text log (up to 5 MB). It's saved to the server's logs/ folder.</label>
+      <label for="file">Upload a text log (up to <span id="limit">50</span> MB). It's saved to the server's logs/ folder.</label>
     </div>
     <table>
       <thead><tr><th>File</th><th class="num" style="width:18%">Lines</th><th style="width:30%">Format</th></tr></thead>
@@ -223,6 +223,13 @@ function renderLogs() {
   updateButtons();
 }
 
+let maxUploadMb = 50;  // replaced by the server's MAX_UPLOAD_MB as soon as /config answers
+
+async function loadConfig() {
+  try { maxUploadMb = (await call("/config")).max_upload_mb; $("limit").textContent = maxUploadMb; }
+  catch { /* keep the default; the server still enforces its own limit */ }
+}
+
 async function loadLogs() {
   try { logs = await call("/logs"); renderLogs(); }
   catch (e) { $("logs").innerHTML = '<tr><td colspan="3" class="error"></td></tr>'; $("logs").querySelector("td").textContent = "Couldn't load logs: " + e.message; }
@@ -241,11 +248,11 @@ async function withTimer(label, work) {
 $("file").addEventListener("change", async () => {
   const file = $("file").files[0];
   if (!file) return;
-  if (file.size > 5_000_000) { setStatus("That file is over 5 MB.", false, true); return; }
+  if (file.size > maxUploadMb * 1_000_000) { setStatus(`That file is over ${maxUploadMb} MB.`, false, true); $("file").value = ""; return; }
   try {
     const content = await file.text();
     const name = file.name.replace(/[^A-Za-z0-9._-]/g, "_").replace(/^[^A-Za-z0-9]+/, "").slice(0, 80) || "upload.log";
-    const info = await call("/logs", { file_name: name, content });
+    const info = await withTimer("Uploading and reading the log", () => call("/logs", { file_name: name, content }));
     logs = logs.filter((l) => l.file_name !== info.file_name).concat(info).sort((a, b) => a.file_name.localeCompare(b.file_name));
     selected = info.file_name;
     renderLogs();
@@ -333,6 +340,7 @@ function renderEvidence(evidence) {
   box.append(summary, chips, table);
 }
 
+loadConfig();
 loadLogs();
 </script>
 </body>

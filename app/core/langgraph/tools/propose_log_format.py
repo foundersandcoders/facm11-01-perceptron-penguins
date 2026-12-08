@@ -6,7 +6,7 @@ from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
-from app.services.log_analysis import list_logs, read_lines, resolve_log_path
+from app.services.log_analysis import list_logs, iter_lines, resolve_log_path
 from app.services.log_formats import LogFormat, save_format, verify_format
 
 MAX_ATTEMPTS = 3  # Python, not the prompt, decides when Claude has to stop and escalate
@@ -31,7 +31,7 @@ def propose_log_format(
             return f"Error: all {MAX_ATTEMPTS} attempts are used up. Stop and escalate: say why the format couldn't be learned."
 
         fmt = LogFormat(name, pattern, timestamp_format)
-        report = verify_format(fmt, read_lines(resolve_log_path(file_name)))
+        report = verify_format(fmt, iter_lines(resolve_log_path(file_name)))
         report["attempts_left"] = MAX_ATTEMPTS - earlier - 1
         if report["ok"]:
             report["saved_as"] = str(save_format(fmt, report, learned_from=file_name))

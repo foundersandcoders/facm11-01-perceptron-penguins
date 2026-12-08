@@ -5,7 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from app.core.config import settings
-from app.services.log_analysis import read_lines, resolve_log_path
+from app.services.log_analysis import iter_lines, resolve_log_path
 from app.services.log_formats import MIN_MATCH_RATE, load_formats, verify_format
 from app.workflows.tino_log_format import WORKFLOW, make_prompt
 from evals.runner import main, run_workflow
@@ -39,7 +39,7 @@ def parses_file(outputs: dict, reference_outputs: dict) -> dict:
     saved = saved_format(outputs)
     if saved is None:
         return {"key": "parses_file", "score": int(reference_outputs["expected"] != "learned"), "comment": ""}
-    report = verify_format(load_formats()[saved], read_lines(resolve_log_path(reference_outputs["log_file"])))
+    report = verify_format(load_formats()[saved], iter_lines(resolve_log_path(reference_outputs["log_file"])))
     return {"key": "parses_file", "score": int(report["ok"] and report["match_rate"] >= MIN_MATCH_RATE),
             "comment": "; ".join(report["problems"])}
 

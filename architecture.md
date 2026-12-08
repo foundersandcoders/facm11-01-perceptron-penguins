@@ -31,7 +31,7 @@ Incident-Trawlers/
       workflows.py          #   GET  /api/v1/workflows
       runs.py               #   POST /api/v1/workflows/{name}/runs
       zim_incident.py       #   POST /api/v1/workflows/zim_incident/find-user (direct Cognito lookup, no Claude)
-      tino_logs.py          #   /api/v1/tino: GET ui (the log investigator page), GET/POST logs (list, upload), POST learn-format, POST investigate (report + checks + evidence)
+      tino_logs.py          #   /api/v1/tino: GET ui (the log investigator page), GET config (upload limit), GET/POST logs (list, upload), POST learn-format, POST investigate (report + checks + evidence)
     core/
       config.py             #   Settings from env vars (set by run.sh from 1Password)
       logging.py            #   terminal logger ("trawlers")
@@ -46,7 +46,7 @@ Incident-Trawlers/
     schemas/
       run.py                #   API types: RunRequest, RunResponse, WorkflowInfo
       zim_incident.py       #   API types: FindUserRequest, FindUserResponse
-      tino_logs.py          #   API types for /tino: LogInfo, UploadLogRequest, LogFileRequest, InvestigateResponse, LearnFormatResponse
+      tino_logs.py          #   API types for /tino: TinoConfig, LogInfo, UploadLogRequest, LogFileRequest, InvestigateResponse, LearnFormatResponse
       graph.py              #   state: AgentState (base), ZimState, RAK_doc_intel_state (+ DocumentRecord, DocStatus), TinoLogState
     services/
       llm.py                #   make_model(tools)
@@ -59,7 +59,7 @@ Incident-Trawlers/
       local_config.py       #   data/zim-config.json (local only): ZIM schema rules and app names kept out of the public repo
       zim_db.py             #   local prod-testing Postgres: loopback only, read-only role, always rolled back, blocked secret columns (schema rules from data/zim-config.json, local only), every identifier tokenised (needs a PII vault), user_apps session tables
       zim_db_semantic.py    #   embeddings search over data/zim-db-semantic.json (table meanings + verified metric SQL); no DB calls
-      log_analysis.py       #   log parsing, stats (evidence ids E1.., S1..) and search for tino_log_investigator (plain Python, no LLM; LOG_DIR only)
+      log_analysis.py       #   log parsing, stats (evidence ids E1.., S1..) and search for tino_log_investigator (plain Python, no LLM; LOG_DIR only; streams every file)
       log_formats.py        #   log formats as data (regex + strptime format): built-in hadoop + learned ones in log_formats/; verify_format decides, not Claude
       report_checks.py      #   checks a tino_log_investigator report against its run's tool results (sections, real ids, no invented numbers)
       knowledge.py          #   keyword retrieval over knowledge/*.md for search_knowledge
@@ -227,7 +227,8 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 `GET /api/v1/tino/ui` serves `app/static/tino_logs.html`: pick or upload a log, learn its format if it's unknown, investigate it, and see the report next to what `report_checks` found and the evidence table. Its routes are in their own router (`app/api/v1/tino_logs.py`), like `zim_incident`'s find-user, so the shared run response is unchanged.
 
-- **Uploads** arrive as JSON text (the page reads the file in the browser, so no multipart dependency) and `save_log` writes them only directly into `LOG_DIR`: safe names only, no NUL bytes, at most 5 MB, never overwriting.
+- **Uploads** arrive as JSON text (the page reads the file in the browser, so no multipart dependency) and `save_log` writes them only directly into `LOG_DIR`: safe names only, no NUL bytes, at most `MAX_UPLOAD_MB` (default 50; the page reads it from `GET /tino/config`), never overwriting.
+- **Big logs stream:** every read goes line by line (`iter_lines`), so memory doesn't grow with file size. `build_evidence` is one pass that keeps counters and the first line of each WARN/ERROR/FATAL message, detection reads only the first lines, `verify_format` takes any iterable, and `search_log` keeps only the first matches it returns plus a count. On a 50 MB Hadoop log: evidence about 2 s and 5 MB peak (was 246 MB), listing 0.04 s, search 0.1 s. `/investigate` shows the run's own `analyze_log` result instead of parsing the file again (it parses only if Claude never called it). Memory grows with the number of distinct WARN/ERROR/FATAL messages, so a log where every error line is unique is the costly case.
 - **Rendering:** reports quote log lines, which anyone could have written, so the page escapes everything before a small Markdown pass, and tables use `textContent`. No external scripts.
 - **Runs block** (about 20-30 s); the page shows a timer. Like the rest of the API there is no login: localhost only.
 
