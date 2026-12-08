@@ -41,7 +41,7 @@ class Workflow:
     def build(self):
         """Compile this workflow's graph."""
         return build_agent(self.state_schema, self.tools, self.model_name, self.output_schema, tokenise=self.tokenise_pii,
-                           cap_results=self.result_limit > 0)
+                           result_tools=self.result_limit > 0)
 
     @property
     def result_limit(self) -> int:

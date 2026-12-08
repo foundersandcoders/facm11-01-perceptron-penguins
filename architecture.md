@@ -221,8 +221,8 @@ Claude calls read_result("r1", chunk=212)  ──▶ that chunk, with line numbe
 ```
 
 - **Where:** LangGraph's own hook on the tool step (`ToolNode(awrap_tool_call=_cap_result)` in `graph.py`), so every workflow and every tool is covered without code of its own. Workflows don't change.
-- **Store:** `app/services/result_store.py`, opened in `Workflow.run()` next to the PII vault and dropped when the run ends. Chunks split at line boundaries; a line longer than a chunk is split too. A chunk is at most half the limit, so reading one never goes over.
-- **Tools:** `search_result(result_id, text)` (case-insensitive; match count and the first 20 lines with line and chunk numbers) and `read_result(result_id, chunk)`. `build_agent` adds them to every workflow with a limit; they're exempt from the cap and bound their own output.
+- **Store:** `app/services/result_store.py`, opened in `Workflow.run()` next to the PII vault and dropped when the run ends. It keeps the text once and each chunk as an offset into it (a 50 MB result costs about 1 MB extra). Chunks split at line breaks; a line longer than a chunk is split too. A chunk with its line numbers is at most half the limit. Splitting runs off the event loop.
+- **Tools:** `search_result(result_id, text)` (case-insensitive; match count and the first 20 lines with line and chunk numbers) and `read_result(result_id, chunk)`. `build_agent` adds them to every workflow with a limit. Everything the store hands back (receipt, a chunk, search matches) stays under the limit, so they need no special case.
 - **With PII tokenising** the hook runs after `_tokenising`, so the store only holds tokens, and the two tools aren't wrapped: Claude searches with the tokens it sees.
 - **Left alone:** results under the limit (byte for byte), `Command` results (e.g. `record_document`), content blocks.
 - **Deliberately not built:** model-written summaries (extra calls, can invent), embeddings over chunks, trimming old messages. Many chunks read in one run still add up: the recursion limit and the cost budget are the backstop.

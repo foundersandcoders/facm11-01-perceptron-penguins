@@ -56,8 +56,8 @@ class Found(BaseModel):
 
 
 def make_workflow(tools: list, **overrides) -> Workflow:
-    return Workflow(name="test_wf", state_schema=AgentState, tools=tools, prompt="Find the failure.",
-                    **{"max_tool_result_chars": LIMIT, **overrides})
+    overrides.setdefault("max_tool_result_chars", LIMIT)
+    return Workflow(name="test_wf", state_schema=AgentState, tools=tools, prompt="Find the failure.", **overrides)
 
 
 def call(name: str, n: int, **args) -> dict:
@@ -122,10 +122,27 @@ async def test_a_single_giant_line_is_split_and_still_searchable(fake_claude):
     ])
     await make_workflow([one_giant_line]).execute()
 
-    receipt, found, chunk = tool_results(loop.history[1])[-1], *tool_results(loop.history[2])[-2:]
+    receipt = tool_results(loop.history[1])[-1]
+    found, chunk = tool_results(loop.history[2])[-2:]
     assert len(receipt) < LIMIT and "1 lines" in receipt
     assert "line 1 (chunk" in found and "needle-4242" in found
-    assert len(chunk) <= LIMIT and not chunk.startswith("[Result")  # the result tools are never stored themselves
+    assert chunk.startswith("[r1 chunk 2 of ") and len(chunk) <= LIMIT
+
+
+async def test_search_and_read_stay_under_a_small_limit(fake_claude):
+    loop, _ = fake_claude([
+        ai(tool_calls=[call("dump_log", 1)]),
+        ai(tool_calls=[call("search_result", 2, result_id="r1", text="INFO"),  # ~5,000 matching lines
+                       call("read_result", 3, result_id="r1", chunk=1)]),
+        ai("Done."),
+    ])
+    await make_workflow([dump_log], max_tool_result_chars=1_000).execute()
+
+    receipt = tool_results(loop.history[1])[-1]
+    found, chunk = tool_results(loop.history[2])[-2:]
+    assert receipt.startswith("[Result r1") and len(receipt) <= 1_000
+    assert found.startswith("[4,998 lines in r1 contain 'INFO', first ") and len(found) <= 1_000  # not stored as r2
+    assert chunk.startswith("[r1 chunk 1 of ") and len(chunk) <= 1_000
 
 
 async def test_a_command_result_passes_through(fake_claude):
@@ -156,12 +173,17 @@ async def test_with_pii_tokenising_the_store_holds_tokens_and_a_token_search_mat
 
 
 async def test_limit_zero_turns_it_off(fake_claude, monkeypatch):
-    bound = {}
     loop, _ = fake_claude([ai(tool_calls=[call("dump_log", 1)]), ai("Done.")])
-    monkeypatch.setattr(graph, "make_model", lambda tools, model_name=None: bound.setdefault("tools", tools) and loop)
+    bound = []
+
+    def make_model(tools, model_name=None):
+        bound.extend(t.name for t in tools)
+        return loop
+
+    monkeypatch.setattr(graph, "make_model", make_model)
     await make_workflow([dump_log], max_tool_result_chars=0).execute()
 
-    assert [t.name for t in bound["tools"]] == ["dump_log"]  # no search_result / read_result
+    assert bound == ["dump_log"]  # no search_result / read_result
     assert tool_results(loop.history[1])[-1] == big_log()
 
 

@@ -1,6 +1,6 @@
 # Builds the model -> tools -> model LangGraph loop for any state and tools, so workflows don't rewrite it.
 # With tokenise=True every tool is wrapped so Claude only sees PII tokens; real values are only traced to LangSmith (app/services/pii_vault.py).
-# With cap_results=True a tool result too big for the context is stored and Claude gets a receipt (app/services/result_store.py).
+# Every tool result over the run's limit is stored and Claude gets a receipt plus search/read tools (app/services/result_store.py).
 import asyncio
 import json
 
@@ -66,22 +66,19 @@ def _tokenising(tool: BaseTool) -> BaseTool:
 
 async def _cap_result(request: ToolCallRequest, execute):
     """Hook on every tool call: a text result over the run's limit is stored, and Claude gets a receipt instead.
-    Runs after _tokenising, so the store only ever holds tokens. Leaves Command results and the two result tools alone."""
+    Runs after _tokenising, so the store only ever holds tokens. Leaves Command results and content blocks alone."""
     result = await execute(request)
-    store = current_store.get()
-    name = request.tool_call["name"]
+    store = current_store.get()  # None when the workflow has no limit, or a test calls the graph directly
     if store is None or not isinstance(result, ToolMessage) or not isinstance(result.content, str):
-        return result  # no run open (a test calling the graph directly), a Command, or content blocks
-    if name in RESULT_NAMES or len(result.content) <= store.limit:
         return result
-    result_id = store.add(name, result.content)
+    if len(result.content) <= store.limit:  # search_result and read_result always are
+        return result
+    name = request.tool_call["name"]
+    result_id = await asyncio.to_thread(store.add, name, result.content)  # splitting tens of MB: off the event loop
     receipt = store.receipt(result_id)
-    log(f"{name} returned {len(result.content):,} characters, over the {store.limit:,} limit: stored as {result_id} "
-        f"({len(store.results[result_id].chunks):,} chunks); Claude gets a {len(receipt):,}-character receipt")
+    log(f"{name} returned {len(result.content):,} characters, over the {store.limit:,} limit: stored as {result_id}; "
+        f"Claude gets a {len(receipt):,}-character receipt")
     return result.model_copy(update={"content": receipt})  # same tool_call_id, name and status
-
-
-RESULT_NAMES = {t.name for t in RESULT_TOOLS}
 
 
 def build_agent(
@@ -90,18 +87,18 @@ def build_agent(
     model_name: str | None = None,
     output_schema: type | None = None,
     tokenise: bool = True,
-    cap_results: bool = False,
+    result_tools: bool = False,
 ):
     """Build the model -> tools -> model loop for any state schema and tool list.
 
     With an output_schema, the loop ends in a respond node that turns the conversation into a validated result.
     tokenise=True wraps every tool in _tokenising, so any tool, including future ones, is covered without code of its own.
-    cap_results=True stores tool results over the run's limit (Workflow.run opens the store) and adds search_result and
-    read_result. They come after _tokenising: they search the stored, tokenised text with the tokens Claude sends.
+    Tool results over the run's limit are stored (Workflow.run opens the store); result_tools=True adds search_result and
+    read_result to reach them. They come after _tokenising: they search the stored, tokenised text with the tokens Claude sends.
     """
     if tokenise:
         tools = [_tokenising(t) for t in tools]
-    if cap_results:
+    if result_tools:
         tools = [*tools, *RESULT_TOOLS]
     model = make_model(tools, model_name)  # bound to this workflow's tools only
 
@@ -112,7 +109,7 @@ def build_agent(
     builder = StateGraph(state_schema)  # every node shares this state shape
 
     builder.add_node("call_model", call_model)
-    builder.add_node("run_tools", ToolNode(tools, awrap_tool_call=_cap_result if cap_results else None))  # whichever tool Claude asked for
+    builder.add_node("run_tools", ToolNode(tools, awrap_tool_call=_cap_result))  # runs whichever tool Claude asked for
 
     builder.add_edge(START, "call_model")
     builder.add_conditional_edges(

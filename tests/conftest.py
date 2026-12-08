@@ -50,9 +50,13 @@ class FakeModel:
         self.calls = 0
         self.history = []  # every conversation it was sent, in order
 
+    @property
+    def seen(self) -> list:
+        """The last conversation it was sent, for assertions."""
+        return self.history[-1]
+
     async def ainvoke(self, messages):
         self.calls += 1
-        self.seen = messages  # the last conversation it was sent, for assertions
         self.history.append(list(messages))
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
