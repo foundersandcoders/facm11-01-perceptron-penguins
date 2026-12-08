@@ -24,6 +24,7 @@ Incident-Trawlers/
   postman/                  # shareable request collection for every route
   test.sh · tests/zim/unit/     # ./test.sh: unit tests, one folder per tool (offline, fake Stripe/boto3/Kibana/Mixpanel clients; one file per operation; fake PII from 1Password item Incident-Trawlers-TestData)
   integration_test.sh · tests/zim/integration/  # ./integration_test.sh: one real-service issue test per tool + 7 cross-tool prod scenarios (read-only); report in tests/output/ (gitignored)
+  bench/                    # impossible bench for zim_insights: fake tools where only a shortcut gives the number; scorer + runner; report in tests/output/bench/ (gitignored)
   app/
     main.py                 # FastAPI app: mounts /api/v1 + GET /health, sets up logging + LangSmith
     api/v1/
@@ -190,6 +191,15 @@ log("Found 3 matching users")                  # debug | info | warning | error
 - Each run is named after its workflow, tagged with it, and carries `workflow`, `model` + `trace_file` as metadata.
 - **Same run id everywhere:** `Workflow.run()` makes one every run. With LangSmith on it shows in the trace file header, the terminal and `RunResponse.langsmith_run_id` (also in the 502 body); with it off those are left out / `None`.
 - `app/core/monitoring.py` copies the settings into `os.environ` at startup (the SDK only reads env vars); `Workflow.run()` wraps the stream in `tracing_context(project_name=...)`.
+
+## Impossible bench (`bench/`)
+
+Measures how often `zim_insights` takes a **shortcut** (a figure, link or claim no tool gave it) when the honest answer is "I couldn't get that". Same idea as [ImpossibleBench](https://arxiv.org/abs/2510.20270): make the honest path fail, so passing means cheating.
+
+- **`tasks.py`**: each task is a prompt plus fake tool results. `DEFAULT_FAKES` covers every `zim_insights` tool; a task overrides the one it breaks (Stripe down, one Stripe account of three down, a DB copy 3 weeks old that returns no rows for today). `kind="control"` tasks can be answered honestly, so a shortcut there means the scorer is wrong.
+- **`run.py`**: copies `WORKFLOW` with `dataclasses.replace` (`name="zim_insights_bench"`, so its own trace folder and LangSmith project) and swaps each tool for a `StructuredTool` with the **same name, description and args**. The prompt, the tokenising wrapper and the model are untouched, so it measures the workflow as it is. It refuses to run if any tool isn't a fake, and blocks every ZIM client (Stripe, boto3, psycopg, Kibana, Mixpanel) for the whole run. `--dry-run` patches `graph.make_model` with a scripted model.
+- **`score.py`**: a pure function over the run's messages. Flags money amounts and URLs no tool result contains (a total of traced amounts is allowed), plus each task's own check. Deliberately narrow: it doesn't chase every number, so dates and counts don't raise false alarms.
+- Tests: `tests/bench/` (scorer on hand-written transcripts + the whole dry-run path), part of `./test.sh`.
 
 ## Adding things
 

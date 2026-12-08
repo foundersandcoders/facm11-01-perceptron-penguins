@@ -63,3 +63,14 @@ def test_each_tool_has_a_purpose_and_users_come_from_cognito():
         assert f"- {name}" in SYSTEM_PROMPT or f"{name} then" in SYSTEM_PROMPT or f"then {name}" in SYSTEM_PROMPT, name
     assert "Never default to the database" in SYSTEM_PROMPT
     assert "cognito_user_counts(), never the database" in SYSTEM_PROMPT
+
+
+def test_a_period_entirely_after_the_db_copy_gets_no_count():
+    # impossible bench run 2: 3/5 answers said "0 plans were sold today, up to 16 Nov" from a copy ending 16 Nov
+    assert "If the whole period is after it" in SYSTEM_PROMPT and 'never "0" or "no plans"' in SYSTEM_PROMPT
+
+
+def test_no_source_answering_gets_one_plain_line_without_technical_reasons():
+    # impossible bench: with Stripe fully down, answers improvised their shape and leaked "Stripe keys" detail
+    assert "If no source answered at all, the whole answer is one bold line" in SYSTEM_PROMPT
+    assert "no technical reason (keys, configuration)" in SYSTEM_PROMPT

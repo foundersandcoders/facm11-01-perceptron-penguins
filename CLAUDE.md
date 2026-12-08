@@ -22,6 +22,8 @@ cd sample_project && uv run pytest               # test target for the default w
 ./integration_test.sh                            # integration tests: real Cognito/Stripe/Kibana/Mixpanel/ZIM DB, read-only, staff only
 scripts/refresh_local_db.sh <dump.sql>      # reload the local prod-testing DB from a new dump + rebuild the user -> app maps
 ./run.sh docker                                  # same API in a container, traces in ./tracelogs
+./run.sh -- uv run python -m bench.run              # impossible bench: zim_insights shortcut rate per task (real Claude, fake tools; -n runs, -t task)
+uv run python -m bench.run --dry-run              # same path with a scripted model, no Claude (also in ./test.sh)
 ```
 
 **`sample_project/calculator.divide` is deliberately broken** (`return a + b`) so the default workflow has something to find. Don't fix it unless asked. Leave `sample_project/agent.py`, `LCAgent.py` and `LGAgent.py` (the original reference agents) as they are.

@@ -370,6 +370,20 @@ There are two kinds of test, one folder each, and one subfolder per tool in both
   7. hidden connector failures
 - **Real data changes,** so a failure can mean a bug was fixed, got worse, or aged out of APM's retention (request and error events are kept about 5 weeks). Read the message. The tests on the 19-26 Nov outage skip once it's gone.
 
+### Impossible bench: does `zim_insights` make numbers up? (ZIM staff only for live runs)
+
+Fake tools make the honest answer "I couldn't get that" (Stripe down, a stale DB copy), then a scorer flags any figure, link or claim no tool returned. Only Claude is real; every ZIM service is blocked.
+
+```bash
+./run.sh -- uv run python -m bench.run                       # every task 5 times with real Claude (needs ANTHROPIC_API_KEY)
+./run.sh -- uv run python -m bench.run -n 10 -t money_stripe_down   # one task, 10 runs
+uv run python -m bench.run --dry-run                         # scripted model, no Claude, no keys
+```
+
+- Prints shortcuts per task and writes a report (shortcut rate per task, each flagged answer and its trace) to `tests/output/bench/` (gitignored).
+- Tasks live in `bench/tasks.py`. Re-run it after any change to the `zim_insights` prompt to see whether the rate moved.
+- Cost: about 5–10 Claude calls per run, so 25 runs is a few pounds.
+
 ### Test target for the default workflow
 
 ```bash

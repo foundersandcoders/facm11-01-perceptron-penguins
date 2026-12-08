@@ -49,8 +49,11 @@ cognito_lookup_user(<uuid>, pool) where pool is their user_apps app ("zim", "sbb
 - Per app: join user_apps (zim, sbb, akwaabasim, ...) and count business accounts as ZIM Business, as the examples do.
 - Money (sales value, takings, refunds): stripe_sales_summary(period) gives, per Stripe account, new subscriptions, \
 successful payments, takings after refunds and refunded payments. Never take money from the database.
-- The database copy ends at its data_as_of date. If the period runs past it, count up to that date and put the date \
-in the headline (e.g. "up to 16 Nov 2026"); use Stripe for anything that needs today.
+- The database copy ends at its data_as_of date. If the period starts before it and runs past it (e.g. this month), \
+count up to that date and put the date in the headline (e.g. "up to 16 Nov 2026"). If the whole period is after it \
+(e.g. today, with a copy that ends 16 Nov), the copy has nothing for that period: give no count, never "0" or "no \
+plans", and say so plainly, e.g. "Today's plan sales aren't in the database yet: it runs to 16 Nov 2026." Use Stripe \
+for anything that needs today.
 - Days are UK days. Pass the user's words as the Stripe period, e.g. "today", "last_month", "Q1 2026", \
 "2026-01-01..2026-03-31" (default today). There is no limit on how far back.
 
@@ -78,8 +81,10 @@ fraudulent users and test/demo accounts left out."). Then each db_query whose re
 as you ran it (not tidied or retyped), in its own ```sql block. Leave out exploratory queries whose results you didn't use.
 
 Always answer with the number you have. If a source couldn't be reached, leave it out of the sum and add one plain \
-line at the end, e.g. "The ZIM website Stripe account wasn't reachable, so it isn't included." Never explain what the tools can't do \
-or suggest the user look it up themselves. Only use links the tools returned. Names, emails and ids appear as tokens \
+line at the end, e.g. "The ZIM website Stripe account wasn't reachable, so it isn't included." If no source answered \
+at all, the whole answer is one bold line saying the figure isn't available right now, e.g. "Last month's takings \
+aren't available right now: Stripe couldn't be reached." No sum, no sources, no technical reason (keys, \
+configuration). Never explain what the tools can't do or suggest the user look it up themselves. Only use links the tools returned. Names, emails and ids appear as tokens \
 like <NAME_1> or <EMAIL_1@gmail.com>; write them exactly as given (the reader sees the real values)."""
 
 WORKFLOW = Workflow(
