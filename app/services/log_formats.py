@@ -4,7 +4,7 @@ import re
 import warnings
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cached_property
 from itertools import islice
@@ -34,6 +34,10 @@ LEVEL_ALIASES = {
     "F": "FATAL",
 }
 
+SERIOUS = {"WARN", "ERROR", "FATAL"}
+# a level or a dropped line whose text says this is an error; such a level can't be mapped below WARN
+ERROR_WORD = re.compile(r"\b(ERR(OR)?|FATAL|SEVERE|CRIT(ICAL)?|FAIL(URE|ED)?|PANIC|EMERG(ENCY)?|ALERT|EXCEPTION)\b", re.I)
+
 MIN_MATCH_RATE = 0.9  # lines that don't match are skipped by the log tools, e.g. stack traces
 MAX_OUT_OF_ORDER = 0.02  # busy multi-threaded logs can be slightly out of order
 DETECT_LINES = 50  # how many lines detect_format reads to pick a format
@@ -48,6 +52,10 @@ class LogFormat:
     name: str
     pattern: str  # named groups: timestamp, level, message (required); source, context (optional)
     timestamp_format: str  # for datetime.strptime, e.g. "%Y-%m-%d %H:%M:%S,%f"
+    levels: dict[str, str] = field(default_factory=dict)  # this log's own level names -> known levels, e.g. {"FAILURE": "ERROR"}
+
+    def __post_init__(self):
+        object.__setattr__(self, "levels", {k.strip().upper(): v.strip().upper() for k, v in (self.levels or {}).items()})
 
     @cached_property
     def regex(self) -> re.Pattern:
@@ -66,10 +74,13 @@ HADOOP = LogFormat(
 BUILTIN = {HADOOP.name: HADOOP}
 
 
-def normalise_level(raw: str) -> str:
-    """'warning' -> 'WARN', 'notice' -> 'INFO'; unknown levels are returned upper-cased so the verifier can name them."""
+def normalise_level(raw: str, levels: dict[str, str] | None = None) -> str:
+    """'warning' -> 'WARN', 'notice' -> 'INFO', then the format's own mapping ('failure' -> 'ERROR' if it says so);
+    unknown levels are returned upper-cased so the verifier can name them."""
     level = raw.strip().upper()
-    return LEVEL_ALIASES.get(level, level)
+    if level in LEVEL_ALIASES:
+        return LEVEL_ALIASES[level]
+    return (levels or {}).get(level, level)
 
 
 def parse_time(value: str, timestamp_format: str) -> datetime:
@@ -87,17 +98,58 @@ def parse(fmt: LogFormat, line: str) -> dict | None:
     fields = match.groupdict()
     return {
         "timestamp": fields["timestamp"].strip(),
-        "level": normalise_level(fields["level"]),
+        "level": normalise_level(fields["level"], fmt.levels),
         "context": (fields.get("context") or "").strip(),
         "source": (fields.get("source") or "").strip(),
         "message": fields["message"].strip(),
     }
 
 
+def group_pattern(pattern: str, name: str) -> str | None:
+    """The regex inside (?P<name>...), e.g. the timestamp's, so it can be looked for on lines the whole pattern missed."""
+    opening = f"(?P<{name}>"
+    start = pattern.find(opening)
+    if start == -1:
+        return None
+    depth, in_class, i = 1, False, start + len(opening)
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "\\":
+            i += 2
+            continue
+        if in_class:
+            in_class = c != "]"
+        elif c == "[":
+            in_class = True
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return pattern[start + len(opening):i]
+        i += 1
+    return None
+
+
+def mapping_problems(levels: dict[str, str]) -> list[str]:
+    """What's wrong with a format's own level mapping, before any line is read."""
+    problems = []
+    if bad := {k: v for k, v in levels.items() if v not in KNOWN_LEVELS}:
+        problems.append(f"Levels must map to one of {sorted(KNOWN_LEVELS)}, not {bad}.")
+    if known := sorted(k for k in levels if k in KNOWN_LEVELS or k in LEVEL_ALIASES):
+        problems.append(f"{known} are already known levels; don't map them.")
+    if downgraded := sorted(k for k, v in levels.items() if ERROR_WORD.search(k) and v not in SERIOUS):
+        problems.append(f"{downgraded} read like errors, so they must map to WARN, ERROR or FATAL.")
+    if empty := [k for k in levels if not k or len(k) > 20]:
+        problems.append(f"Level names are 1-20 characters, not {empty}.")
+    return problems
+
+
 def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
     """Check a proposed format against real lines. Python decides, not Claude: ok is True only if every check passes.
 
-    One pass over any iterable of lines (a file streams through without being held in memory).
+    One pass over any iterable of lines (a file streams through without being held in memory), so a level or an
+    error that first appears at line 180,000 is checked like one at line 2.
     """
     problems = []
     try:
@@ -109,13 +161,21 @@ def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
         problems.append(f"Missing named groups: {sorted(missing)}. Required: {sorted(REQUIRED_GROUPS)}.")
     if unknown := groups - REQUIRED_GROUPS - OPTIONAL_GROUPS:
         problems.append(f"Unknown named groups: {sorted(unknown)}. Allowed: {sorted(REQUIRED_GROUPS | OPTIONAL_GROUPS)}.")
+    problems += mapping_problems(fmt.levels)
     if problems:
         return {"ok": False, "problems": problems, "checked": 0}
 
+    try:  # finds the timestamp on lines the whole pattern missed: such a line is a record, not a stack trace line
+        timestamp_regex = re.compile(group_pattern(fmt.pattern, "timestamp") or "(?!)")
+    except re.error:
+        timestamp_regex = re.compile("(?!)")
+
     checked, unmatched_count, unmatched = 0, 0, []
-    levels, bad_levels, bad_times, first_bad_time = Counter(), Counter(), 0, None
+    dropped_records, dropped_errors = 0, []  # unmatched lines that start with a valid timestamp / and read like errors
+    levels, raw_levels, first_line = Counter(), Counter(), {}
+    bad_times, first_bad_time = 0, None
     times, out_of_order, previous = 0, 0, None
-    for line in lines:
+    for number, line in enumerate(lines, start=1):
         line = line.rstrip("\r\n")
         if not line.strip():
             continue
@@ -124,16 +184,21 @@ def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
         if record is None:
             unmatched_count += 1
             if len(unmatched) < 5:
-                unmatched.append({"line_number": checked, "line": line[:200]})
+                unmatched.append({"line_number": number, "line": line[:200]})
+            if _starts_like_a_record(line, timestamp_regex, fmt.timestamp_format):
+                dropped_records += 1
+                if ERROR_WORD.search(line) and len(dropped_errors) < 5:
+                    dropped_errors.append({"line_number": number, "line": line[:200]})
             continue
+        raw = fmt.regex.fullmatch(line)["level"].strip().upper()
+        raw_levels[raw] += 1
+        first_line.setdefault(raw, number)
         levels[record["level"]] += 1
-        if record["level"] not in KNOWN_LEVELS:
-            bad_levels[record["level"]] += 1
         try:
             time = parse_time(record["timestamp"], fmt.timestamp_format)
         except ValueError:
             bad_times += 1
-            first_bad_time = first_bad_time or (checked, record["timestamp"])
+            first_bad_time = first_bad_time or (number, record["timestamp"])
             continue
         times += 1
         out_of_order += previous is not None and time < previous
@@ -146,9 +211,20 @@ def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
     match_rate = matched / checked
     if match_rate < MIN_MATCH_RATE:
         problems.append(f"Only {matched} of {checked} lines match ({match_rate:.0%}); at least {MIN_MATCH_RATE:.0%} must.")
-    if bad_levels:
-        problems.append(f"Levels that aren't log levels: {dict(bad_levels.most_common(5))}. "
-                        f"Known: {sorted(KNOWN_LEVELS | set(LEVEL_ALIASES))}.")
+    if bad_levels := {raw: n for raw, n in raw_levels.items() if normalise_level(raw, fmt.levels) not in KNOWN_LEVELS}:
+        named = ", ".join(f"{raw} ({n}, first at line {first_line[raw]})" for raw, n in Counter(bad_levels).most_common(8))
+        problems.append(f"Levels that aren't log levels: {named}. If one really is this log's level, map it with "
+                        f"levels, e.g. {{\"{next(iter(bad_levels))}\": \"ERROR\"}}; known: {sorted(KNOWN_LEVELS | set(LEVEL_ALIASES))}.")
+    if raw_levels and not any(raw in KNOWN_LEVELS or raw in LEVEL_ALIASES for raw in raw_levels):
+        problems.append("No line has a standard level (INFO, WARN, ERROR...), so the level group isn't a level column; "
+                        "a mapping can only add a log's other level names to one. If the lines have no level, escalate.")
+    if unused := sorted(set(fmt.levels) - set(raw_levels)):
+        problems.append(f"The mapping names levels the file never uses: {unused}. Map only levels the file has.")
+    if dropped_errors:
+        example = dropped_errors[0]
+        problems.append(f"{dropped_records} lines start with a valid timestamp but don't match, and some read like errors, "
+                        f"e.g. line {example['line_number']}: {example['line']!r}. The investigator would skip them; "
+                        "widen the pattern (often the level group) so they match.")
     if bad_times:
         problems.append(f"{bad_times} timestamps don't parse with {fmt.timestamp_format!r}, "
                         f"e.g. {first_bad_time[1]!r} (line {first_bad_time[0]}).")
@@ -162,8 +238,22 @@ def verify_format(fmt: LogFormat, lines: Iterable[str]) -> dict:
         "matched": matched,
         "match_rate": round(match_rate, 3),
         "levels": dict(levels),
-        "unmatched_examples": unmatched,
+        "raw_levels": {raw: {"count": n, "first_line": first_line[raw]} for raw, n in raw_levels.most_common(20)},
+        "unmatched_records": dropped_records,
+        "unmatched_examples": dropped_errors or unmatched,
     }
+
+
+def _starts_like_a_record(line: str, timestamp_regex: re.Pattern, timestamp_format: str) -> bool:
+    """True when the start of the line holds a timestamp that parses, i.e. a log record the pattern failed on."""
+    found = timestamp_regex.search(line[:120])
+    if not found or not found.group().strip():
+        return False
+    try:
+        parse_time(found.group(), timestamp_format)
+        return True
+    except ValueError:
+        return False
 
 
 def formats_dir() -> Path:
@@ -176,7 +266,7 @@ def load_formats() -> dict[str, LogFormat]:
     if formats_dir().is_dir():
         for path in sorted(formats_dir().glob("*.json")):
             data = json.loads(path.read_text())
-            formats[data["name"]] = LogFormat(data["name"], data["pattern"], data["timestamp_format"])
+            formats[data["name"]] = LogFormat(data["name"], data["pattern"], data["timestamp_format"], data.get("levels", {}))
     return formats
 
 
@@ -192,6 +282,7 @@ def save_format(fmt: LogFormat, report: dict, learned_from: str) -> Path:
         "name": fmt.name,
         "pattern": fmt.pattern,
         "timestamp_format": fmt.timestamp_format,
+        "levels": fmt.levels,
         "learned_from": learned_from,
         "verified": {k: report[k] for k in ("checked", "matched", "match_rate", "levels")},
     }

@@ -18,11 +18,14 @@ def propose_log_format(
     name: str,
     pattern: str,
     timestamp_format: str,
-    state: Annotated[dict, InjectedState],  # the run's state, hidden from Claude; used to count earlier attempts
+    state: Annotated[dict, InjectedState],
+    levels: dict[str, str] | None = None,  # the run's state, hidden from Claude; used to count earlier attempts
 ) -> str:
     """Propose a format for a log file. pattern is a Python regex that must match a whole line, with named groups
     timestamp, level and message (required) and source, context (optional). timestamp_format is a datetime.strptime
     format for the timestamp group, e.g. "%Y-%m-%d %H:%M:%S,%f". name is lowercase letters, digits or _.
+    levels maps this log's own level names to TRACE, DEBUG, INFO, WARN, ERROR or FATAL, e.g. {"FAILURE": "ERROR",
+    "FINE": "DEBUG"}; only for names the file really uses that aren't standard (WARNING, NOTICE, SEVERE... already are).
     The format is checked against every line of the file; it is saved only if all checks pass.
     Returns ok, the problems found, examples of lines that didn't match, and how many attempts are left."""
     try:
@@ -30,7 +33,7 @@ def propose_log_format(
         if earlier >= MAX_ATTEMPTS:
             return f"Error: all {MAX_ATTEMPTS} attempts are used up. Stop and escalate: say why the format couldn't be learned."
 
-        fmt = LogFormat(name, pattern, timestamp_format)
+        fmt = LogFormat(name, pattern, timestamp_format, levels or {})
         report = verify_format(fmt, iter_lines(resolve_log_path(file_name)))
         report["attempts_left"] = MAX_ATTEMPTS - earlier - 1
         if report["ok"]:

@@ -77,7 +77,7 @@ Incident-Trawlers/
   log_formats/              # formats learned by tino_log_format, one JSON file each (created on first save; review them like code)
   evals/                    # runner.py (local table or a LangSmith experiment) + one folder per workflow: cases.json, run_eval.py
     tino_log_investigator/  #   6 synthetic Hadoop logs with a known cause (make_logs.py writes them; 4 dev, 2 held out)
-    tino_log_format/        #   4 LogHub samples: 3 to learn, 1 with no log level that must escalate
+    tino_log_format/        #   5 LogHub samples (3 to learn, 2 with no log level that must escalate) + 2 synthetic logs whose unusual levels start after line 100,000 (make_logs.py)
   knowledge/                # Markdown background notes (YARN, HDFS) for search_knowledge
 ```
 
@@ -216,10 +216,13 @@ log("Found 3 matching users")                  # debug | info | warning | error
 
 ## Log formats: Claude proposes, Python verifies
 
-`tino_log_format` teaches the log tools a new format without running anything Claude writes. A format is data: a regex with named groups (`timestamp`, `level`, `message`; optional `source`, `context`) and a `strptime` timestamp format.
+`tino_log_format` teaches the log tools a new format without running anything Claude writes. A format is data: a regex with named groups (`timestamp`, `level`, `message`; optional `source`, `context`), a `strptime` timestamp format, and optionally `levels`, the log's own level names mapped to the standard ones (`{"FAILURE": "ERROR", "FINE": "DEBUG"}`).
 
-1. `read_log_sample` shows Claude the first lines.
-2. `propose_log_format` checks the proposal against **every line of the file** in plain Python (`verify_format`): it must compile, have the right groups, match ≥ 90% of lines, every level must be a real level (aliases like `notice`, `warning` allowed), timestamps must parse and mostly go forward.
+1. `read_log_sample` shows Claude the first lines (`mode="start"`) and a sample of the whole file (`mode="varied"`: one example of every value in each column with few values, fewest-valued columns and rarest values first), because unusual levels and errors often first appear thousands of lines in.
+2. `propose_log_format` checks the proposal against **every line of the file** in plain Python (`verify_format`): it must compile, have the right groups, match ≥ 90% of lines, every level must be a real level (aliases like `notice`, `warning`, Android's `D`/`E`, or the format's own mapping), timestamps must parse and mostly go forward. On top of that:
+   - **No dropped errors:** a line that didn't match but starts with a valid timestamp is a record, not a stack trace line; if any such line reads like an error (ERROR, FATAL, SEVERE, FAIL…), the format is refused with its line number. A pattern like `(?P<level>INFO|WARN)` would otherwise pass on 91% of Zookeeper's lines and silently skip its ERROR lines (the first is at line 506).
+   - **Mappings are checked:** they map only to TRACE…FATAL, never re-map a known level, never put an error-sounding name below WARN, name only levels the file uses, and the level column must contain at least one standard level, so a mapping can't turn a process name or a flag into a level (OpenSSH, HPC still escalate).
+   - The report gives each raw level's count and first line, so a level first seen at line 100,050 is named with its line.
 3. Rejected: Claude gets the problems and examples of lines that didn't match. The tool counts earlier attempts from the run's state (`InjectedState`) and refuses after 3, so Python, not the prompt, decides when to stop.
 4. Passed: saved to `LOG_FORMATS_DIR/<name>.json`. `analyze_log` then picks the format matching most of a file's first 50 lines (at least half); with none, it says to run `tino_log_format`.
 
@@ -241,7 +244,7 @@ log("Found 3 matching users")                  # debug | info | warning | error
 | Eval | Cases | Evaluators |
 | ---- | ----- | ---------- |
 | `tino_log_investigator` | 6 synthetic logs (`cluster_NN.log`, names hide the cause): RM unreachable, disk full, JVM pause, healthy; held out: NameNode safe mode, expired Kerberos ticket | `correct_cause` (an expected keyword under Possible root causes; "No incident found" for the healthy log), `report_checks` |
-| `tino_log_format` | Zookeeper, HDFS, Apache (learn), OpenSSH (no level: must escalate) | `correct_outcome`, `parses_file` (re-verifies the saved format independently) |
+| `tino_log_format` | Zookeeper (first ERROR at line 506), HDFS, Apache (learn); OpenSSH, HPC (no level: must escalate); synthetic `late_errors.log` (ERROR, CRITICAL only after line 100,000) and `custom_levels.log` (CONFIG, FINE, and a late FAILURE that needs a mapping) | `correct_outcome`, `parses_file` (re-verifies the saved format independently), `finds_every_level` (late levels counted, mappings sensible) |
 
 The held-out cases were written before either workflow was run on them; change the workflow against `dev` only, then check `holdout` once.
 

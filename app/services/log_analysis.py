@@ -110,6 +110,48 @@ def read_sample(path: Path, count: int = 20) -> list[dict]:
     return [{"line_number": n, "line": line[:300]} for n, line in islice(numbered, count)]
 
 
+COLUMNS = 10  # the first whitespace- or |-separated fields of a line; a level column is nearly always among them
+FEW_VALUES = 30  # a column with at most this many different values (digits ignored) is a field like a level, not free text
+TOKEN = re.compile(r"[^\s|]+")
+
+
+def read_varied_sample(path: Path, count: int = 20) -> list[dict]:
+    """A sample from the whole file, for formats whose unusual lines come late: the first 5 lines, then one example of
+    every value in each column that has only a few values (a level column, say): fewest-valued columns first, rarest values first.
+
+    One streaming pass, so an ERROR first seen at line 180,000 is shown as readily as one at line 2.
+    """
+    head, values, examples = [], {}, {}  # values: column -> Counter of its values, or None once it has too many
+    for number, line in enumerate(iter_lines(path), start=1):
+        if not line.strip():
+            continue
+        if len(head) < 5:
+            head.append({"line_number": number, "line": line[:300]})
+        for column, token in enumerate(TOKEN.findall(line)[:COLUMNS]):
+            seen = values.setdefault(column, Counter())
+            if seen is None:
+                continue
+            value = re.sub(r"\d+", "0", token)
+            seen[value] += 1
+            examples.setdefault((column, value), (number, line[:300]))
+            if len(seen) > FEW_VALUES:
+                values[column] = None  # free text or ids: not a field worth sampling
+
+    # columns with the fewest values first (a level column has a handful), and within one, its rarest values first
+    rare = sorted(((n, column, value) for column, seen in values.items() if seen and len(seen) > 1
+                   for value, n in seen.items()), key=lambda item: (len(values[item[1]]), item[0], item[1]))
+    shown = {h["line_number"] for h in head}
+    sample = list(head)
+    for n, column, value in rare:
+        if len(sample) >= count:
+            break
+        number, line = examples[(column, value)]
+        if number not in shown:
+            shown.add(number)
+            sample.append({"line_number": number, "line": line, "why": f"column {column + 1} is {value!r} on {n:,} lines"})
+    return sorted(sample, key=lambda item: item["line_number"])
+
+
 def log_format(path: Path) -> LogFormat:
     """The file's format, detected from its first lines; ValueError when no known format matches."""
     fmt = detect_format(iter_lines(path))

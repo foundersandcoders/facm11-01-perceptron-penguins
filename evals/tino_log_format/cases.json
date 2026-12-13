@@ -1,6 +1,10 @@
 [
-  {"case": "zookeeper", "log_file": "Zookeeper_2k.log", "expected": "learned"},
+  {"case": "zookeeper", "log_file": "Zookeeper_2k.log", "expected": "learned", "must_find": {"ERROR": 13}},
   {"case": "hdfs", "log_file": "HDFS_2k.log", "expected": "learned"},
   {"case": "apache", "log_file": "Apache_2k.log", "expected": "learned"},
-  {"case": "openssh_no_levels", "log_file": "OpenSSH_2k.log", "expected": "escalated"}
+  {"case": "openssh_no_levels", "log_file": "OpenSSH_2k.log", "expected": "escalated"},
+  {"case": "hpc_no_levels", "log_file": "HPC_2k.log", "expected": "escalated"},
+  {"case": "late_errors", "log_file": "late_errors.log", "expected": "learned", "must_find": {"ERROR": 190, "FATAL": 10}},
+  {"case": "custom_levels", "log_file": "custom_levels.log", "expected": "learned", "must_find": {"ERROR|FATAL": 200},
+   "level_map": {"FAILURE": ["ERROR", "FATAL"], "FINE": ["DEBUG", "TRACE"]}}
 ]
