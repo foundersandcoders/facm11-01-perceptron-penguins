@@ -25,6 +25,7 @@ def resolve_log_path(name: str) -> Path:
     return path
 
 
+NEWLINE = "\n"  # lines end at \n only, as editors count them; stray \r before it are stripped, so \r\r\n is still one line
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")  # no slashes, so an upload can only land directly in LOG_DIR
 
 
@@ -69,14 +70,14 @@ def save_log(name: str, content: str) -> tuple[Path, int]:
         raise FileExistsError(f"{name} already exists in {settings.log_dir}/; pick it from the list or rename the file")
 
     log_dir.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_text(content, encoding="utf-8", newline="")  # as uploaded: on Windows the default turns \r\n into \r\r\n
     return path, nuls
 
 
 def describe_log(path: Path) -> dict:
     """Name, size, line count and detected format (None when no known format matches) of one log.
     Detects from the first lines only and counts the rest as it streams, so listing big logs stays cheap."""
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace", newline=NEWLINE) as f:
         fmt = detect_format(islice(f, DETECT_LINES * 4))  # a few blank lines at the top don't starve detection
         f.seek(0)
         lines = sum(1 for line in f if line.strip())
@@ -98,7 +99,7 @@ def list_logs() -> list[str]:
 
 def iter_lines(path: Path) -> Iterator[str]:
     """Every line of the file, newlines stripped, one at a time; bad bytes are replaced rather than failing the read."""
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace", newline=NEWLINE) as f:
         for line in f:
             yield line.rstrip("\r\n")
 

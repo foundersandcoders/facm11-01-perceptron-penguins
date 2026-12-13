@@ -71,6 +71,12 @@ def test_upload_refuses_binary_and_overwrites(client):
     assert client.post("/api/v1/tino/logs", json={"file_name": "app.log", "content": "x"}).status_code == 409
 
 
+def test_upload_keeps_crlf_line_endings_as_sent(client, tmp_path):
+    client.post("/api/v1/tino/logs", json={"file_name": "crlf.log", "content": HADOOP.replace("\n", "\r\n")})
+    assert (tmp_path / "logs" / "crlf.log").read_bytes() == HADOOP.replace("\n", "\r\n").encode()
+    assert client.get("/api/v1/tino/logs").json()[1]["lines"] == 3
+
+
 def test_upload_removes_a_few_stray_nul_bytes(client, tmp_path):
     content = HADOOP + "\x00" * 5 + HADOOP * 20
     result = client.post("/api/v1/tino/logs", json={"file_name": "crash.log", "content": content}).json()

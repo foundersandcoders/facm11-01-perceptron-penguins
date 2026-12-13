@@ -25,6 +25,13 @@ LEVEL_ALIASES = {
     "CRIT": "FATAL",
     "ALERT": "FATAL",
     "EMERG": "FATAL",
+    # Android logcat's one-letter levels
+    "V": "TRACE",
+    "D": "DEBUG",
+    "I": "INFO",
+    "W": "WARN",
+    "E": "ERROR",
+    "F": "FATAL",
 }
 
 MIN_MATCH_RATE = 0.9  # lines that don't match are skipped by the log tools, e.g. stack traces

@@ -78,6 +78,14 @@ def test_analyze_log_detects_after_leading_blank_lines(tmp_path):
     assert evidence["message_evidence"][0]["line_number"] == 4  # line numbers still count the blank lines
 
 
+def test_line_numbers_match_an_editor_even_with_doubled_carriage_returns(tmp_path):
+    (tmp_path / "logs" / "win.log").write_bytes(LOG.replace("\n", "\r\r\n").encode())
+    evidence = json.loads(analyze_log.invoke({"file_name": "win.log"}))
+    assert evidence["message_evidence"][0]["line_number"] == 2 and evidence["unparsed_lines"] == 1
+    assert json.loads(search_log.invoke({"file_name": "win.log", "query": "lease"}))["matches"][0] == {
+        "line_number": 5, "line": "2015-10-18 18:01:50,000 WARN [LeaseRenewer] org.example.Dfs: Failed to renew lease"}
+
+
 def test_log_tools_refuse_paths_outside_log_dir():
     result = analyze_log.invoke({"file_name": "../secret.txt"})
     assert result.startswith("Error: ValueError")
