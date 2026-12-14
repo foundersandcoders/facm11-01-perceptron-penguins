@@ -1,6 +1,6 @@
 from langchain_core.tools import tool
 
-from ..inbox import inbox_file
+from ..inbox import open_document
 from ..readers import read_file
 
 
@@ -8,7 +8,8 @@ from ..readers import read_file
 def read_document(path: str) -> str:
     """Read inbox text, DOCX, PDF or image. Scans use local English OCR."""
     try:
-        return read_file(inbox_file(path))
+        with open_document(path) as (stream, size):
+            return read_file(path, stream, size)
     except (UnicodeError, OSError):
         return "Error: Cannot read file or unsupported encoding"
     except ValueError as exc:

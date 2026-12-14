@@ -12,7 +12,7 @@ from tests.conftest import ai
 
 @pytest.fixture
 def inbox(tmp_path, monkeypatch):
-    monkeypatch.delenv("DOC_INTEL_DIGEST_IN_TRACES", raising=False)
+    monkeypatch.delenv("DOC_INTEL_REPORT_SUBDIR", raising=False)
     monkeypatch.chdir(tmp_path)
     folder = tmp_path / "doc_intel_inbox"
     folder.mkdir()
@@ -60,8 +60,8 @@ def test_bad_file(inbox, name):
 
 def test_confined(inbox):
     (inbox.parent / "private").write_text("secret")
-    (inbox / "link").symlink_to(inbox.parent / "private")
-    for path in ["../private", "link"]:
+    (inbox / "link.txt").symlink_to(inbox.parent / "private")
+    for path in ["../private", "link.txt"]:
         assert "outside" in read(path)
 
 
@@ -77,13 +77,13 @@ def test_invalid_fields(schema, fields):
 
 
 def test_processing_validation(inbox):
-    (inbox / "a").touch()
-    args = dict(path="a", handler="incident", summary="outage", content_type="text")
-    assert record_document.func("1", **args, status="classified").update["documents"]["a"]["extracted"] == {}
+    (inbox / "a.txt").touch()
+    args = dict(path="a.txt", handler="incident", summary="outage", content_type="text")
+    assert record_document.func("1", **args, status="classified").update["documents"]["a.txt"]["extracted"] == {}
     assert "Invalid extraction" in record_document.func("2", **args, status="processed")
     incident = dict(id="INC", severity="SEV-1", started_at="2026-11-18T14:02Z", resolved_at="2026-11-18T14:49Z")
     result = record_document.func("3", **args, status="processed", extracted=incident)
-    assert result.update["documents"]["a"]["extracted"]["duration_minutes"] == 47
+    assert result.update["documents"]["a.txt"]["extracted"]["duration_minutes"] == 47
 
 
 @pytest.mark.parametrize("minutes,expected", [
@@ -117,7 +117,8 @@ async def test_workflow_privacy(inbox, fake_claude):
 
 
 def test_read_only_inbox_mode(inbox, monkeypatch):
-    monkeypatch.setenv("DOC_INTEL_DIGEST_IN_TRACES", "true")
+    (inbox / ".reports").mkdir()
+    monkeypatch.setenv("DOC_INTEL_REPORT_SUBDIR", "true")
     write_digest.invoke({"content": "summary"})
     assert not (inbox / "_digest.md").exists()
-    assert (inbox.parent / "tracelogs/rakesh_doc_intel/_digest.md").read_text() == "summary"
+    assert (inbox.parent / "doc_intel_inbox/.reports/_digest.md").read_text() == "summary"

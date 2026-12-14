@@ -1,8 +1,9 @@
 """Local document readers. Never hand paths to OCR or send images to a service."""
 import io
 import os
-from threading import Lock
 from pathlib import Path
+from threading import Lock
+from typing import BinaryIO
 from zipfile import ZipFile
 
 MAX_BYTES = 25 * 1024 * 1024
@@ -35,11 +36,11 @@ def ocr(png: bytes) -> str:
         return result[0].get_text().strip()
 
 
-def read_pdf(path: Path) -> str:
+def read_pdf(data: bytes) -> str:
     import pymupdf
 
     pages = []
-    with _pdf_lock, pymupdf.open(path) as pdf:
+    with _pdf_lock, pymupdf.open("pdf", data) as pdf:
         if pdf.needs_pass or not 1 <= len(pdf) <= 100:
             raise ValueError("Expected an unlocked PDF with 1–100 pages")
         for page in pdf:
@@ -53,15 +54,15 @@ def read_pdf(path: Path) -> str:
     return "\n\n".join(pages)
 
 
-def read_docx(path: Path) -> str:
+def read_docx(data: bytes) -> str:
     from docx import Document
     from docx.text.paragraph import Paragraph
 
-    with ZipFile(path) as archive:
+    with ZipFile(io.BytesIO(data)) as archive:
         if sum(item.file_size for item in archive.infolist()) > MAX_BYTES:
             raise ValueError("Expanded Word document exceeds 25 MiB")
     lines = []
-    for block in Document(path).iter_inner_content():
+    for block in Document(io.BytesIO(data)).iter_inner_content():
         if isinstance(block, Paragraph):
             lines.append(block.text)
         else:
@@ -69,10 +70,10 @@ def read_docx(path: Path) -> str:
     return "\n".join(lines)
 
 
-def read_image(path: Path) -> str:
+def read_image(data: bytes) -> str:
     from PIL import Image, ImageOps
 
-    with Image.open(path) as image:
+    with Image.open(io.BytesIO(data)) as image:
         if image.width * image.height > MAX_PIXELS or image.n_frames != 1:
             raise ValueError("Expected a single image up to 20 megapixels")
         buffer = io.BytesIO()
@@ -81,18 +82,21 @@ def read_image(path: Path) -> str:
             return ocr(buffer.getvalue())
 
 
-def read_file(path: Path) -> str:
-    if not path.is_file() or path.stat().st_size > MAX_BYTES:
+def read_file(path: str, stream: BinaryIO, size: int) -> str:
+    if size > MAX_BYTES:
         raise ValueError("Expected a file up to 25 MiB")
-    suffix = path.suffix.lower()
+    data = stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("File exceeds 25 MiB")
+    suffix = Path(path).suffix.lower()
     if suffix == ".pdf":
-        text = read_pdf(path)
+        text = read_pdf(data)
     elif suffix == ".docx":
-        text = read_docx(path)
+        text = read_docx(data)
     elif suffix in {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".webp"}:
-        text = read_image(path)
+        text = read_image(data)
     else:
-        text = path.read_text(encoding="utf-8-sig")
+        text = data.decode("utf-8-sig")
     if not text.strip() or "\x00" in text:
         raise ValueError("No readable text")
     return text

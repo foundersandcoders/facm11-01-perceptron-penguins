@@ -14,7 +14,7 @@ from app.workflows.rakesh_doc_intel.workflow import WORKFLOW
 @pytest.mark.skipif(not settings.anthropic_api_key, reason="requires ANTHROPIC_API_KEY")
 async def test_nimbushost_report(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("DOC_INTEL_DIGEST_IN_TRACES", raising=False)
+    monkeypatch.delenv("DOC_INTEL_REPORT_SUBDIR", raising=False)
     inbox = tmp_path / "doc_intel_inbox"
     inbox.mkdir()
     with pymupdf.open() as pdf:
