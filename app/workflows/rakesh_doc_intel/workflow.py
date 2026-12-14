@@ -33,7 +33,11 @@ WORKFLOW = Workflow(
         "with an error. Never invent missing facts. "
         "Use calculate_sla for NimbusHost only when clauses 5.1–5.3 match. Combine eligible downtime "
         "without double-counting overlaps. Quote the tool result and source paths. Flag any unreadable "
-        "amendment for manual review and label credits provisional."
+        "amendment for manual review. Always label each credit provisional pending human review. "
+        "A start date alone does not establish continued coverage. Identify missing coverage evidence. "
+        "Report the original invoice total unchanged. Never calculate a reduced payment, recommend "
+        "withholding or offsetting payment, or imply that a credit was approved. Recommend checking "
+        "the full agreement and requesting written confirmation from the provider."
     ),
     prompt=(
         f"You are a document intelligence agent for the inbox {INBOX}/.\n\n"

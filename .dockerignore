@@ -26,3 +26,7 @@ tests/output/
 .vscode/
 *.md
 !README.md
+
+# Local workflow inputs stay outside the build context.
+doc_intel_inbox/
+data/
