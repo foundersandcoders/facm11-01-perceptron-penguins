@@ -16,6 +16,9 @@ dependencies = [
     "stripe>=12",  # read-only Stripe lookups (restricted key)
     "psycopg[binary]>=3.2",
     "tzdata>=2025.2",  # time zones (incl. Mixpanel's legacy names like US/Pacific) on machines whose system list lacks them
+    "pymupdf>=2.2",
+    "python-docx>=1.2.0",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]

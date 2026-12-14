@@ -8,6 +8,7 @@ services:
       - path: .env
         required: false
     environment:  # names only, passed from the shell when set (./run.sh docker fills them from 1Password); they win over .env
+      - DOC_INTEL_DIGEST_IN_TRACES=true
       - ANTHROPIC_API_KEY
       - DEFAULT_MODEL
       - RECURSION_LIMIT
