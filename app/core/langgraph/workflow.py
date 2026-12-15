@@ -64,14 +64,20 @@ class Workflow:
 
     async def execute(self, input: dict | None = None, prompt: str | None = None) -> RunResult:
         """Run the workflow and return a RunResult, succeeded or failed. Only bad input raises (ValueError)."""
+        result, _ = await self.execute_with_state(input, prompt)
+        return result
+
+    async def execute_with_state(self, input: dict | None = None, prompt: str | None = None) -> tuple[RunResult, dict]:
+        """Same execution, with private graph state for local evaluators. Never send state through the API."""
         user_prompt = self.render_prompt(input, prompt)  # before the run, so bad input costs nothing
 
         try:
             state, trace = await self.run(user_prompt)
         except Exception as e:  # run() already wrote the failure to the trace
-            return self._result(getattr(e, "trace", None), getattr(e, "final_state", None), _classify(e))
+            state = getattr(e, "final_state", None) or {}
+            return self._result(getattr(e, "trace", None), state, _classify(e)), state
 
-        return self._result(trace, state, self._outcome(state))
+        return self._result(trace, state, self._outcome(state)), state
 
     def _outcome(self, state: dict) -> RunError | None:
         """Why a run whose graph finished still failed, or None if it succeeded."""
@@ -137,7 +143,7 @@ class Workflow:
         model = self.model_name or settings.default_model
         run_id = uuid4()  # same id in the trace file and LangSmith, so one finds the other
         project = langsmith_project(self.name)
-        langsmith = (project, str(run_id)) if langsmith_enabled() else None
+        langsmith = (project, str(run_id)) if langsmith_enabled() and get_tracing_context()["enabled"] is not False else None
         trace = TraceLogger(self.name, prompt, model, self.initial_state, langsmith, system_prompt)
         trace.run_id = str(run_id)
 

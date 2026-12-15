@@ -52,6 +52,7 @@ Incident-Trawlers/
       default.py            #   the default workflow's typed input and output
     services/
       llm.py                #   make_model(tools), with prompt caching
+      evaluation.py         # local post-run scores and tool diagnostics for workflow authors
       trace_logger.py       #   TraceLogger + log() (writes tokens only)
       pricing.py            #   $ per million tokens per model, for usage.cost_usd and budgets
       pii_vault.py          #   PiiVault: per-run PII tokens; Claude and logs see tokens, LangSmith and (reveal_pii_in_answer) the API answer see real values
@@ -192,6 +193,18 @@ WORKFLOW = Workflow(
 - **Output** comes from the `respond` node: after the loop, a Claude with no tools reads the conversation and fills `output_schema` (`with_structured_output`). One retry with the validation error; then `status: failed`, `error.kind: output`, `answer` kept. Its reply isn't added to `messages`, so `answer` stays the prose report.
 - `GET /api/v1/workflows` publishes each workflow's `input_schema` and `output_schema` as JSON Schema.
 - `Workflow.run()` still returns `(state, trace)` for code that wants the raw state; `execute()` wraps it.
+
+## Evaluating a workflow
+
+`app/services/evaluation.py` runs a workflow once and gives a local scoring function access to its
+`RunResult`, final graph state and tool evidence. `Workflow.execute_with_state()` shares the validation,
+execution and error handling used by `execute()`. Only the latter feeds the HTTP routes. A model, output
+or budget failure skips scoring. A failed check fails the evaluation and leaves the original run status alone.
+
+Tool diagnostics count completed tool messages, matching unnamed replies to calls by id. For stored text,
+`text_chars` measures the receipt and `stored_chars` measures the original tool text after any tokenisation.
+Scorers see the evidence in the conversation, including searches and chunk reads. The full store expires
+at the end of execution. See [the examples and scoring contract](tests/evals/README.md).
 
 ## Cost controls
 

@@ -28,18 +28,23 @@ def no_real_services(request, monkeypatch):
     """
     if any(request.node.get_closest_marker(m) for m in REAL_SERVICE_MARKERS):
         return
+    clear_service_settings(monkeypatch)
+    monkeypatch.setattr(socket.socket, "connect", blocked("the network (socket.connect)"))
+    monkeypatch.setattr(socket, "create_connection", blocked("the network (socket.create_connection)"))
+
+
+def clear_service_settings(monkeypatch, keep=()):
+    """Hide service credentials even when a live evaluation needs the model key."""
     for name in list(os.environ):
         if name.startswith(SECRET_PREFIXES) or name.endswith(SECRET_SUFFIXES):
             monkeypatch.delenv(name)
     monkeypatch.setattr(config, "ENV_FILE", os.devnull)  # keys read from .env at call time (Stripe's) see nothing
     for name, field in type(settings).model_fields.items():  # settings already read .env and the environment at import
-        monkeypatch.setattr(settings, name, field.get_default(call_default_factory=True))  # defaults: keys blank
+        if name not in keep:
+            monkeypatch.setattr(settings, name, field.get_default(call_default_factory=True))  # defaults: keys blank
     monkeypatch.setattr(settings, "langsmith_tracing", False)
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "false")
-    monkeypatch.setattr(socket.socket, "connect", blocked("the network (socket.connect)"))
-    monkeypatch.setattr(socket, "create_connection", blocked("the network (socket.create_connection)"))
-
 
 
 class FakeModel:
