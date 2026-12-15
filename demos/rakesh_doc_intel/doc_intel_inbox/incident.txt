@@ -1,0 +1,1 @@
+INC-1 SEV-1: NimbusHost Ltd provider-caused hosting outage 2026-11-18 14:02 to 14:49 UTC. Only downtime this month. Contact test@example.org.

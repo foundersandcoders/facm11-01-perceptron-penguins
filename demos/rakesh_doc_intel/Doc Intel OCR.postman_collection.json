@@ -1,0 +1,136 @@
+{
+  "info": {
+    "name": "Rakesh Doc Intel • OCR demo",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Check demo server",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8015/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Server ready\", () => pm.expect(pm.response.json().status).to.equal(\"ok\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read image locally",
+      "request": {
+        "method": "GET",
+        "url": "http://127.0.0.1:8015/demo/ocr"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const evidence = pm.response.json();",
+              "pm.test(\"OCR reads both timestamps and reference\", () => {",
+              "    for (const word of [\"14:02\", \"14:49\", \"NH77120\"]) pm.expect(evidence.text).to.include(word);",
+              "});",
+              "pm.visualizer.set(\"<div style='background:#16212d;padding:24px;color:white'><strong style='color:#ffa34d'>PILLOW + TESSERACT / {{source}}</strong><pre style='font-size:22px'>{{text}}</pre></div>\", evidence);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "November credit",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const result = pm.response.json();",
+              "pm.test(\"Workflow succeeded\", () => pm.expect(result.status).to.equal(\"succeeded\"));",
+              "let evidence;",
+              "try {",
+              "  evidence = JSON.parse((result.answer || \"\").replace(/^\\s*```(?:json)?/i,\"\").replace(/```\\s*$/,\"\").trim());",
+              "} catch (e) {",
+              "  pm.visualizer.set(\"<pre style='white-space:pre-wrap'>{{message}}</pre>\",{message:result.answer || JSON.stringify(result.error)});",
+              "  throw Error(\"Open Body to check the workflow response.\");",
+              "}",
+              "pm.test(\"Four files including the image\", () => pm.expect(evidence.documents).to.have.members([\"contract.pdf\",\"incident.txt\",\"invoice.docx\",\"outage.png\"]));",
+              "pm.test(\"Image-only reference\", () => pm.expect(evidence.image_reference).to.equal(\"NH77120\"));",
+              "pm.test(\"47 minutes below the 99.9% SLA\", () => {",
+              "  pm.expect(evidence.downtime_minutes).to.equal(47);",
+              "  pm.expect(evidence.monthly_uptime_percent).to.be.closeTo(99.8912,0.0005);",
+              "  pm.expect(evidence.sla_target_percent).to.equal(99.9);",
+              "});",
+              "pm.test(\"Hosting excludes support\", () => {",
+              "  pm.expect(evidence.invoice_gbp).to.equal(5400);",
+              "  pm.expect(evidence.excluded_support_gbp).to.equal(600);",
+              "  pm.expect(evidence.eligible_hosting_gbp).to.equal(4800);",
+              "});",
+              "pm.test(\"10% provisional credit and reviewer check\", () => {",
+              "  pm.expect(evidence.credit_rate_percent).to.equal(10);",
+              "  pm.expect(evidence.provisional_credit_gbp).to.equal(480);",
+              "  pm.expect(evidence.review_required).to.be.a(\"string\").and.not.empty;",
+              "});",
+              "const money = value => typeof value === \"number\" ? \"£\"+value.toLocaleString(\"en-GB\") : \"Unknown\";",
+              "pm.visualizer.set(`",
+              "<style>",
+              "body{background:#f7f5f0;color:#15212d;font:16px Arial,sans-serif;margin:0;padding:2% 4%}",
+              "small{font: bold 12px monospace;letter-spacing:1px;color:#a34209}",
+              "h2{margin:8px 0 14px;font-size:25px}section{display:flex;gap:2%}",
+              "section div{flex:1;border-top:2px solid;padding-top:8px;font-size:14px}",
+              "b{display:block;font-size:clamp(24px,4vw,46px);margin-bottom:3px}",
+              "section div:nth-child(n+3) b{color:#af4300}",
+              "article{margin:17px 0 12px;background:#16212d;color:white;padding:14px 18px;line-height:1.45;border-radius:7px}",
+              "article small{color:#ffa34d}footer{font-size:13px}",
+              "</style>",
+              "<small>RAKESH DOC INTEL &nbsp; / &nbsp; {{mode}}</small>",
+              "<h2>November uptime &nbsp; {{uptime}}% &nbsp; vs &nbsp; {{target}}% target</h2>",
+              "<section><div><b>{{minutes}}</b>minutes of downtime</div><div><b>{{fee}}</b>eligible hosting fee</div><div><b>{{rate}}%</b>credit rate</div><div><b>{{credit}}</b>provisional credit</div></section>",
+              "<article><small>WHY THE CREDIT IS PROVISIONAL</small><br>{{review}}</article>",
+              "<footer>OCR reference <strong>{{ref}}</strong> &nbsp; / &nbsp; {{documents}} &nbsp; / &nbsp; Invoice {{total}} including {{support}} support</footer>`,",
+              "{ref:evidence.image_reference,mode:result.recorded ? \"RECORDED REHEARSAL\" : \"LIVE SYNTHETIC RUN\",uptime:Number(evidence.monthly_uptime_percent).toFixed(3),target:evidence.sla_target_percent,minutes:evidence.downtime_minutes,fee:money(evidence.eligible_hosting_gbp),rate:evidence.credit_rate_percent,credit:money(evidence.provisional_credit_gbp),review:evidence.review_required,documents:evidence.documents.join(\"  ·  \"),total:money(evidence.invoice_gbp),support:money(evidence.excluded_support_gbp)});"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Live • November hosting credit",
+          "request": {
+            "method": "POST",
+            "url": "http://127.0.0.1:8015/api/v1/workflows/rakesh_doc_intel/runs",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Assess the synthetic hosting incident. Call list_inbox then call read_document for every file (including the PNG) in parallel. For each document call record_document with status classified, then processed with validated extracted fields. Batch calls. The image corroborates the same outage as the incident. Count overlapping downtime once. Classify the image as unknown supporting evidence and record its reference and times. Quote its reference in the digest. Use only these extraction fields. Contract: parties, effective_date, end_date, sla_terms, service_credits. Incident: id, severity, started_at, resolved_at, duration_minutes, vendor, root_cause. Invoice: invoice_number, vendor, amount, currency, period, line_items. Use plain strings for sla_terms and service_credits, a list of strings for parties, and description and amount for each line item. Omit missing fields. Use calculate_sla with eligible downtime and hosting only. Write a short Markdown digest with write_digest citing filenames and quoting the calculation, excluding support and flagging incomplete contract coverage. Keep the invoice total unchanged. Reply only with a compact valid JSON object, no fences or commentary. Use these keys: documents (array of all four filenames), image_reference (exact reference code from the image without the word Reference), downtime_minutes, monthly_uptime_percent (5 decimal places), sla_target_percent, invoice_gbp, excluded_support_gbp, eligible_hosting_gbp, credit_rate_percent, provisional_credit_gbp, review_required (one short sentence on missing contract evidence, maximum 20 words). Use JSON numbers for all quantities, percentages in percent units. Use null for unknowns.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recorded rehearsal",
+          "request": {
+            "method": "GET",
+            "url": "http://127.0.0.1:8015/demo/recorded"
+          }
+        }
+      ]
+    }
+  ]
+}
