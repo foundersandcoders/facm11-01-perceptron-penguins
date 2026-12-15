@@ -32,6 +32,11 @@ def log(message: str, level: str = "info") -> None:
         trace.note(message, level)
 
 
+def tool_failed(msg: ToolMessage) -> bool:
+    """The harness recognises both LangGraph errors and tools returning an Error: string."""
+    return msg.status == "error" or msg.text.startswith("Error:") or msg.response_metadata.get("stored_error") is True
+
+
 def _short(text: str, limit: int = 120) -> str:
     """First line of text, cut to limit, for one-line terminal summaries."""
     first = text.strip().splitlines()[0] if text.strip() else ""
@@ -186,7 +191,7 @@ class TraceLogger:
             return "\n".join(parts)
 
         if isinstance(msg, ToolMessage):
-            failed = msg.status == "error" or msg.text.startswith("Error:")
+            failed = tool_failed(msg)
             self.tool_errors += failed
             status = " (error)" if failed else ""
             (logger.warning if failed else logger.info)(

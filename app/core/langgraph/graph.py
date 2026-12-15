@@ -14,7 +14,7 @@ from langsmith import traceable
 from app.services.llm import make_model, make_structured_model
 from app.services.pii_vault import current_vault
 from app.services.result_store import current_store
-from app.services.trace_logger import current_trace, log
+from app.services.trace_logger import current_trace, log, tool_failed
 
 from .tools import RESULT_TOOLS
 
@@ -78,7 +78,12 @@ async def _cap_result(request: ToolCallRequest, execute):
     receipt = store.receipt(result_id)
     log(f"{name} returned {len(result.content):,} characters, over the {store.limit:,} limit: stored as {result_id}; "
         f"Claude gets a {len(receipt):,}-character receipt")
-    return result.model_copy(update={"content": receipt})  # same tool_call_id, name and status
+    # Keep the size for local diagnostics and preserve errors even when the receipt replaces "Error: ...".
+    return result.model_copy(update={
+        "content": receipt,
+        "response_metadata": {**result.response_metadata, "stored_chars": len(result.content),
+                              "stored_error": tool_failed(result)},
+    })
 
 
 def build_agent(

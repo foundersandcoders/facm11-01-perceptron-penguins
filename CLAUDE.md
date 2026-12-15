@@ -19,6 +19,7 @@ uv run uvicorn app.main:app --reload             # :8000, docs at /docs (setting
 ./run.sh -- uv run python -c "..."               # any command with the 1Password settings loaded
 curl -X POST localhost:8000/api/v1/workflows/default/runs -H 'Content-Type: application/json' -d '{"input": {"project_dir": "sample_project"}}'
 uv run pytest                                    # every offline test: the harness (tests/, fake Claude) + every tool (fake Stripe/AWS/Kibana/Mixpanel clients; made-up test PII). Needs nothing installed or signed in
+uv run pytest tests/evals -q --eval-report       # offline workflow cases and tool diagnostics, see tests/evals/README.md
 uv run pytest -m live                            # live check against the real API (needs the key; ~2 cents)
 ./test.sh                                        # the same offline tests, with your own TEST_PII_* from 1Password (opt-in)
 cd sample_project && uv run pytest               # test target for the default workflow
@@ -41,7 +42,7 @@ docker compose up --build                        # same API in a container (sett
 - **New model → add its price to `app/services/pricing.py`.** Without a row it has no `usage.cost_usd` and can't take a `max_cost_usd` budget.
 - **Typed input/output is opt-in:** Pydantic `input_schema`/`output_schema` in `app/schemas/<workflow>.py`; `app/workflows/default.py` is the reference. `status` says whether the run finished; the verdict (bug found, user locked out) belongs in `output`.
 - **Give every output field a source:** a value some tool result shows, or `None`. Claude fills a required field with a guess (`default` once reported line 8 for a bug on line 11).
-- **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Only `tests/test_live.py` (marked `live`, opt-in) calls the real API.
+- **Harness changes need a test in `tests/`** using the fake Claude in `tests/conftest.py`. Real Claude calls require `-m live`. Workflow evaluations in `tests/evals/` also require `--eval-live`.
 - **State schemas extend `AgentState`** (`app/schemas/graph.py`); extra fields need starting values in `initial_state`. `ToolNode` only writes `messages`, so other fields need a node of their own.
 - **Tools:** one `@tool` per file in `app/core/langgraph/tools/`. Catch exceptions and return `"Error: ..."`, never raise.
 - **A workflow that gets prod-data tools gets no file or shell tools** (`read_file`, `write_file`, `run_shell`): it reads attacker-influenced text (e.g. a Cognito name), so a prompt injection must have nothing to call.
