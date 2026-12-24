@@ -49,6 +49,9 @@ uv run pytest                 # every offline test: fake Claude and fake service
 ./test.sh                     # the same, with your own TEST_PII_* test data from 1Password (optional)
 ```
 
+Run `uv run pytest tests/evals -q --eval-report` for [workflow evaluations](tests/evals/README.md)
+with a scripted model, synthetic tools for business data and a disposable document inbox.
+
 ## Traces
 
 Each run's trace is written to `tracelogs/<workflow>/` (gitignored). For LangSmith too, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` in `.env` (or your 1Password item); each workflow gets its own project.

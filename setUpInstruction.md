@@ -395,6 +395,20 @@ uv run pytest -k cognito      # only tests matching "cognito"
   7. hidden connector failures
 - **Real data changes,** so a failure can mean a bug was fixed, got worse, or aged out of APM's retention (request and error events are kept about 5 weeks). Read the message. The tests on the 19-26 Nov outage skip once it's gone.
 
+### Workflow evaluations
+
+Run these commands from the project root. The included cases use synthetic data and temporary inboxes.
+
+```bash
+uv run pytest tests/evals -q --eval-report                # offline, scripted model
+uv run pytest tests/evals -q --eval-runs=3 -k outage     # repeat one case with fresh fixtures
+uv run pytest tests/evals -q -m live --eval-live --eval-report  # paid Claude calls, requires ANTHROPIC_API_KEY
+```
+
+The live examples set a budget of $0.25 per run, respecting lower configured limits. A run can exceed
+its budget by one graph step. Repetitions are billed separately. The optional report replaces
+`tests/output/evaluations.json` (gitignored). See [how to add a case](tests/evals/README.md).
+
 ### Test target for the default workflow
 
 ```bash
