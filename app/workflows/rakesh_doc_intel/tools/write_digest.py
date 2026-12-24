@@ -1,15 +1,16 @@
-# Tool: write the run's intel digest to doc_intel_inbox/_digest.md; the only file rakesh_doc_intel ever writes.
 from langchain_core.tools import tool
 
-from ..inbox import DIGEST, inbox_file
+from app.services.pii_vault import tokenise_text
+
+from ..inbox import DIGEST, save_digest
 
 
 @tool
 def write_digest(content: str) -> str:
-    """Write the final intel digest (Markdown) to the inbox, replacing the last one."""
+    """Write the final Markdown report, replacing the last one."""
     try:
-        inbox_file(DIGEST).write_text(content, encoding="utf-8")
+        content = tokenise_text(content)
+        save_digest(content)
         return f"Wrote {len(content)} characters to {DIGEST}"
-
-    except Exception as e:
-        return f"Error: {type(e).__name__}: {e}"
+    except OSError as exc:
+        return f"Error: Cannot write digest ({type(exc).__name__})"

@@ -1,0 +1,22 @@
+{
+  "workflow": "rakesh_doc_intel",
+  "run_id": "37130e69-3d2b-4ef2-bc17-81e48ad89ca9",
+  "status": "succeeded",
+  "output": null,
+  "answer": "{\"documents\":[\"contract.pdf\",\"incident.txt\",\"invoice.docx\",\"outage.png\"],\"image_reference\":\"NH77120\",\"downtime_minutes\":47,\"monthly_uptime_percent\":99.89120,\"sla_target_percent\":99.9,\"invoice_gbp\":5400,\"excluded_support_gbp\":600,\"eligible_hosting_gbp\":4800,\"credit_rate_percent\":10,\"provisional_credit_gbp\":480.00,\"review_required\":\"No end date in contract.pdf; coverage through November 2026 is unconfirmed.\"}",
+  "error": null,
+  "usage": {
+    "steps": 13,
+    "message_count": 25,
+    "input_tokens": 26011,
+    "output_tokens": 3592,
+    "cache_read_tokens": 19792,
+    "cache_write_tokens": 6210,
+    "cost_usd": 0.0831321,
+    "tool_errors": 1,
+    "duration_ms": 50136
+  },
+  "trace_file": "tracelogs/rakesh_doc_intel/workflow2026-12-15_07-53-01.md",
+  "langsmith_run_id": null,
+  "recorded": true
+}

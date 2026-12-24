@@ -1,0 +1,6 @@
+/doc_intel_inbox/*
+!/doc_intel_inbox/contract.pdf
+!/doc_intel_inbox/incident.txt
+!/doc_intel_inbox/invoice.docx
+!/doc_intel_inbox/outage.png
+/tracelogs/

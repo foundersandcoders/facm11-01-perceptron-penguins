@@ -8,6 +8,7 @@ services:
       - path: .env
         required: false
     environment:  # names only, passed from the shell when set (./run.sh docker fills them from 1Password); they win over .env
+      - DOC_INTEL_REPORT_SUBDIR=true
       - ANTHROPIC_API_KEY
       - DEFAULT_MODEL
       - RECURSION_LIMIT
@@ -33,6 +34,7 @@ services:
     volumes:
       - ./tracelogs:/app/tracelogs  # trace files survive the container and show up locally
       - ./doc_intel_inbox:/app/doc_intel_inbox:ro  # rakesh_doc_intel reads your local docs, read-only
+      - ./doc_intel_inbox/.reports:/app/doc_intel_inbox/.reports:rw
       # Dev: uncomment to edit code without rebuilding, and add "--reload" to the command below
       # - ./app:/app/app
     # command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
